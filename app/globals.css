@@ -1333,6 +1333,9 @@ html .progress-compact { background: transparent; border: 0; box-shadow: none; p
 .timeline-panel .timeline-canvas { margin-top: 16px; overflow: clip; overflow-clip-margin: 12px; }
 /* Today: task filters sit at the top of the To do column, above what they filter */
 .task-column > .filter-row { margin: 0 0 16px; }
-/* Today: below the filter buttons, the schedule and To do header lines sit level */
-.task-column > .filter-row { margin: 0 0 -20px; }
-@media (min-width: 861px) { .planner-grid > .timeline-panel { margin-top: 30px; } }
+/* Today: below the filter buttons, the schedule and To do headers have the same fixed height, so their lines always sit level */
+@media (min-width: 861px) {
+  .task-column > .filter-row { height: 36px; margin: 0 0 -16px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .planner-grid > .timeline-panel { margin-top: 56px; }
+  .timeline-toolbar, .task-panel > .panel-heading { box-sizing: border-box; height: 64px; min-height: 64px; align-items: flex-start; padding: 0 0 10px; }
+}
