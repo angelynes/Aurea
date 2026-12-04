@@ -6,8 +6,19 @@ import { CATEGORY_COLORS } from "@/lib/aurea/theme";
 import { LegalLinks } from "@/components/legal-page";
 import { APP_VERSION, SUPPORT_EMAIL } from "@/lib/site";
 import { useAurea } from "./aurea-provider";
-import type { Category, AureaSettings, AureaState } from "@/lib/aurea/types";
+import type { Category, AureaState } from "@/lib/aurea/types";
 import { AureaLogo } from "@/components/aurea-logo";
+
+const SECTIONS = [
+  { id: "you", label: "You" },
+  { id: "day", label: "Your day" },
+  { id: "reminders", label: "Reminders" },
+  { id: "categories", label: "Categories" },
+  { id: "calendars", label: "Calendars" },
+  { id: "account", label: "Account & sync" },
+  { id: "data", label: "Data & backup" },
+  { id: "help", label: "Help" },
+];
 
 const TIME_ZONES = [
   ["auto", "Automatic (this device)"],
@@ -91,14 +102,26 @@ export function SettingsPanel() {
   const [pushBusy, setPushBusy] = useState(false);
   const [calendarMessage, setCalendarMessage] = useState("");
   const [newCategory, setNewCategory] = useState({ name: "", color: "#B29CE4" });
-  const [daySaveMessage, setDaySaveMessage] = useState("");
-  const [dayDraft, setDayDraft] = useState<AureaSettings>(state.settings);
+  const [nameDraft, setNameDraft] = useState(state.settings.displayName);
+  const [activeSection, setActiveSection] = useState("you");
   const importRef = useRef<HTMLInputElement>(null);
   const avatarRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (hydrated) setDayDraft(state.settings);
-  }, [hydrated, state.settings]);
+    if (hydrated) setNameDraft(state.settings.displayName);
+  }, [hydrated, state.settings.displayName]);
+
+  // Highlight the section in view in the side index.
+  useEffect(() => {
+    if (!hydrated) return;
+    const sections = Array.from(document.querySelectorAll<HTMLElement>(".st-section"));
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (visible) setActiveSection((visible.target as HTMLElement).dataset.section ?? "you");
+    }, { rootMargin: "-10% 0px -70% 0px" });
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, [hydrated]);
 
   if (!hydrated) return <div className="loading-screen"><span className="brand-mark"><AureaLogo size={36} />Aurea</span><p>Opening settings…</p></div>;
 
@@ -197,91 +220,115 @@ export function SettingsPanel() {
     if (result.ok) setOtp("");
   }
 
-  async function saveDayPreferences() {
-    if (dayDraft.dayEndHour <= dayDraft.dayStartHour) { alert("Timeline end time needs to be after the start time."); return; }
-    setDaySaveMessage("Saving…");
-    updateSettings({ ...dayDraft, displayName: dayDraft.displayName.trim() || "Profile", profileSetupComplete: true });
-    if (cloudEmail) await syncNow();
-    setDaySaveMessage(cloudEmail ? "Saved to Aurea cloud." : "Saved on this device.");
-    window.setTimeout(() => setDaySaveMessage(""), 2500);
-  }
-
   function moveCategory(id: string, direction: -1 | 1) {
     const index = state.categories.findIndex((category) => category.id === id);
     const target = state.categories[index + direction];
     if (target) reorderCategory(id, target.id);
   }
 
+  const settings = state.settings;
   const dayStartOptions = Array.from({ length: 24 }, (_, hour) => hour);
-  const dayEndOptions = Array.from({ length: 47 - dayDraft.dayStartHour }, (_, index) => dayDraft.dayStartHour + 1 + index);
+  const dayEndOptions = Array.from({ length: 47 - settings.dayStartHour }, (_, index) => settings.dayStartHour + 1 + index);
+  const cloudLabel = cloudStatus === "synced" ? "Synced" : cloudStatus === "connecting" ? "Syncing…" : cloudStatus === "expired" ? "Sign-in expired" : cloudStatus === "error" ? "Needs attention" : "On this device only";
+  const notificationsOn = settings.notificationsEnabled && typeof Notification !== "undefined" && Notification.permission === "granted";
+
+  function saveName() {
+    const displayName = nameDraft.trim() || "Profile";
+    setNameDraft(displayName);
+    if (displayName !== settings.displayName) updateSettings({ displayName, profileSetupComplete: true });
+  }
+
+  function jump(id: string) {
+    setActiveSection(id);
+    document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   return (
     <>
-      <header className="page-header settings-header"><div><p className="mobile-brand"><AureaLogo size={24} />Aurea</p><span className="eyebrow">PREFERENCES</span><h1>Settings</h1><p className="subtitle">Tune Aurea around how you actually plan.</p></div></header>
+      <div className="st-layout">
+        <nav className="st-index" aria-label="Settings sections">
+          <span className="st-index-label">SETTINGS</span>
+          {SECTIONS.map((section) => <button key={section.id} type="button" className={activeSection === section.id ? "active" : ""} aria-current={activeSection === section.id ? "true" : undefined} onClick={() => jump(section.id)}>{section.label}</button>)}
+          <span className="st-index-foot">Changes save as you go</span>
+        </nav>
 
-      <div className="settings-grid">
-        <section className="panel settings-card">
-          <div className="settings-card-heading"><div><span className="settings-icon">✦</span><div><h2>Profile & your day</h2><p>Personalize your planner, time zone and review.</p></div></div></div>
-          <div className="settings-fields">
-            <div className="profile-picture-setting"><button type="button" className="profile-picture-button" onClick={() => avatarRef.current?.click()}>{state.settings.profileImage ? <img src={state.settings.profileImage} alt="Profile" /> : <span>{(dayDraft.displayName || "P").slice(0, 1).toUpperCase()}</span>}</button><div><strong>Profile picture</strong><small>Optional. Aurea compresses it before syncing.</small><div className="inline-actions"><button type="button" className="text-button" onClick={() => avatarRef.current?.click()}>Choose photo</button>{state.settings.profileImage && <button type="button" className="text-button danger-text" onClick={() => updateSettings({ profileImage: undefined })}>Remove</button>}</div></div><input ref={avatarRef} hidden type="file" accept="image/*" onChange={updateAvatar} /></div>
-            <label className="field"><span>Name</span><input value={dayDraft.displayName} onChange={(e) => setDayDraft((current) => ({ ...current, displayName: e.target.value }))} /></label>
-            <label className="field"><span>Time zone</span><select value={dayDraft.timeZone} onChange={(e) => setDayDraft((current) => ({ ...current, timeZone: e.target.value }))}>{TIME_ZONES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select><small className="field-help">Current resolved zone: {resolvedTimeZone(dayDraft.timeZone)}. Choose Pacific Time if you want Aurea fixed to PST/PDT even when traveling.</small></label>
-            <label className="field"><span>Evening review</span><input type="time" value={dayDraft.eveningReviewTime} onChange={(e) => setDayDraft((current) => ({ ...current, eveningReviewTime: e.target.value }))} /></label>
-            <div className="form-grid two"><label className="field"><span>Timeline starts</span><select value={dayDraft.dayStartHour} onChange={(e) => { const dayStartHour = Number(e.target.value); setDayDraft((current) => ({ ...current, dayStartHour, dayEndHour: current.dayEndHour <= dayStartHour ? dayStartHour + 1 : current.dayEndHour })); }}>{dayStartOptions.map((hour) => <option key={hour} value={hour}>{hourOptionLabel(hour)}</option>)}</select></label><label className="field"><span>Timeline ends</span><select value={dayDraft.dayEndHour} onChange={(e) => setDayDraft((current) => ({ ...current, dayEndHour: Number(e.target.value) }))}>{dayEndOptions.map((hour) => <option key={hour} value={hour}>{hourOptionLabel(hour)}</option>)}</select><small className="field-help">Choose a next-day hour to keep the previous day open past midnight, e.g. Monday 12 AM → Tuesday 4 AM.</small></label></div>
-            <label className="toggle-row"><span><strong>Week starts Monday</strong><small>Changes the monthly calendar layout.</small></span><input type="checkbox" checked={dayDraft.weekStartsMonday} onChange={(e) => setDayDraft((current) => ({ ...current, weekStartsMonday: e.target.checked }))} /></label>
-            <div className="inline-actions settings-save-row"><button className="primary-button" type="button" onClick={saveDayPreferences}>Save changes</button>{daySaveMessage && <small className="settings-save-message">{daySaveMessage}</small>}</div>
-          </div>
-        </section>
+        <div className="st-main">
+          <header className="st-header"><p className="mobile-brand"><AureaLogo size={24} />Aurea</p><h1>Settings</h1><p>Tune Aurea around how you actually plan.</p></header>
 
-        <section className="panel settings-card">
-          <div className="settings-card-heading"><div><span className="settings-icon">◌</span><div><h2>Reminders</h2><p>Browser reminders plus your end-of-day check-in.</p></div></div></div>
-          <div className="settings-fields"><div className="status-row"><div><strong>Browser notifications</strong><small>{typeof window !== "undefined" && "Notification" in window ? `Permission: ${Notification.permission}` : "Not supported in this browser"}</small></div><button className="soft-button" onClick={enableNotifications}>{state.settings.notificationsEnabled ? "Enabled" : "Enable"}</button></div><div className="status-row"><div><strong>Remind me when Aurea is closed</strong><small>{pushStatus}</small></div><button className="soft-button" onClick={togglePush} disabled={pushBusy || !cloudEmail || pushSupport !== "supported"}>{pushBusy ? "Working…" : pushEnabled ? "Turn off" : "Turn on"}</button></div><div className="status-row"><div><strong>Check-in reminder</strong><small>{state.settings.checkInReminder ? "Only if you haven’t checked in that day" : "Off"}</small></div><div className="checkin-reminder-controls">{state.settings.checkInReminder && <input type="time" aria-label="Check-in reminder time" value={state.settings.checkInReminder} onChange={(event) => event.target.value && updateSettings({ checkInReminder: event.target.value })} />}<button className="soft-button" onClick={() => updateSettings({ checkInReminder: state.settings.checkInReminder ? undefined : "21:00" })}>{state.settings.checkInReminder ? "Turn off" : "Turn on"}</button></div></div>{pushMessage && <p className="settings-note">{pushMessage}</p>}<p className="settings-note">Aurea only sends task/routine notifications when you choose a reminder. Turn on closed-app reminders on each phone or computer you want them on.</p></div>
-        </section>
+          <section id="settings-you" className="st-section" data-section="you">
+            <h2>You</h2>
+            <div className="st-profile">
+              <button type="button" className="st-avatar" onClick={() => avatarRef.current?.click()} aria-label="Change profile photo">{settings.profileImage ? <img src={settings.profileImage} alt="" /> : <span>{(nameDraft || "P").slice(0, 1).toUpperCase()}</span>}</button>
+              <span className="st-profile-copy"><strong>{settings.displayName}</strong><small>{cloudEmail ? `${cloudLabel} · ${cloudEmail}` : "Not signed in · saved on this device"}</small></span>
+              <span className="st-profile-actions">{settings.profileImage && <button type="button" className="text-button" onClick={() => updateSettings({ profileImage: undefined })}>Remove photo</button>}<button type="button" className="st-pill-button" onClick={() => avatarRef.current?.click()}>{settings.profileImage ? "Change photo" : "Add photo"}</button></span>
+              <input ref={avatarRef} hidden type="file" accept="image/*" onChange={updateAvatar} />
+            </div>
+            <label className="st-row"><span className="st-label">Name</span><input className="st-value-input" value={nameDraft} onChange={(event) => setNameDraft(event.target.value)} onBlur={saveName} onKeyDown={(event) => { if (event.key === "Enter") (event.target as HTMLInputElement).blur(); }} /></label>
+          </section>
 
-        <section className="panel settings-card wide-card">
-          <div className="settings-card-heading"><div><span className="settings-icon">◐</span><div><h2>Task categories</h2><p>Use Aurea&apos;s suggested colors or pick any custom color.</p></div></div></div>
-          <div className="category-settings-list">{state.categories.map((category, index) => <CategoryRow key={category.id} category={category} first={index === 0} last={index === state.categories.length - 1} palette={CATEGORY_COLORS} onUpdate={updateCategory} onDelete={deleteCategory} onMove={moveCategory} />)}<form className="add-category-row category-add-expanded" onSubmit={addNewCategory}><input type="color" value={newCategory.color} onChange={(e) => setNewCategory((current) => ({ ...current, color: e.target.value }))} /><input placeholder="New category" value={newCategory.name} onChange={(e) => setNewCategory((current) => ({ ...current, name: e.target.value }))} /><span className="palette-swatches">{CATEGORY_COLORS.map((color) => <button key={color} type="button" title={color} style={{ background: color }} onClick={() => setNewCategory((current) => ({ ...current, color }))} />)}</span><button className="soft-button" type="submit">Add</button></form></div>
-        </section>
+          <section id="settings-day" className="st-section" data-section="day">
+            <h2>Your day</h2>
+            <label className="st-row"><span className="st-label">Time zone<small>Now using {resolvedTimeZone(settings.timeZone)}. Pick a zone to stay on it when you travel.</small></span><select className="st-select" value={settings.timeZone} onChange={(event) => updateSettings({ timeZone: event.target.value })}>{TIME_ZONES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            <div className="st-row"><span className="st-label">Schedule shows<small>Pick a next-day hour to keep the day open past midnight.</small></span><span className="st-range"><select className="st-select" aria-label="Schedule starts" value={settings.dayStartHour} onChange={(event) => { const dayStartHour = Number(event.target.value); updateSettings({ dayStartHour, dayEndHour: settings.dayEndHour <= dayStartHour ? dayStartHour + 1 : settings.dayEndHour }); }}>{dayStartOptions.map((hour) => <option key={hour} value={hour}>{hourOptionLabel(hour)}</option>)}</select><span aria-hidden="true">–</span><select className="st-select" aria-label="Schedule ends" value={settings.dayEndHour} onChange={(event) => updateSettings({ dayEndHour: Number(event.target.value) })}>{dayEndOptions.map((hour) => <option key={hour} value={hour}>{hourOptionLabel(hour)}</option>)}</select></span></div>
+            <label className="st-row"><span className="st-label">Evening review</span><input className="st-time" type="time" value={settings.eveningReviewTime} onChange={(event) => event.target.value && updateSettings({ eveningReviewTime: event.target.value })} /></label>
+            <div className="st-row"><span className="st-label">Week starts on</span><span className="st-segment" role="radiogroup" aria-label="Week starts on"><button type="button" role="radio" aria-checked={!settings.weekStartsMonday} className={!settings.weekStartsMonday ? "on" : ""} onClick={() => updateSettings({ weekStartsMonday: false })}>Sunday</button><button type="button" role="radio" aria-checked={settings.weekStartsMonday} className={settings.weekStartsMonday ? "on" : ""} onClick={() => updateSettings({ weekStartsMonday: true })}>Monday</button></span></div>
+          </section>
 
-        <section className="panel settings-card">
-          <div className="settings-card-heading"><div><span className="settings-icon">☁</span><div><h2>Account & cloud sync</h2><p>Stay signed in and keep laptop + phone together.</p></div></div></div>
-          <div className="settings-fields">
-            {cloudConfigured ? cloudEmail ? <><div className="status-row"><div><strong>{cloudEmail}</strong><small>Status: {cloudStatus === "synced" ? "Synced" : cloudStatus === "connecting" ? "Syncing…" : cloudStatus === "expired" ? "Sign-in expired" : cloudStatus === "error" ? "Needs attention" : "Local"}</small></div><span className={`status-pill ${cloudStatus}`}>{cloudStatus === "expired" ? "Sign in again" : cloudStatus}</span></div>{cloudError ? <p className="settings-note auth-message" role="alert">{cloudError}</p> : <p className="settings-note">Aurea keeps the Supabase session on this device and refreshes it automatically, so you should not need to sign in each time.</p>}<div className="inline-actions">{cloudStatus === "expired" ? <button className="soft-button" onClick={signOutCloud}>Sign in again</button> : <><button className="soft-button" onClick={syncNow}>Sync now</button><button className="ghost-button" onClick={signOutCloud}>Sign out</button></>}</div></> : <>
-              <div className="social-login-buttons"><button className="oauth-button primary-oauth" type="button" onClick={async () => setCloudMessage((await signInWithProvider("google")).message)}>G&nbsp; Continue with Google</button></div>
-              <details className="email-signin"><summary>Use an email code instead</summary>
-              <form className="cloud-form" onSubmit={connectCloud}><label className="field"><span>Email</span><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required /></label><button className="primary-button" type="submit">Send sign-in email</button></form>
-              <form className="otp-form" onSubmit={verifyCode}><label className="field"><span>Email code</span><input inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="Enter the code from your email" /></label><button className="soft-button" type="submit" disabled={!email.trim() || !otp.trim()}>Verify code</button></form>
-              <p className="settings-note">Using the email code is the most reliable sign-in method when Aurea is installed to your iPhone Home Screen because it does not need to jump back from Safari.</p></details>
-              <p className="settings-note">By signing in, you agree to the <a href="/terms">Terms of Service</a> and <a href="/privacy">Privacy Policy</a>.</p>{(cloudMessage || cloudError) && <p className="settings-note auth-message">{cloudMessage || cloudError}</p>}
-            </> : <><div className="connection-empty"><strong>Cloud sync is ready, but not connected yet.</strong><p>Add the Supabase environment variables in Vercel, then sign in here.</p></div><span className="status-pill local">Local only</span></>}
-          </div>
-        </section>
+          <section id="settings-reminders" className="st-section" data-section="reminders">
+            <h2>Reminders</h2>
+            <div className="st-row"><span className="st-label">Notifications on this device<small>{typeof window !== "undefined" && "Notification" in window ? (Notification.permission === "denied" ? "Blocked in your browser settings" : notificationsOn ? "On while Aurea is open" : "Off") : "Not supported in this browser"}</small></span><button type="button" role="switch" aria-checked={notificationsOn} aria-label="Notifications on this device" className={`st-switch ${notificationsOn ? "on" : ""}`} onClick={() => notificationsOn ? updateSettings({ notificationsEnabled: false }) : enableNotifications()}><span /></button></div>
+            <div className="st-row"><span className="st-label">Even when Aurea is closed<small>{pushStatus}</small></span><button type="button" role="switch" aria-checked={pushEnabled} aria-label="Reminders when Aurea is closed" className={`st-switch ${pushEnabled ? "on" : ""}`} onClick={togglePush} disabled={pushBusy || !cloudEmail || pushSupport !== "supported"}><span /></button></div>
+            <div className="st-row"><span className="st-label">Check-in reminder<small>{settings.checkInReminder ? "Skipped once you’ve checked in that day" : "Off"}</small></span><span className="st-range">{settings.checkInReminder && <input className="st-time" type="time" aria-label="Check-in reminder time" value={settings.checkInReminder} onChange={(event) => event.target.value && updateSettings({ checkInReminder: event.target.value })} />}<button type="button" role="switch" aria-checked={Boolean(settings.checkInReminder)} aria-label="Check-in reminder" className={`st-switch ${settings.checkInReminder ? "on" : ""}`} onClick={() => updateSettings({ checkInReminder: settings.checkInReminder ? undefined : "21:00" })}><span /></button></span></div>
+            {pushMessage && <p className="st-note">{pushMessage}</p>}
+            <p className="st-note">Task and routine reminders are set on each item.</p>
+          </section>
 
-        <section className="panel settings-card">
-          <div className="settings-card-heading"><div><span className="settings-icon">G</span><div><h2>Google Calendar</h2><p>Bring your Google events into Today and Calendar.</p></div></div></div>
-          <div className="settings-fields">{googleCalendarConnected ? <><div className="status-row"><div><strong>Google Calendar connected</strong><small>Current beta sync reads your primary calendar.</small></div><span className="status-pill synced">connected</span></div><div className="inline-actions"><button className="primary-button" onClick={async () => setCalendarMessage((await syncGoogleCalendar()).message)}>Sync now</button><button className="ghost-button" onClick={() => { disconnectGoogleCalendar(); setCalendarMessage("Google Calendar disconnected."); }}>Disconnect</button></div></> : <><div className="connection-empty"><strong>Connect Google Calendar</strong><p>Aurea requests read-only Calendar access. Your tasks remain separate from Google Calendar.</p></div><button className="primary-button" onClick={async () => setCalendarMessage((await connectGoogleCalendar()).message)}>Connect Google Calendar</button></>}{calendarMessage && <p className="settings-note">{calendarMessage}</p>}<p className="settings-note">This requires the Google provider to be configured in Supabase. If Google says the app is not configured, finish the provider setup first.</p></div>
-        </section>
+          <section id="settings-categories" className="st-section" data-section="categories">
+            <h2>Categories</h2>
+            {state.categories.map((category, index) => <CategoryRow key={category.id} category={category} first={index === 0} last={index === state.categories.length - 1} palette={CATEGORY_COLORS} onUpdate={updateCategory} onDelete={deleteCategory} onMove={moveCategory} />)}
+            <form className="st-row st-add" onSubmit={addNewCategory}><input type="color" className="st-color" value={newCategory.color} aria-label="New category color" onChange={(event) => setNewCategory((current) => ({ ...current, color: event.target.value }))} /><input className="st-add-input" placeholder="＋ Add category" value={newCategory.name} onChange={(event) => setNewCategory((current) => ({ ...current, name: event.target.value }))} />{newCategory.name.trim() && <button className="st-pill-button" type="submit">Add</button>}</form>
+          </section>
 
-        <section className="panel settings-card">
-          <div className="settings-card-heading"><div><span className="settings-icon"></span><div><h2>Apple Calendar</h2><p>Apple Calendar needs a different path than Google.</p></div></div></div>
-          <div className="settings-fields"><div className="connection-empty"><strong>Web/PWA: .ics import · Native app: direct calendar access</strong><p>The browser version cannot directly request your iPhone&apos;s private Calendar database. Aurea keeps .ics import now; the native iPhone/iPad version will use Apple&apos;s EventKit permission flow for live Apple Calendar access.</p></div><button className="ghost-button" onClick={() => { if (confirm("Remove imported .ics calendar events?")) clearImportedEvents("ics"); }}>Clear .ics events</button></div>
-        </section>
+          <section id="settings-calendars" className="st-section" data-section="calendars">
+            <h2>Calendars</h2>
+            <div className="st-row"><span className="st-label">Google Calendar<small>{googleCalendarConnected ? "Connected · reads your main calendar" : "Read-only. Your tasks stay in Aurea."}</small></span>{googleCalendarConnected ? <span className="st-range"><button type="button" className="text-button" onClick={() => { disconnectGoogleCalendar(); setCalendarMessage("Google Calendar disconnected."); }}>Disconnect</button><button type="button" className="st-pill-button" onClick={async () => setCalendarMessage((await syncGoogleCalendar()).message)}>Sync now</button></span> : <button type="button" className="st-pill-button" onClick={async () => setCalendarMessage((await connectGoogleCalendar()).message)}>Connect</button>}</div>
+            <div className="st-row"><span className="st-label">Apple Calendar<small>Import an .ics file from the Calendar page. Live Apple Calendar needs the iPhone app.</small></span><button type="button" className="text-button" onClick={() => { if (confirm("Remove imported .ics calendar events?")) clearImportedEvents("ics"); }}>Clear imported</button></div>
+            {calendarMessage && <p className="st-note">{calendarMessage}</p>}
+          </section>
 
-        <section className="panel settings-card">
-          <div className="settings-card-heading"><div><span className="settings-icon">?</span><div><h2>Help & feedback</h2><p>Found a bug or have an idea? We read every message.</p></div></div></div>
-          <div className="settings-fields">
-            <a className="primary-button feedback-button" href={feedbackLink()}>Send feedback</a>
-            <p className="settings-note">Opens an email to {SUPPORT_EMAIL} with your app version and device filled in.</p>
-            <div className="help-links"><a href="/#install">Install on your phone</a><a href="/privacy">Privacy Policy</a><a href="/terms">Terms</a></div>
-            <p className="settings-note">Aurea {APP_VERSION}</p>
-            {state.settings.welcomeDismissed && <button type="button" className="text-button" onClick={() => updateSettings({ welcomeDismissed: false })}>Show the getting-started steps again</button>}
-          </div>
-        </section>
+          <section id="settings-account" className="st-section" data-section="account">
+            <h2>Account &amp; sync</h2>
+            {cloudConfigured ? cloudEmail ? <>
+              <div className="st-row"><span className="st-label">{cloudEmail}<small>{cloudLabel}</small></span><span className="st-range">{cloudStatus === "expired" ? <button type="button" className="st-pill-button" onClick={signOutCloud}>Sign in again</button> : <><button type="button" className="text-button" onClick={signOutCloud}>Sign out</button><button type="button" className="st-pill-button" onClick={syncNow}>Sync now</button></>}</span></div>
+              {cloudError && <p className="st-note error" role="alert">{cloudError}</p>}
+            </> : <>
+              <div className="st-row"><span className="st-label">Keep your laptop and phone together<small>Sign in to sync your planner across devices.</small></span><button type="button" className="st-pill-button" onClick={async () => setCloudMessage((await signInWithProvider("google")).message)}>Continue with Google</button></div>
+              <details className="st-details"><summary>Use an email code instead</summary>
+                <p className="st-note">Most reliable when Aurea is on your iPhone Home Screen.</p>
+                <form className="st-inline-form" onSubmit={connectCloud}><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" aria-label="Email" required /><button className="st-pill-button" type="submit">Send code</button></form>
+                <form className="st-inline-form" onSubmit={verifyCode}><input inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="Code from your email" aria-label="Email code" /><button className="st-pill-button" type="submit" disabled={!email.trim() || !otp.trim()}>Verify</button></form>
+              </details>
+              <p className="st-note">By signing in, you agree to the <a href="/terms">Terms of Service</a> and <a href="/privacy">Privacy Policy</a>.</p>
+              {(cloudMessage || cloudError) && <p className="st-note">{cloudMessage || cloudError}</p>}
+            </> : <div className="st-row"><span className="st-label">Cloud sync isn’t set up<small>Add the Supabase environment variables in Vercel, then sign in here.</small></span><span className="st-muted">This device only</span></div>}
+          </section>
 
-        <section className="panel settings-card wide-card">
-          <div className="settings-card-heading"><div><span className="settings-icon">⇄</span><div><h2>Data & backup</h2><p>Your local data is stored in this browser unless cloud sync is connected.</p></div></div></div>
-          <div className="data-actions"><button className="soft-button" onClick={exportBackup}>Export Aurea backup</button><button className="soft-button" onClick={() => importRef.current?.click()}>Restore backup</button><input ref={importRef} hidden type="file" accept="application/json,.json" onChange={importBackup} /><button className="danger-outline" onClick={() => { if (confirm("Reset Aurea to a blank planner? This removes your tasks, projects, routines, and imported calendar events.")) resetState(); }}>Reset Aurea</button>{cloudEmail && <button className="danger-outline" onClick={confirmDeleteAccount}>Delete my account</button>}</div>{cloudEmail && <p className="settings-note">Deleting your account removes it from Aurea's servers and this device. Export a backup first if you want a copy.</p>}
-        </section>
+          <section id="settings-data" className="st-section" data-section="data">
+            <h2>Data &amp; backup</h2>
+            <button type="button" className="st-row st-row-button" onClick={exportBackup}><span className="st-label">Export a backup<small>Downloads everything as one file</small></span><span className="st-chevron" aria-hidden="true">›</span></button>
+            <button type="button" className="st-row st-row-button" onClick={() => importRef.current?.click()}><span className="st-label">Restore a backup</span><span className="st-chevron" aria-hidden="true">›</span></button>
+            <input ref={importRef} hidden type="file" accept="application/json,.json" onChange={importBackup} />
+            <div className="st-danger"><button type="button" className="text-button danger" onClick={() => { if (confirm("Reset Aurea to a blank planner? This removes your tasks, projects, routines, and imported calendar events.")) resetState(); }}>Reset Aurea</button>{cloudEmail && <button type="button" className="text-button danger" onClick={confirmDeleteAccount}>Delete my account</button>}</div>
+          </section>
+
+          <section id="settings-help" className="st-section" data-section="help">
+            <h2>Help</h2>
+            <a className="st-row st-row-button" href={feedbackLink()}><span className="st-label">Send feedback<small>Opens an email to {SUPPORT_EMAIL} with your app version filled in</small></span><span className="st-chevron" aria-hidden="true">›</span></a>
+            <a className="st-row st-row-button" href="/#install"><span className="st-label">Install on your phone</span><span className="st-chevron" aria-hidden="true">›</span></a>
+            {settings.welcomeDismissed && <button type="button" className="st-row st-row-button" onClick={() => updateSettings({ welcomeDismissed: false })}><span className="st-label">Show the getting-started steps again</span><span className="st-chevron" aria-hidden="true">›</span></button>}
+            <p className="st-note">Aurea {APP_VERSION} · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
+          </section>
+        </div>
       </div>
       <LegalLinks />
     </>
@@ -289,5 +336,16 @@ export function SettingsPanel() {
 }
 
 function CategoryRow({ category, first, last, palette, onUpdate, onDelete, onMove }: { category: Category; first: boolean; last: boolean; palette: string[]; onUpdate: (id: string, patch: Partial<Category>) => void; onDelete: (id: string) => void; onMove: (id: string, direction: -1 | 1) => void; }) {
-  return <div className="category-setting-row category-setting-row-expanded category-setting-with-palette"><input type="color" value={category.color} onChange={(e) => onUpdate(category.id, { color: e.target.value })} /><input value={category.name} onChange={(e) => onUpdate(category.id, { name: e.target.value })} /><span className="palette-swatches">{palette.map((color) => <button key={color} type="button" title={color} className={category.color.toLowerCase() === color.toLowerCase() ? "active" : ""} style={{ background: color }} onClick={() => onUpdate(category.id, { color })} />)}</span><div className="category-order-controls"><button type="button" className="icon-control" disabled={first} onClick={() => onMove(category.id, -1)}>↑</button><button type="button" className="icon-control" disabled={last} onClick={() => onMove(category.id, 1)}>↓</button></div><button type="button" className="category-delete-button" onClick={() => { if (confirm(`Delete ${category.name}? Tasks will remain, but without this category.`)) onDelete(category.id); }}>Delete</button></div>;
+  const [open, setOpen] = useState(false);
+  return <div className={`st-category ${open ? "open" : ""}`}>
+    <div className="st-row">
+      <span className="st-dot" style={{ background: category.color }} aria-hidden="true" />
+      <input className="st-category-name" value={category.name} aria-label="Category name" onChange={(event) => onUpdate(category.id, { name: event.target.value })} />
+      <button type="button" className="text-button" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Done" : "Edit"}</button>
+    </div>
+    {open && <div className="st-category-edit">
+      <span className="st-swatches">{palette.map((color) => <button key={color} type="button" aria-label={`Color ${color}`} className={category.color.toLowerCase() === color.toLowerCase() ? "active" : ""} style={{ background: color }} onClick={() => onUpdate(category.id, { color })} />)}<input type="color" className="st-color" aria-label="Custom color" value={category.color} onChange={(event) => onUpdate(category.id, { color: event.target.value })} /></span>
+      <span className="st-range"><button type="button" className="st-icon-button" disabled={first} aria-label="Move up" onClick={() => onMove(category.id, -1)}>↑</button><button type="button" className="st-icon-button" disabled={last} aria-label="Move down" onClick={() => onMove(category.id, 1)}>↓</button><button type="button" className="text-button danger" onClick={() => { if (confirm(`Delete ${category.name}? Tasks will remain, but without this category.`)) onDelete(category.id); }}>Delete</button></span>
+    </div>}
+  </div>;
 }

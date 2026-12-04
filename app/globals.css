@@ -2197,3 +2197,84 @@ p.kitchen-store-sub { cursor: default; }
 /* Check-in heading keeps its serif look inside the Schedule panel */
 .main-content .schedule-panel .ci-card-head h2 { font-family: var(--font-serif), Georgia, serif; font-size: 19px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--primary); }
 .schedule-panel .ci-card-head small { white-space: nowrap; }
+
+/* ---------- Settings: side index + quiet rows ---------- */
+.st-layout { display: flex; gap: 48px; align-items: flex-start; }
+.st-index { position: sticky; top: 32px; flex: 0 0 200px; display: flex; flex-direction: column; gap: 2px; padding-top: 12px; }
+.st-index-label { font-size: 11px; font-weight: 700; letter-spacing: .14em; color: var(--muted); margin: 0 12px 12px; }
+.st-index button { text-align: left; border: 0; background: transparent; padding: 10px 12px; border-radius: 10px; font-size: 14px; color: var(--secondary); cursor: pointer; }
+.st-index button:hover { background: color-mix(in srgb, var(--very-light) 50%, transparent); }
+.st-index button.active { background: var(--very-light); color: var(--primary); font-weight: 600; }
+.st-index-foot { margin: 16px 12px 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.st-main { flex: 1; min-width: 0; max-width: 780px; display: flex; flex-direction: column; gap: 44px; padding-bottom: 80px; }
+.st-header h1 { margin: 0; font-family: var(--font-serif), Georgia, serif; font-weight: 500; font-size: 44px; color: var(--primary); }
+.st-header > p:last-child { margin: 6px 0 0; font-size: 15px; color: var(--secondary); }
+.st-section { display: flex; flex-direction: column; scroll-margin-top: 24px; }
+.st-section h2 { margin: 0 0 6px; font-family: var(--font-serif), Georgia, serif; font-weight: 500; font-size: 22px; color: var(--primary); }
+.st-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 58px; padding: 8px 0; border-bottom: 1px solid var(--line); box-sizing: border-box; }
+.st-row-button { width: 100%; border-top: 0; border-left: 0; border-right: 0; background: transparent; text-align: left; font: inherit; color: inherit; cursor: pointer; text-decoration: none; }
+.st-row-button:hover .st-chevron { color: var(--primary); }
+.st-label { display: flex; flex-direction: column; gap: 2px; font-size: 15px; color: var(--ink); min-width: 0; }
+.st-label small { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+.st-chevron { font-size: 20px; color: var(--muted); }
+.st-muted { font-size: 14px; color: var(--muted); }
+.st-value-input { width: 260px; max-width: 55%; border: 0; background: transparent; text-align: right; font-size: 15px; color: var(--primary); padding: 6px 0; }
+.st-value-input:focus { outline: none; border-bottom: 1px solid var(--primary); }
+.st-select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; font-size: 15px; color: var(--primary); text-align: right; text-align-last: right; padding: 6px 18px 6px 4px; cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: right 6px center, right 2px center; background-size: 4px 4px; background-repeat: no-repeat; max-width: 260px; }
+.st-time { border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 6px 10px; font-size: 14px; color: var(--primary); }
+.st-range { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; color: var(--muted); }
+.st-segment { display: flex; padding: 3px; border-radius: 99px; background: var(--very-light); }
+.st-segment button { border: 0; background: transparent; padding: 7px 14px; border-radius: 99px; font-size: 13px; color: var(--secondary); cursor: pointer; }
+.st-segment button.on { background: var(--card); color: var(--primary); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.st-switch { flex: none; position: relative; width: 46px; height: 28px; border-radius: 99px; border: 0; background: var(--light); cursor: pointer; transition: background .15s; }
+.st-switch span { position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.15); transition: transform .15s; }
+.st-switch.on { background: var(--primary); }
+.st-switch.on span { transform: translateX(18px); }
+.st-switch:disabled { opacity: .45; cursor: default; }
+.st-pill-button { flex: none; min-height: 38px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); font-size: 13px; color: var(--primary); cursor: pointer; }
+.st-pill-button:hover { border-color: var(--secondary); }
+.st-pill-button:disabled { opacity: .5; cursor: default; }
+.st-note { margin: 10px 0 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.st-note.error { color: var(--danger); }
+.st-profile { display: flex; align-items: center; gap: 16px; padding: 12px 0 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.st-avatar { width: 60px; height: 60px; border-radius: 50%; border: 0; padding: 0; overflow: hidden; background: var(--very-light); display: grid; place-items: center; font-family: var(--font-serif), Georgia, serif; font-size: 26px; color: var(--primary); cursor: pointer; flex: none; }
+.st-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.st-profile-copy { flex: 1; min-width: 160px; display: flex; flex-direction: column; gap: 2px; }
+.st-profile-copy strong { font-size: 16px; font-weight: 600; color: var(--ink); }
+.st-profile-copy small { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.st-profile-actions { display: flex; align-items: center; gap: 12px; }
+.st-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.st-category .st-row { justify-content: flex-start; }
+.st-category-name { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 15px; color: var(--ink); padding: 6px 0; }
+.st-category-name:focus { outline: none; border-bottom: 1px solid var(--primary); }
+.st-category.open .st-row { border-bottom-color: transparent; }
+.st-category-edit { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 0 0 14px 26px; border-bottom: 1px solid var(--line); }
+.st-swatches { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.st-swatches button { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
+.st-swatches button.active { border-color: var(--primary); box-shadow: inset 0 0 0 2px var(--card); }
+.st-color { width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 50%; padding: 0; background: none; cursor: pointer; overflow: hidden; }
+.st-color::-webkit-color-swatch-wrapper { padding: 0; }
+.st-color::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.st-icon-button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--secondary); cursor: pointer; }
+.st-icon-button:disabled { opacity: .35; cursor: default; }
+.st-add { justify-content: flex-start; border-bottom: 0; }
+.st-add-input { flex: 1; border: 0; background: transparent; font-size: 15px; color: var(--ink); padding: 6px 0; }
+.st-add-input:focus { outline: none; }
+.st-add-input::placeholder { color: var(--secondary); }
+.st-details { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.st-details summary { cursor: pointer; font-size: 14px; color: var(--secondary); }
+.st-inline-form { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.st-inline-form input { flex: 1; min-width: 180px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 9px 12px; font-size: 14px; }
+.st-danger { display: flex; gap: 20px; padding-top: 16px; }
+@media (max-width: 860px) {
+  .st-layout { flex-direction: column; gap: 16px; }
+  .st-index { position: sticky; top: 0; z-index: 5; flex: none; width: 100%; flex-direction: row; overflow-x: auto; gap: 4px; padding: 8px 0; background: var(--bg); scrollbar-width: none; }
+  .st-index-label, .st-index-foot { display: none; }
+  .st-index button { white-space: nowrap; border: 1px solid var(--line); border-radius: 99px; padding: 8px 14px; font-size: 13px; }
+  .st-index button.active { border-color: transparent; }
+  .st-header h1 { font-size: 34px; }
+  .st-main { gap: 36px; }
+  .st-row { flex-wrap: wrap; }
+  .st-value-input { max-width: 60%; }
+}
+.text-button.danger { color: var(--danger); }
