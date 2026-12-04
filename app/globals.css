@@ -2482,3 +2482,11 @@ p.kitchen-store-sub { cursor: default; }
 @media (max-width: 860px) {
   .st-index { display: none; }
 }
+
+/* Week page: long titles wrap instead of widening the page */
+.wk-column, .wk-section, .wk-row { min-width: 0; }
+.wk-row-title { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; padding: 12px 0; }
+.wk-next-day { flex: none; }
+@media (max-width: 860px) {
+  .wk-columns { grid-template-columns: minmax(0, 1fr); gap: 44px; }
+}
