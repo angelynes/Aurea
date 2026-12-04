@@ -1706,3 +1706,96 @@ p.kitchen-store-sub { cursor: default; }
 }
 .today-menu-meals { min-width: 0; display: grid; }
 @media (max-width: 860px) { .mobile-nav a span { padding: 4px 10px; } .mobile-nav small { font-size: 11px; } }
+
+/* ------------------------------------------------------------------
+   Task editor (Dec 2026): quick add first, then the linen sheet as a
+   side panel on a computer and a bottom sheet on a phone.
+   ------------------------------------------------------------------ */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.sheet-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(59,53,80,.14); animation: sheet-fade .18s ease; }
+.sheet-backdrop.quick { display: flex; justify-content: center; align-items: flex-start; padding: 14vh 16px 16px; background: rgba(59,53,80,.2); }
+@keyframes sheet-fade { from { opacity: 0; } }
+@keyframes sheet-in-right { from { transform: translateX(32px); opacity: 0; } }
+@keyframes sheet-in-up { from { transform: translateY(40px); opacity: 0; } }
+.sheet-close { width: 40px; height: 40px; margin-right: -10px; border: 0; border-radius: 10px; background: transparent; color: var(--text-soft); font-size: 24px; line-height: 1; cursor: pointer; }
+.sheet-close:hover { background: var(--hover); }
+
+/* Quick add */
+.quick-add { width: min(640px, 100%); background: var(--card); border-radius: 22px; box-shadow: 0 24px 70px rgba(59,53,80,.18); overflow: hidden; animation: sheet-in-up .2s ease; }
+.quick-add-main { display: grid; gap: 12px; padding: 18px 28px 18px; }
+.quick-add-top { display: flex; align-items: center; justify-content: space-between; }
+.quick-add-input { width: 100%; padding: 2px 0 8px; border: 0; border-bottom: 1px solid var(--line-strong); background: transparent; color: var(--primary); font-family: var(--font-serif), Georgia, serif; font-size: 28px; outline: none; }
+.quick-add-input::placeholder { color: var(--text-faint); }
+.quick-add-input:focus { border-bottom-color: var(--primary); }
+.quick-add-chips { display: flex; flex-wrap: wrap; gap: 8px; min-height: 34px; }
+.quick-chip { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--sidebar); color: var(--ink); font-size: 13px; }
+.quick-chip.add { border: 1px dashed var(--line-strong); background: transparent; color: var(--text-soft); cursor: pointer; }
+.quick-chip.add:hover { color: var(--ink); background: var(--hover-soft); }
+.quick-add-help { margin: 0; color: var(--text-muted); font-size: 13px; }
+.quick-add-help b { color: var(--text-soft); font-weight: 600; }
+.quick-add-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px 12px 28px; border-top: 1px solid var(--line); background: var(--bg); }
+.quick-add-footer .primary-button:disabled { opacity: .45; cursor: default; }
+.quick-add-keys { color: var(--text-muted); font-size: 12px; }
+.quick-add-keys kbd, .task-sheet kbd { font: inherit; font-size: 11px; padding: 2px 6px; border-radius: 6px; background: var(--very-light); color: var(--text-soft); }
+
+/* Linen sheet */
+.task-sheet { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); display: flex; flex-direction: column; background: var(--card); border-left: 1px solid var(--line-strong); box-shadow: -18px 0 50px rgba(59,53,80,.1); animation: sheet-in-right .22s ease; }
+.sheet-top { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px 0 28px; }
+.sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 28px 28px; overscroll-behavior: contain; }
+.sheet-title { width: 100%; padding: 2px 0 10px; border: 0; background: transparent; color: var(--primary); font-family: var(--font-serif), Georgia, serif; font-size: 32px; font-weight: 500; line-height: 1.15; outline: none; }
+.sheet-title::placeholder { color: var(--text-faint); }
+.sheet-chips { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 14px; }
+.sheet-chips button { min-height: 34px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--text-soft); font-size: 13px; cursor: pointer; }
+.sheet-chips button.active { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+.sheet-rows { border-top: 1px solid var(--line); }
+.sheet-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; border-bottom: 1px solid var(--line); color: var(--text-muted); font-size: 14px; cursor: pointer; }
+.sheet-row > span:first-child { flex: none; }
+.sheet-row input, .sheet-row select { min-width: 0; max-width: 62%; min-height: 40px; padding: 0 2px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-size: 15px; text-align: right; text-align-last: right; outline: none; cursor: pointer; }
+.sheet-row input::placeholder { color: var(--text-muted); }
+.sheet-row input:focus-visible, .sheet-row select:focus-visible { background: var(--hover-soft); box-shadow: 0 0 0 2px var(--line-strong); }
+.sheet-row select { appearance: none; -webkit-appearance: none; }
+.sheet-inline { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; max-width: 70%; }
+.sheet-inline input { max-width: 100%; width: 100%; }
+.sheet-inline input[type="number"] { width: 64px; }
+.sheet-inline a { flex: none; color: var(--text-soft); font-size: 13px; text-decoration: none; }
+.sheet-hint { margin: 0; padding: 8px 0; border-bottom: 1px solid var(--line); color: var(--text-muted); font-size: 13px; }
+.sheet-weekdays { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.sheet-section { display: grid; gap: 6px; margin-top: 24px; }
+.sheet-reminders .reminder-picker { gap: 8px; margin: 0; }
+.sheet-reminders .reminder-picker > span { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--text-faint); }
+.sheet-reminders .reminder-add-row input, .sheet-reminders .reminder-add-row select { min-height: 36px; border: 1px solid var(--line-strong); border-radius: 10px; background: transparent; }
+.sheet-reminders .reminder-hint { color: var(--text-muted); }
+.sheet-checklist { list-style: none; margin: 0; padding: 0; }
+.sheet-checklist li { display: flex; align-items: center; gap: 12px; min-height: 44px; border-bottom: 1px solid var(--line); }
+.sheet-checklist input { flex: 1; min-width: 0; min-height: 40px; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 15px; outline: none; }
+.sheet-checklist input::placeholder { color: var(--text-muted); }
+.sheet-box { flex: none; width: 16px; height: 16px; border: 1.5px solid var(--line-strong); border-radius: 5px; }
+.sheet-plus { flex: none; width: 16px; text-align: center; color: var(--text-muted); }
+.sheet-remove { width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); font-size: 18px; cursor: pointer; opacity: 0; }
+.sheet-checklist li:hover .sheet-remove, .sheet-remove:focus-visible { opacity: 1; }
+.sheet-notes { width: 100%; padding: 4px 0; border: 0; background: transparent; color: var(--ink); font-family: var(--font-serif), Georgia, serif; font-size: 18px; line-height: 1.5; resize: vertical; outline: none; }
+.sheet-notes::placeholder { color: var(--text-muted); font-style: italic; }
+.sheet-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 22px 14px 28px; border-top: 1px solid var(--line); background: var(--bg); }
+.sheet-footer.delete { flex-direction: column; align-items: stretch; gap: 6px; }
+.sheet-footer.delete p { margin: 0; color: var(--text-muted); font-size: 13px; }
+.sheet-delete-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.sheet-secondary, .sheet-primary { display: flex; align-items: center; gap: 8px; }
+.sheet-primary .primary-button, .sheet-primary .soft-button { min-height: 44px; padding: 0 20px; }
+.text-button.danger { color: var(--danger); }
+
+@media (hover: none) { .sheet-remove { opacity: .7; } }
+@media (max-width: 860px) {
+  .sheet-backdrop { background: rgba(59,53,80,.24); }
+  .sheet-backdrop.quick { align-items: flex-end; padding: 0; }
+  .quick-add { width: 100%; border-radius: 24px 24px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  .quick-add-main { padding: 18px 20px; }
+  .quick-add-input { font-size: 24px; }
+  .quick-add-keys { display: none; }
+  .quick-add-footer { justify-content: flex-end; padding: 10px 16px; }
+  .task-sheet { top: auto; left: 0; width: 100%; height: 92dvh; border-left: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -14px 40px rgba(59,53,80,.16); animation-name: sheet-in-up; }
+  .task-sheet::before { content: ""; width: 40px; height: 5px; margin: 10px auto 0; border-radius: 3px; background: var(--line-strong); }
+  .sheet-top { padding: 6px 16px 0 20px; }
+  .sheet-body { padding: 0 20px 24px; }
+  .sheet-title { font-size: 28px; }
+  .sheet-footer { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)) 20px; }
+}
