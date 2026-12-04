@@ -126,3 +126,16 @@ export function nextOccurrence(date: Pick<ImportantDate, "month" | "day">, today
   const key = make(year) >= today ? make(year) : make(year + 1);
   return { date: key, inDays: Math.round((parseDateKey(key).getTime() - parseDateKey(today).getTime()) / 86_400_000) };
 }
+
+/** Minutes asleep between a bed time and a wake time, crossing midnight when needed. */
+export function sleepFromTimes(bedTime?: string, wakeTime?: string): number | undefined {
+  const toMinutes = (value?: string) => {
+    const match = value?.match(/^(\d{1,2}):(\d{2})$/);
+    return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+  };
+  const bed = toMinutes(bedTime);
+  const wake = toMinutes(wakeTime);
+  if (bed == null || wake == null) return undefined;
+  const minutes = (wake - bed + 24 * 60) % (24 * 60);
+  return minutes === 0 ? undefined : minutes;
+}

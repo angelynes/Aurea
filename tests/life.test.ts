@@ -54,3 +54,14 @@ describe("check-in reminder", () => {
     expect(dueReminders(filled, "2026-12-04", 21 * 60)).toEqual([]);
   });
 });
+
+import { sleepFromTimes } from "@/lib/aurea/life";
+
+describe("sleepFromTimes", () => {
+  it("works across midnight and same-day naps", () => {
+    expect(sleepFromTimes("23:30", "07:00")).toBe(450);
+    expect(sleepFromTimes("01:15", "08:45")).toBe(450);
+    expect(sleepFromTimes("23:00", undefined)).toBeUndefined();
+    expect(sleepFromTimes("07:00", "07:00")).toBeUndefined();
+  });
+});

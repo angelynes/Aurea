@@ -263,6 +263,10 @@ export type CheckIn = {
   /** 1 Low · 2 Steady · 3 High */
   energy?: number;
   sleepMinutes?: number;
+  /** "HH:MM" went to bed (often the evening before). */
+  bedTime?: string;
+  /** "HH:MM" woke up. */
+  wakeTime?: string;
   water?: number;
   steps?: number;
   periodStarted?: boolean;

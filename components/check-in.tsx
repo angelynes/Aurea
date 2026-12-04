@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ENERGY, MOODS, WATER_GLASSES, checkInSummary, hasCheckIn, normalizeLife, sleepLabel } from "@/lib/aurea/life";
+import { ENERGY, MOODS, WATER_GLASSES, checkInSummary, hasCheckIn, normalizeLife, sleepFromTimes, sleepLabel } from "@/lib/aurea/life";
 import { parseDateKey } from "@/lib/aurea/date";
 import type { CheckIn } from "@/lib/aurea/types";
 import { useAurea } from "./aurea-provider";
@@ -35,7 +35,15 @@ export function CheckInRows({ date, full }: { date: string; full?: boolean }) {
   const { entry, set, life } = useCheckIn(date);
   return <div className="ci-rows">
     <div className="ci-row"><span>Mood</span><Pills label="Mood" options={MOODS} value={entry?.mood} onChange={(mood) => set({ mood })} /></div>
-    <div className="ci-row"><span>Sleep</span><Sleep value={entry?.sleepMinutes} onChange={(sleepMinutes) => set({ sleepMinutes })} /></div>
+    <div className="ci-row ci-sleep">
+      <div className="ci-sleep-top"><span>Sleep</span><Sleep value={entry?.sleepMinutes} onChange={(sleepMinutes) => set(entry?.bedTime && entry?.wakeTime ? { sleepMinutes, bedTime: undefined, wakeTime: undefined } : { sleepMinutes })} /></div>
+      <div className="ci-sleep-times">
+        <label><span>Bed</span><input type="time" value={entry?.bedTime ?? ""} onChange={(event) => { const bedTime = event.target.value || undefined; const sleepMinutes = sleepFromTimes(bedTime, entry?.wakeTime); set(sleepMinutes != null ? { bedTime, sleepMinutes } : { bedTime }); }} /></label>
+        <span aria-hidden="true">→</span>
+        <label><span>Woke</span><input type="time" value={entry?.wakeTime ?? ""} onChange={(event) => { const wakeTime = event.target.value || undefined; const sleepMinutes = sleepFromTimes(entry?.bedTime, wakeTime); set(sleepMinutes != null ? { wakeTime, sleepMinutes } : { wakeTime }); }} /></label>
+      </div>
+      <small className="ci-sleep-hint">{entry?.bedTime && entry?.wakeTime ? "Worked out from your times" : "Add your times, or just set the hours"}</small>
+    </div>
     <div className="ci-row"><span>Water</span><Water value={entry?.water} onChange={(water) => set({ water })} /></div>
     <label className="ci-row"><span>Steps</span><input className="ci-number" type="number" min={0} inputMode="numeric" value={entry?.steps ?? ""} onChange={(event) => set({ steps: event.target.value === "" ? undefined : Math.max(0, Math.round(Number(event.target.value))) })} placeholder="—" /></label>
     {full && <>
