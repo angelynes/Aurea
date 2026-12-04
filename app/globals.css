@@ -2476,3 +2476,4 @@ p.kitchen-store-sub { cursor: default; }
 .life-import-unread { margin-top: 18px; font-size: 14px; }
 .life-import-unread summary { cursor: pointer; color: var(--secondary); }
 .life-import-unread ul { margin: 8px 0 0; padding-left: 18px; color: var(--ink); line-height: 1.7; }
+.st-code-block { padding: 4px 0 14px; border-bottom: 1px solid var(--line); }

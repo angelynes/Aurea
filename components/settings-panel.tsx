@@ -104,6 +104,14 @@ export function SettingsPanel() {
   const [newCategory, setNewCategory] = useState({ name: "", color: "#B29CE4" });
   const [nameDraft, setNameDraft] = useState(state.settings.displayName);
   const [activeSection, setActiveSection] = useState("you");
+  // On an iPhone/iPad Home Screen app, Google sign-in finishes in Safari instead of here,
+  // so the email code comes first there.
+  const [iosHomeScreen, setIosHomeScreen] = useState(false);
+  useEffect(() => {
+    const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    setIosHomeScreen(standalone && ios);
+  }, []);
   const importRef = useRef<HTMLInputElement>(null);
   const avatarRef = useRef<HTMLInputElement>(null);
 
@@ -302,12 +310,21 @@ export function SettingsPanel() {
               <div className="st-row"><span className="st-label">{cloudEmail}<small>{cloudLabel}</small></span><span className="st-range">{cloudStatus === "expired" ? <button type="button" className="st-pill-button" onClick={signOutCloud}>Sign in again</button> : <><button type="button" className="text-button" onClick={signOutCloud}>Sign out</button><button type="button" className="st-pill-button" onClick={syncNow}>Sync now</button></>}</span></div>
               {cloudError && <p className="st-note error" role="alert">{cloudError}</p>}
             </> : <>
+              {iosHomeScreen ? <>
+                <div className="st-row"><span className="st-label">Sign in with an email code<small>On the Home Screen app, Google sign-in finishes in Safari instead of here. A code keeps you signed in right in this app. Use the same email as your Google account to get the same planner.</small></span></div>
+                <div className="st-code-block">
+                <form className="st-inline-form" onSubmit={connectCloud}><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" aria-label="Email" autoComplete="email" required /><button className="st-pill-button" type="submit">Send code</button></form>
+                <form className="st-inline-form" onSubmit={verifyCode}><input inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="Code from your email" aria-label="Email code" /><button className="st-pill-button" type="submit" disabled={!email.trim() || !otp.trim()}>Verify</button></form>
+                </div>
+                <div className="st-row"><span className="st-label">Continue with Google<small>Works in Safari, but won’t sign in this Home Screen app.</small></span><button type="button" className="st-pill-button" onClick={async () => setCloudMessage((await signInWithProvider("google")).message)}>Open</button></div>
+              </> : <>
               <div className="st-row"><span className="st-label">Keep your laptop and phone together<small>Sign in to sync your planner across devices.</small></span><button type="button" className="st-pill-button" onClick={async () => setCloudMessage((await signInWithProvider("google")).message)}>Continue with Google</button></div>
               <details className="st-details"><summary>Use an email code instead</summary>
                 <p className="st-note">Most reliable when Aurea is on your iPhone Home Screen.</p>
-                <form className="st-inline-form" onSubmit={connectCloud}><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" aria-label="Email" required /><button className="st-pill-button" type="submit">Send code</button></form>
+                <form className="st-inline-form" onSubmit={connectCloud}><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" aria-label="Email" autoComplete="email" required /><button className="st-pill-button" type="submit">Send code</button></form>
                 <form className="st-inline-form" onSubmit={verifyCode}><input inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="Code from your email" aria-label="Email code" /><button className="st-pill-button" type="submit" disabled={!email.trim() || !otp.trim()}>Verify</button></form>
               </details>
+              </>}
               <p className="st-note">By signing in, you agree to the <a href="/terms">Terms of Service</a> and <a href="/privacy">Privacy Policy</a>.</p>
               {(cloudMessage || cloudError) && <p className="st-note">{cloudMessage || cloudError}</p>}
             </> : <div className="st-row"><span className="st-label">Cloud sync isn’t set up<small>Add the Supabase environment variables in Vercel, then sign in here.</small></span><span className="st-muted">This device only</span></div>}
