@@ -29,14 +29,19 @@ export function AureaShell({ active, children }: { active: "today" | "calendar" 
   const [phoneSheet, setPhoneSheet] = useState<"add" | "more" | null>(null);
   const router = useRouter();
   // Collapsed sidebar is a per-device preference (it depends on the screen), so it isn't synced.
+  // The look comes from a class on <html>, set before the page paints (see app/layout.tsx),
+  // so moving between pages never flashes the open sidebar.
   const [collapsed, setCollapsed] = useState(false);
-  useEffect(() => {
-    try { setCollapsed(window.localStorage.getItem(SIDEBAR_KEY) === "1"); } catch { /* storage unavailable */ }
+  useEffect(() => { setCollapsed(document.documentElement.classList.contains("sb-collapsed")); }, []);
+  const toggleSidebar = useCallback(() => {
+    const root = document.documentElement;
+    const next = !root.classList.contains("sb-collapsed");
+    root.classList.add("sb-animate");
+    root.classList.toggle("sb-collapsed", next);
+    window.setTimeout(() => root.classList.remove("sb-animate"), 260);
+    try { window.localStorage.setItem(SIDEBAR_KEY, next ? "1" : "0"); } catch { /* storage unavailable */ }
+    setCollapsed(next);
   }, []);
-  const toggleSidebar = useCallback(() => setCollapsed((current) => {
-    try { window.localStorage.setItem(SIDEBAR_KEY, current ? "0" : "1"); } catch { /* storage unavailable */ }
-    return !current;
-  }), []);
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && (event.key === "\\" || event.code === "Backslash")) { event.preventDefault(); toggleSidebar(); }
@@ -63,7 +68,7 @@ export function AureaShell({ active, children }: { active: "today" | "calendar" 
   }
 
   return (
-    <div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
+    <div className="app-shell">
       <aside className="desktop-sidebar">
         <div className="sidebar-top">
           <Link className="brand" href="/today" aria-label="Aurea home" title="Aurea"><AureaLogo size={34} /><span className="sidebar-label">Aurea</span></Link>
