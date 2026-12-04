@@ -758,11 +758,11 @@ blockquote { margin: 0; max-width: 440px; font-family: var(--font-serif), Georgi
 .project-update-composer textarea, .project-update-card textarea { width:100%; border:1px solid #ded6e8; border-radius:12px; padding:10px 11px; background:white; outline:none; resize:vertical; }
 .project-update-feed { display:grid; gap:8px; margin-top:12px; }
 .project-update-card { padding:11px 12px; border:1px solid var(--line); border-radius:13px; background:white; }
-.project-update-card p { margin:0; color:#51475b; font-size:11px; line-height:1.55; white-space:pre-wrap; }
+.project-update-card p { margin:0; color:#51475b; font-size:15px; line-height:1.6; white-space:pre-wrap; }
 .project-update-card footer { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:7px; }
-.project-update-card time { color:#aaa1ad; font-size:8px; }
+.project-update-card time { color:#aaa1ad; font-size:12px; }
 .project-update-card footer > div, .project-update-actions { display:flex; gap:4px; align-items:center; }
-.project-update-card .text-button { font-size:9px; padding:3px 5px; }
+.project-update-card .text-button { font-size:12px; padding:3px 6px; }
 
 .profile-picture-setting { display:flex; align-items:center; gap:13px; padding:2px 0 5px; }
 .profile-picture-button { width:64px; height:64px; flex:0 0 auto; border:1px solid var(--line); border-radius:50%; overflow:hidden; display:grid; place-items:center; padding:0; position:relative; isolation:isolate; background:linear-gradient(135deg,var(--very-light),var(--accent)); color:var(--primary); font-size:20px; font-weight:800; cursor:pointer; }
