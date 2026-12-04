@@ -2405,3 +2405,9 @@ p.kitchen-store-sub { cursor: default; }
 .cal-due-list li { min-width: 0; }
 .cal-due-list li > button:last-child { flex: 1 1 auto; }
 .cal-due-list li > .checkbox { flex: none; }
+
+/* Narrow screens: Schedule (and the check-in under it) comes before To do */
+@media (max-width: 860px) {
+  .planner-grid > .task-column { order: 2; }
+  .planner-grid > .timeline-panel { order: 1; }
+}
