@@ -1296,3 +1296,37 @@ html .modal-backdrop { background:var(--overlay); backdrop-filter:none; }
   .mobile-nav a.active span { background: var(--primary); color: var(--on-primary); }
   .mobile-nav a.active { font-weight: 600; }
 }
+
+/* Lighter cream page behind the content (the old panel color), no boxes */
+.app-shell { background: var(--card); }
+.main-content { min-height: 100vh; }
+.main-content .panel, .main-content .progress-card, .project-workspace, .week-stat, .projects-list-column {
+  background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: visible; backdrop-filter: none;
+}
+.projects-list-column { padding: 0; }
+.main-content .panel-heading { min-height: 0; padding: 0 0 10px; border-bottom: 1px solid var(--line-strong); background: transparent; }
+html .progress-compact { background: transparent; border: 0; box-shadow: none; padding: 0 0 4px; border-radius: 0; }
+.task-row, .habit-row { padding: 0 2px; }
+.task-group-heading { padding: 16px 0 4px; }
+.timeline-toolbar { padding: 0 0 10px; border-bottom: 1px solid var(--line-strong); background: transparent; }
+.timeline-canvas { background: transparent; }
+.project-workspace { padding: 0; }
+.calendar-toolbar { padding: 0 0 10px; min-height: 0; }
+.day-detail-header, .day-detail-section { padding-left: 0; padding-right: 0; }
+.week-stats { gap: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 32px; }
+.week-stat { padding: 18px 20px; }
+.week-stat + .week-stat { border-left: 1px solid var(--line); }
+.week-stat:first-child { padding-left: 0; }
+.week-bars, .week-days, .week-list, .week-next { padding-left: 0; padding-right: 0; }
+.week-notes { padding: 0; }
+.week-notes .panel-heading { margin: 0; }
+.planner-grid, .projects-layout, .calendar-layout { column-gap: 56px; }
+.task-column { gap: 36px; }
+.week-grid { gap: 36px 56px; }
+.project-summary-card.active { background: var(--sidebar); }
+@media (max-width: 860px) {
+  .week-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .week-stat:nth-child(3) { border-left: 0; padding-left: 0; }
+  .week-stat:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+  .planner-grid { gap: 32px; }
+}
