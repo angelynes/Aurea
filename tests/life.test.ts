@@ -40,3 +40,17 @@ describe("life", () => {
     expect(nextOccurrence({ month: 2, day: 29 }, "2026-12-04").date).toBe("2027-02-28");
   });
 });
+
+import { dueReminders } from "@/lib/aurea/reminders";
+import { createSeedState } from "@/lib/aurea/seed";
+
+describe("check-in reminder", () => {
+  it("fires at the set time only while today's check-in is empty", () => {
+    const base = createSeedState();
+    const state = { ...base, tasks: [], habits: [], settings: { ...base.settings, checkInReminder: "21:00" } };
+    expect(dueReminders(state, "2026-12-04", 21 * 60).map((r) => r.key)).toEqual(["checkin-2026-12-04"]);
+    expect(dueReminders(state, "2026-12-04", 20 * 60)).toEqual([]);
+    const filled = { ...state, life: { ...emptyLife(), checkins: { "2026-12-04": { mood: 4, updatedAt: "x" } } } };
+    expect(dueReminders(filled, "2026-12-04", 21 * 60)).toEqual([]);
+  });
+});

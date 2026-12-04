@@ -112,6 +112,8 @@ export type AureaSettings = {
   welcomeDismissed?: boolean;
   theme: ThemeId;
   eveningReviewTime: string;
+  /** "HH:MM" to be reminded to check in if you haven't yet that day. Unset = off. */
+  checkInReminder?: string;
   notificationsEnabled: boolean;
   dayStartHour: number;
   dayEndHour: number;

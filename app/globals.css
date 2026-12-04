@@ -2167,3 +2167,6 @@ p.kitchen-store-sub { cursor: default; }
   .life-pixel-row { gap: 2px; }
   .kitchen-tabs { overflow-x: auto; }
 }
+.checkin-reminder-controls { display: flex; align-items: center; gap: 8px; }
+.checkin-reminder-controls input { border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; font: inherit; font-size: 13px; background: var(--card); color: var(--primary); }
+.ci-foot-left { display: flex; flex-wrap: wrap; gap: 4px 16px; }

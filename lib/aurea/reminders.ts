@@ -1,4 +1,5 @@
 import { addDays, habitOccursOn, minutesFromTime, taskIsCompletedOn, taskOccursOn } from "./date";
+import { hasCheckIn } from "./life";
 import type { AureaState } from "./types";
 
 const DAY = 24 * 60;
@@ -83,6 +84,12 @@ export function dueReminders(state: AureaState, today: string, nowMinutes: numbe
       const body = offset === 0 ? "Aurea routine reminder" : `${leadLabel(offset, habit.scheduledTime!)} · routine`;
       due.push({ key: `habit-${habit.id}-${occurrenceDate}-${offset}`, title: habit.name, body });
     });
+  }
+
+  // Daily check-in: once, at the chosen time, only if today's check-in is still empty.
+  const checkInAt = minutesFromTime(state.settings.checkInReminder);
+  if (checkInAt != null && inWindow(checkInAt) && !hasCheckIn(state.life?.checkins?.[today])) {
+    due.push({ key: `checkin-${today}`, title: "How was today?", body: "Your check-in takes a few seconds." });
   }
 
   return due;

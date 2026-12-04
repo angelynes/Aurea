@@ -54,6 +54,7 @@ export function TodayCheckIn({ date }: { date: string }) {
   const [more, setMore] = useState(false);
   const [editing, setEditing] = useState(false);
   const { life } = useCheckIn(date);
+  const { state, updateSettings } = useAurea();
   const lowDay = entry?.mood != null && entry.mood <= 2 && life.lowDayIdeas.length > 0
     ? <p className="ci-low">Go gently today. Maybe: {life.lowDayIdeas.join(" · ")}</p> : null;
   if (entry?.done && !editing) {
@@ -68,7 +69,8 @@ export function TodayCheckIn({ date }: { date: string }) {
     <CheckInRows date={date} full={more} />
     {lowDay}
     <div className="ci-card-foot">
-      <button type="button" className="text-button" onClick={() => setMore(!more)}>{more ? "− Fewer" : "＋ Energy, period, vitamins, a line about today"}</button>
+      <span className="ci-foot-left"><button type="button" className="text-button" onClick={() => setMore(!more)}>{more ? "− Fewer" : "＋ Energy, period, vitamins, a line about today"}</button>
+      {!state.settings.checkInReminder && <button type="button" className="text-button" onClick={() => updateSettings({ checkInReminder: "21:00" })}>Remind me at 9 PM</button>}</span>
       <button type="button" className="primary-button" disabled={!hasCheckIn(entry)} onClick={() => { set({ done: true }); setEditing(false); setMore(false); }}>Done</button>
     </div>
   </section>;
