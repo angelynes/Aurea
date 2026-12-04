@@ -1,12 +1,13 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAurea } from "./aurea-provider";
 import { AureaLogo } from "@/components/aurea-logo";
 import { LegalLinks } from "@/components/legal-page";
 import { SearchPalette } from "@/components/search-palette";
-import { CalendarIcon, KitchenIcon, ProjectsIcon, ReviewIcon, SearchIcon, SidebarIcon, TodayIcon } from "@/components/nav-icons";
+import { CalendarIcon, KitchenIcon, MoreIcon, NotebookIcon, ProjectsIcon, ReviewIcon, SearchIcon, SettingsIcon, SidebarIcon, TodayIcon } from "@/components/nav-icons";
 
 const SIDEBAR_KEY = "aurea-sidebar-collapsed";
 
@@ -15,14 +16,17 @@ const items = [
   { key: "projects", label: "Projects", href: "/projects", Icon: ProjectsIcon },
   { key: "calendar", label: "Calendar", href: "/calendar", Icon: CalendarIcon },
   { key: "kitchen", label: "Kitchen", href: "/kitchen", Icon: KitchenIcon },
+  { key: "notebook", label: "Notebook", href: "/notebook", Icon: NotebookIcon },
   { key: "review", label: "Week", href: "/review", Icon: ReviewIcon },
 ] as const;
 
-export function AureaShell({ active, children }: { active: "today" | "calendar" | "kitchen" | "projects" | "review" | "settings"; children: React.ReactNode }) {
+export function AureaShell({ active, children }: { active: "today" | "calendar" | "kitchen" | "notebook" | "projects" | "review" | "settings"; children: React.ReactNode }) {
   const { state, hydrated, updateSettings } = useAurea();
   const [profileName, setProfileName] = useState("");
   const initials = state.settings.displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "P";
   const [searchOpen, setSearchOpen] = useState(false);
+  const [phoneSheet, setPhoneSheet] = useState<"add" | "more" | null>(null);
+  const router = useRouter();
   // Collapsed sidebar is a per-device preference (it depends on the screen), so it isn't synced.
   const [collapsed, setCollapsed] = useState(false);
   useEffect(() => {
@@ -78,7 +82,28 @@ export function AureaShell({ active, children }: { active: "today" | "calendar" 
       <Link className={`mobile-settings-link ${active === "settings" ? "active" : ""}`} href="/settings" aria-label="Settings">⚙</Link>
       <main className="main-content">{children}</main>
       <SearchPalette open={searchOpen} onOpenChange={setSearchOpen} />
-      <nav className="mobile-nav" aria-label="Mobile navigation">{items.map((item) => <Link key={item.key} className={active === item.key ? "active" : ""} href={item.href}><span><item.Icon /></span><small>{item.label}</small></Link>)}</nav>
+      <nav className="mobile-nav" aria-label="Mobile navigation">
+        <Link className={active === "today" ? "active" : ""} href="/today"><span><TodayIcon /></span><small>Today</small></Link>
+        <Link className={active === "calendar" ? "active" : ""} href="/calendar"><span><CalendarIcon /></span><small>Calendar</small></Link>
+        <button type="button" className="mobile-nav-add" aria-label="Add a task, meal or note" aria-expanded={phoneSheet === "add"} onClick={() => setPhoneSheet(phoneSheet === "add" ? null : "add")}>＋</button>
+        <Link className={active === "notebook" ? "active" : ""} href="/notebook"><span><NotebookIcon /></span><small>Notes</small></Link>
+        <button type="button" className={["projects", "kitchen", "review", "settings"].includes(active) || phoneSheet === "more" ? "active" : ""} aria-expanded={phoneSheet === "more"} onClick={() => setPhoneSheet(phoneSheet === "more" ? null : "more")}><span><MoreIcon /></span><small>More</small></button>
+      </nav>
+      {phoneSheet && <div className="phone-sheet-backdrop" role="presentation" onClick={() => setPhoneSheet(null)}>
+        <div className="phone-sheet" role="menu" aria-label={phoneSheet === "add" ? "Add" : "More"} onClick={(event) => event.stopPropagation()}>
+          {phoneSheet === "add" ? <>
+            <button type="button" role="menuitem" onClick={() => { setPhoneSheet(null); router.push("/today?compose=task"); }}><TodayIcon />Task</button>
+            <button type="button" role="menuitem" onClick={() => { setPhoneSheet(null); router.push("/kitchen?plan=1"); }}><KitchenIcon />Meal</button>
+            <button type="button" role="menuitem" onClick={() => { setPhoneSheet(null); router.push("/notebook?new=1"); }}><NotebookIcon />Note</button>
+          </> : <>
+            <Link role="menuitem" href="/projects" className={active === "projects" ? "active" : ""} onClick={() => setPhoneSheet(null)}><ProjectsIcon />Projects</Link>
+            <Link role="menuitem" href="/kitchen" className={active === "kitchen" ? "active" : ""} onClick={() => setPhoneSheet(null)}><KitchenIcon />Kitchen</Link>
+            <Link role="menuitem" href="/review" className={active === "review" ? "active" : ""} onClick={() => setPhoneSheet(null)}><ReviewIcon />Week</Link>
+            <button type="button" role="menuitem" onClick={() => { setPhoneSheet(null); setSearchOpen(true); }}><SearchIcon />Search</button>
+            <Link role="menuitem" href="/settings" className={active === "settings" ? "active" : ""} onClick={() => setPhoneSheet(null)}><SettingsIcon />Settings</Link>
+          </>}
+        </div>
+      </div>}
 
       {showProfileSetup && <div className="modal-backdrop" role="presentation"><form className="modal-card profile-setup-card onboarding-expanded" onSubmit={finishProfileSetup} role="dialog" aria-modal="true" aria-labelledby="profile-setup-title"><div className="profile-setup-mark">Aurea</div><div className="modal-heading profile-setup-heading"><div><span className="eyebrow">WELCOME</span><h2 id="profile-setup-title">Make Aurea yours</h2><p className="subtitle">What should we call you? You can change this later in Settings.</p></div></div><label className="field"><span>Name</span><input autoFocus value={profileName} onChange={(event) => setProfileName(event.target.value)} placeholder="Profile" maxLength={60} /></label><div className="modal-actions profile-setup-actions"><button className="ghost-button" type="button" onClick={() => { setProfileName(""); updateSettings({ displayName: "Profile", profileSetupComplete: true }); }}>Use Profile</button><button className="primary-button" type="submit">Continue</button></div><LegalLinks /></form></div>}
     </div>

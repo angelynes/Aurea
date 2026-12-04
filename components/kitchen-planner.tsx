@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { DragEvent, FormEvent, useMemo, useState } from "react";
+import { DragEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import { addDays, formatShortDate, formatTime, parseDateKey, zonedNow } from "@/lib/aurea/date";
 import { weekStart as weekStartOf } from "@/lib/aurea/review";
 import { AISLES, MEAL_SLOTS, aisleInfo, buildGroceryList, emptyKitchen, groceryKey, mealTitle, mealsInWeek, normalizeKitchen, recipeTint, scaleAmount, weekDates, type GroceryLine } from "@/lib/aurea/kitchen";
@@ -48,6 +48,15 @@ export function KitchenPlanner() {
   const [newItem, setNewItem] = useState("");
   const [addingItem, setAddingItem] = useState(false);
   const [draggedKey, setDraggedKey] = useState<string | null>(null);
+
+  // Arriving from the phone's ＋ › Meal.
+  useEffect(() => {
+    if (!hydrated) return;
+    if (new URLSearchParams(window.location.search).get("plan")) {
+      window.history.replaceState(null, "", "/kitchen");
+      setMealModal({ open: true });
+    }
+  }, [hydrated]);
 
   if (!hydrated) return <div className="loading-screen"><span className="brand-mark"><AureaLogo size={36} />Aurea</span><p>Opening your kitchen…</p></div>;
 

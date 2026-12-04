@@ -28,3 +28,15 @@ export function SidebarIcon() {
 export function KitchenIcon() {
   return <svg {...common}><path d="M3.5 11h17a8.5 8.5 0 0 1-17 0z" /><path d="M9 3.8c-.9 1.1.9 2.1 0 3.4M12.5 3.8c-.9 1.1.9 2.1 0 3.4M16 3.8c-.9 1.1.9 2.1 0 3.4" /></svg>;
 }
+
+export function NotebookIcon() {
+  return <svg {...common}><path d="M6 3.5h9l3 3V20.5H6z" /><path d="M9 10h6M9 13.5h6M9 17h3.5" /></svg>;
+}
+
+export function MoreIcon() {
+  return <svg {...common} fill="currentColor" stroke="none"><circle cx="5.5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18.5" cy="12" r="1.6" /></svg>;
+}
+
+export function SettingsIcon() {
+  return <svg {...common}><circle cx="12" cy="12" r="3" /><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" /></svg>;
+}

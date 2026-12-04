@@ -211,6 +211,27 @@ export type KitchenState = {
   itemAisles: Record<string, Aisle>;
 };
 
+export type NoteFolder = {
+  id: string;
+  name: string;
+  createdAt: string;
+};
+
+export type Note = {
+  id: string;
+  title: string;
+  body: string;
+  folderId?: string;
+  pinned?: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type NotebookState = {
+  folders: NoteFolder[];
+  notes: Note[];
+};
+
 export type AureaState = {
   version: 6;
   categories: Category[];
@@ -228,6 +249,8 @@ export type AureaState = {
   weeklyReviews?: Record<string, WeeklyReviewNotes>;
   /** Meal plan, recipes and groceries. */
   kitchen?: KitchenState;
+  /** Notebook folders and notes. */
+  notebook?: NotebookState;
   /** Sync format of the app that saved this planner (see lib/aurea/sync.ts). */
   syncProtocol?: number;
   lastUpdatedAt: string;
