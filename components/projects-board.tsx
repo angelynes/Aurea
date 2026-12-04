@@ -24,6 +24,8 @@ export function ProjectsBoard() {
   const archivedProjects = state.projects.filter((project) => project.status === "archived");
   const [selectedProjectId, setSelectedProjectId] = useState(() => activeProjects[0]?.id ?? "");
   const [mobileStatus, setMobileStatus] = useState<TaskStatus>("todo");
+  // On phones the list and the open project are separate screens.
+  const [mobileDetail, setMobileDetail] = useState(false);
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [projectModal, setProjectModal] = useState<{ open: boolean; project?: Project | null }>({ open: false });
   const [taskModal, setTaskModal] = useState<{ open: boolean; task?: Task | null }>({ open: false });
@@ -117,12 +119,15 @@ export function ProjectsBoard() {
         <div className="header-actions"><button className="primary-button" onClick={() => setProjectModal({ open: true })}>＋ New project</button></div>
       </header>
 
+      <div className={`projects-layout ${mobileDetail ? "mobile-show-detail" : "mobile-show-list"}`}>
+      <div className="projects-list-column">
+      <span className="eyebrow projects-list-label">ALL PROJECTS · {activeProjects.length}</span>
       <section className="project-strip">
         {activeProjects.map((project) => {
           const tasks = state.tasks.filter((task) => task.projectId === project.id);
           const done = tasks.filter((task) => task.status === "completed").length;
           const pct = tasks.length ? Math.round(done / tasks.length * 100) : 0;
-          return <button key={project.id} className={`project-summary-card ${selectedProject?.id === project.id ? "active" : ""}`} onClick={() => setSelectedProjectId(project.id)}><span className="project-color" style={{ background: project.color }} /><div className="project-summary-copy"><strong>{project.name}</strong><small>{done}/{tasks.length} tasks</small></div><span className="project-mini-progress"><i style={{ width: `${pct}%`, background: project.color }} /></span><b>{pct}%</b></button>;
+          return <button key={project.id} className={`project-summary-card ${selectedProject?.id === project.id ? "active" : ""}`} onClick={() => { setSelectedProjectId(project.id); setMobileDetail(true); }}><span className="project-color" style={{ background: project.color }} /><div className="project-summary-copy"><strong>{project.name}</strong><small>{done}/{tasks.length} tasks</small></div><span className="project-mini-progress"><i style={{ width: `${pct}%`, background: project.color }} /></span><b>{pct}%</b></button>;
         })}
         <button className="project-summary-card add-project-card" onClick={() => setProjectModal({ open: true })}><span className="project-add-icon">＋</span><strong>New project</strong></button>
       </section>
@@ -132,16 +137,13 @@ export function ProjectsBoard() {
         {archivedOpen && <div className="archived-projects-list">{archivedProjects.map((project) => <div className="archived-project-row" key={project.id}><span className="project-color" style={{ background: project.color }} /><div><strong>{project.name}</strong><small>{project.description || "Archived project"}</small></div><button className="soft-button" onClick={() => { updateProject(project.id, { status: "active" }); setSelectedProjectId(project.id); }}>Unarchive</button><button className="ghost-button" onClick={() => setProjectModal({ open: true, project })}>Edit</button></div>)}</div>}
       </section>}
 
+      </div>
+
       {selectedProject ? <section className="project-workspace">
+        <button type="button" className="project-back-link" onClick={() => setMobileDetail(false)}>‹ Projects</button>
         <div className="project-heading-row">
           <div><div className="project-title-line"><span className="project-color large" style={{ background: selectedProject.color }} /><h2>{selectedProject.name}</h2><button className="tiny-button" onClick={() => setProjectModal({ open: true, project: selectedProject })}>Edit</button></div>{selectedProject.description ? <p>{selectedProject.description}</p> : null}</div>
           <div className="project-progress-block"><strong>{progress}%</strong><span>complete</span><div className="project-progress-track"><i style={{ width: `${progress}%`, background: selectedProject.color }} /></div></div>
-        </div>
-
-        <div className="project-updates-section">
-          <div className="project-notes-heading"><div><span className="eyebrow">PROJECT UPDATES</span><strong>Progress history</strong></div><small>{(selectedProject.updates ?? []).length} update{(selectedProject.updates ?? []).length === 1 ? "" : "s"}</small></div>
-          <div className="project-update-composer"><textarea value={newUpdate} onChange={(event) => setNewUpdate(event.target.value)} rows={3} placeholder="Add a progress update, decision, result, or note…" /><button className="soft-button" disabled={!newUpdate.trim()} onClick={addProjectUpdate}>Add update</button></div>
-          <div className="project-update-feed">{(selectedProject.updates ?? []).length === 0 ? <p className="empty-mini">No updates yet.</p> : (selectedProject.updates ?? []).map((item) => <article className="project-update-card" key={item.id}>{editingUpdateId === item.id ? <><textarea value={editDraft} onChange={(event) => setEditDraft(event.target.value)} rows={3} /><div className="project-update-actions"><button className="soft-button" onClick={() => saveProjectUpdate(item.id)}>Save</button><button className="ghost-button" onClick={() => setEditingUpdateId(null)}>Cancel</button></div></> : <><p>{item.text}</p><footer><time>{formatUpdateTime(item.updatedAt ?? item.createdAt)}{item.updatedAt ? " · edited" : ""}</time><div><button className="text-button" onClick={() => { setEditingUpdateId(item.id); setEditDraft(item.text); }}>Edit</button><button className="text-button danger-text" onClick={() => { if (confirm("Delete this project update?")) deleteProjectUpdate(item.id); }}>Delete</button></div></footer></>}</article>)}</div>
         </div>
 
         <div className="project-backlog-note"><strong>Project tasks can stay undated.</strong><span>Leave Date blank to keep a task in this project only. It will not appear on Today until you give it a date.</span></div>
@@ -182,7 +184,15 @@ export function ProjectsBoard() {
             </div>;
           })}
         </div>
+        <div className="project-updates-section">
+          <div className="project-notes-heading"><div><span className="eyebrow">PROJECT UPDATES</span><strong>Progress history</strong></div><small>{(selectedProject.updates ?? []).length} update{(selectedProject.updates ?? []).length === 1 ? "" : "s"}</small></div>
+          <div className="project-update-composer"><textarea value={newUpdate} onChange={(event) => setNewUpdate(event.target.value)} rows={3} placeholder="Add a progress update, decision, result, or note…" /><button className="soft-button" disabled={!newUpdate.trim()} onClick={addProjectUpdate}>Add update</button></div>
+          <div className="project-update-feed">{(selectedProject.updates ?? []).length === 0 ? <p className="empty-mini">No updates yet.</p> : (selectedProject.updates ?? []).map((item) => <article className="project-update-card" key={item.id}>{editingUpdateId === item.id ? <><textarea value={editDraft} onChange={(event) => setEditDraft(event.target.value)} rows={3} /><div className="project-update-actions"><button className="soft-button" onClick={() => saveProjectUpdate(item.id)}>Save</button><button className="ghost-button" onClick={() => setEditingUpdateId(null)}>Cancel</button></div></> : <><p>{item.text}</p><footer><time>{formatUpdateTime(item.updatedAt ?? item.createdAt)}{item.updatedAt ? " · edited" : ""}</time><div><button className="text-button" onClick={() => { setEditingUpdateId(item.id); setEditDraft(item.text); }}>Edit</button><button className="text-button danger-text" onClick={() => { if (confirm("Delete this project update?")) deleteProjectUpdate(item.id); }}>Delete</button></div></footer></>}</article>)}</div>
+        </div>
+
       </section> : <section className="panel empty-projects"><span className="empty-illustration">✦</span><h2>Create your first project</h2><p>Projects connect directly to Today and Calendar, so you never duplicate a task.</p><button className="primary-button" onClick={() => setProjectModal({ open: true })}>Create project</button></section>}
+
+      </div>
 
       <ProjectModal open={projectModal.open} onClose={() => setProjectModal({ open: false })} project={projectModal.project} />
       <TaskModal open={taskModal.open} onClose={() => setTaskModal({ open: false })} task={taskModal.task} defaultProjectId={selectedProject?.id} />
