@@ -57,11 +57,10 @@ const littleThings: { icon: IconName; title: string; text: string }[] = [
 const schedule = [
   { time: "8:00", title: "Morning routine", color: "#e9d7ae" },
   { time: "12:30", title: "Lunch · Miso salmon bowl", color: "#f1dcd6", now: true },
-  { time: "19:00", title: "Drive to LA", color: "#d8c9f0" },
+  { time: "18:30", title: "Evening yoga", color: "#d8c9f0" },
 ];
 
 const todos = [
-  { title: "Update expense sheet", meta: "0/2 subtasks" },
   { title: "Book dentist", meta: "Personal" },
   { title: "Finish essay draft", meta: "Due today · Work" },
   { title: "Pick up groceries", meta: "Trader Joe’s list · 9 items" },
