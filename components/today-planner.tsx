@@ -447,8 +447,9 @@ export function TodayPlanner() {
             })}
             <li className="schedule-row schedule-add"><time>{clockLabel(nextFreeMinutes)}</time><button type="button" className="schedule-copy" onClick={() => setTaskModal({ open: true, time: timeFromMinutes(nextFreeMinutes) })}>＋ Schedule something</button></li>
           </ol>
-          <TodayCheckIn date={selectedDate} />
+          <div className="checkin-wide"><TodayCheckIn date={selectedDate} /></div>
         </section>
+        <div className="checkin-narrow"><TodayCheckIn date={selectedDate} /></div>
       </div>
 
       <button className="mobile-fab" aria-label="Add task" onClick={() => setTaskModal({ open: true })}>＋</button>

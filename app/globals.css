@@ -2172,31 +2172,31 @@ p.kitchen-store-sub { cursor: default; }
 .ci-foot-left { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 
 /* Check-in as a compact card under the Schedule */
-.schedule-panel .ci-card, .schedule-panel .ci-done, .schedule-panel .ci-low { margin: 28px 0 0; max-width: 420px; }
-.schedule-panel .ci-low + .ci-done { margin-top: 8px; }
-.schedule-panel .ci-card { padding: 18px 20px 16px; border-radius: 16px; }
-.schedule-panel .ci-card-head { justify-content: space-between; margin-bottom: 6px; }
-.schedule-panel .ci-card-head h2 { font-size: 19px; }
-.schedule-panel .ci-rows { grid-template-columns: 1fr; gap: 0; }
-.schedule-panel .ci-row { min-height: 44px; }
-.schedule-panel .ci-row:last-child { border-bottom: 0; }
-.schedule-panel .ci-pills { flex-wrap: nowrap; }
-.schedule-panel .ci-pills button { padding: 4px 10px; }
-.schedule-panel .ci-card-foot { margin-top: 10px; align-items: center; }
-.schedule-panel .ci-card-foot .text-button { font-size: 12px; padding: 0; text-align: left; }
-.schedule-panel .ci-foot-left { flex-direction: column; gap: 4px; }
-.schedule-panel .ci-card-foot .primary-button { padding: 8px 16px; font-size: 13px; }
+:is(.schedule-panel, .checkin-narrow) .ci-card, :is(.schedule-panel, .checkin-narrow) .ci-done, :is(.schedule-panel, .checkin-narrow) .ci-low { margin: 28px 0 0; max-width: 420px; }
+:is(.schedule-panel, .checkin-narrow) .ci-low + .ci-done { margin-top: 8px; }
+:is(.schedule-panel, .checkin-narrow) .ci-card { padding: 18px 20px 16px; border-radius: 16px; }
+:is(.schedule-panel, .checkin-narrow) .ci-card-head { justify-content: space-between; margin-bottom: 6px; }
+:is(.schedule-panel, .checkin-narrow) .ci-card-head h2 { font-size: 19px; }
+:is(.schedule-panel, .checkin-narrow) .ci-rows { grid-template-columns: 1fr; gap: 0; }
+:is(.schedule-panel, .checkin-narrow) .ci-row { min-height: 44px; }
+:is(.schedule-panel, .checkin-narrow) .ci-row:last-child { border-bottom: 0; }
+:is(.schedule-panel, .checkin-narrow) .ci-pills { flex-wrap: nowrap; }
+:is(.schedule-panel, .checkin-narrow) .ci-pills button { padding: 4px 10px; }
+:is(.schedule-panel, .checkin-narrow) .ci-card-foot { margin-top: 10px; align-items: center; }
+:is(.schedule-panel, .checkin-narrow) .ci-card-foot .text-button { font-size: 12px; padding: 0; text-align: left; }
+:is(.schedule-panel, .checkin-narrow) .ci-foot-left { flex-direction: column; gap: 4px; }
+:is(.schedule-panel, .checkin-narrow) .ci-card-foot .primary-button { padding: 8px 16px; font-size: 13px; }
 .ci-water { gap: 6px; }
 .ci-water button { width: 13px; height: 13px; border: 1.5px solid #9fb8d8; border-radius: 50% 0 50% 50%; transform: rotate(-45deg); margin: 2px 1px 0; background: transparent; }
 .ci-water button.full { background: #a9c3e2; border-color: #8aa6cc; }
 @media (max-width: 860px) {
-  .schedule-panel .ci-card, .schedule-panel .ci-done, .schedule-panel .ci-low { max-width: none; }
-  .schedule-panel .ci-pills button { padding: 4px 8px; font-size: 11.5px; }
+  :is(.schedule-panel, .checkin-narrow) .ci-card, :is(.schedule-panel, .checkin-narrow) .ci-done, :is(.schedule-panel, .checkin-narrow) .ci-low { max-width: none; }
+  :is(.schedule-panel, .checkin-narrow) .ci-pills button { padding: 4px 8px; font-size: 11.5px; }
 }
 
 /* Check-in heading keeps its serif look inside the Schedule panel */
-.main-content .schedule-panel .ci-card-head h2 { font-family: var(--font-serif), Georgia, serif; font-size: 19px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--primary); }
-.schedule-panel .ci-card-head small { white-space: nowrap; }
+.main-content :is(.schedule-panel, .checkin-narrow) .ci-card-head h2 { font-family: var(--font-serif), Georgia, serif; font-size: 19px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--primary); }
+:is(.schedule-panel, .checkin-narrow) .ci-card-head small { white-space: nowrap; }
 
 /* ---------- Settings: side index + quiet rows ---------- */
 .st-layout { display: flex; gap: 48px; align-items: flex-start; }
@@ -2414,3 +2414,12 @@ p.kitchen-store-sub { cursor: default; }
 
 /* Today's date stays a circle at every width */
 .cal-day.today .cal-day-number, .cal-grid:not(.week) .cal-day.today .cal-day-number { flex: 0 0 28px; width: 28px; min-width: 28px; height: 28px; aspect-ratio: 1; }
+
+/* The check-in sits under the Schedule on wide screens and after everything else on narrow ones */
+.checkin-narrow { display: none; }
+@media (max-width: 860px) {
+  .checkin-wide { display: none; }
+  .checkin-narrow { display: block; order: 3; }
+  .checkin-narrow .ci-card, .checkin-narrow .ci-done, .checkin-narrow .ci-low { margin: 0; max-width: none; }
+  .checkin-narrow .ci-low + .ci-done { margin-top: 8px; }
+}
