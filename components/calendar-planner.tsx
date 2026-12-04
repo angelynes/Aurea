@@ -178,8 +178,16 @@ export function CalendarPlanner() {
 
       <div className="cal-layout">
         <section className="cal-main">
+          {view === "week" ? <div className="cal-week-list">{days.map((day) => {
+            const key = dateKey(day);
+            const entries = schedules.get(key) ?? [];
+            return <button type="button" key={key} className={`cal-week-row ${key === selectedDate ? "selected" : ""} ${key === todayKey ? "today" : ""} ${key < todayKey ? "past" : ""}`} onClick={() => setSelectedDate(key)} aria-label={`${day.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}, ${entries.length} scheduled`}>
+              <span className="cal-week-day"><small>{day.toLocaleDateString(undefined, { weekday: "short" }).toUpperCase()}</small><span className="cal-day-number">{day.getDate()}</span></span>
+              <span className="cal-week-items">{entries.length === 0 ? <span className="cal-week-empty">Nothing scheduled</span> : entries.map((entry) => <span key={entry.key} className={`cal-week-item ${entry.done ? "done" : ""}`}><time>{entry.start == null ? "All day" : clockLabel(entry.start)}</time><i style={{ background: entry.color }} /><span>{entry.title}</span></span>)}</span>
+            </button>;
+          })}</div> : <>
           <div className="cal-weekdays">{weekdayLabels.map((day) => <span key={day}>{day}</span>)}</div>
-          <div className={`cal-grid ${view === "week" ? "week" : ""}`}>{days.map((day) => {
+          <div className="cal-grid">{days.map((day) => {
             const key = dateKey(day);
             const entries = schedules.get(key) ?? [];
             const shown = entries.slice(0, visibleLimit);
@@ -189,7 +197,7 @@ export function CalendarPlanner() {
               {!outside && shown.map((entry) => <span className={`cal-item ${entry.done ? "done" : ""}`} key={entry.key}><i style={{ background: entry.color }} /><span>{entry.title}</span></span>)}
               {!outside && entries.length > shown.length && <small className="cal-more">+{entries.length - shown.length} more</small>}
             </button>;
-          })}</div>
+          })}</div></>}
           {legend.size > 0 && <div className="cal-legend">{[...legend].map(([label, color]) => <span key={label}><i style={{ background: color }} />{label}</span>)}</div>}
         </section>
 

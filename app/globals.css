@@ -1859,3 +1859,26 @@ p.kitchen-store-sub { cursor: default; }
 .recipe-steps textarea::placeholder { color: var(--text-muted); }
 .task-sheet .primary-button:disabled { opacity: .45; cursor: default; }
 @media (max-width: 860px) { .recipe-photo-drop { margin-left: -20px; margin-right: -20px; } }
+
+/* Calendar week view: days stacked down the page */
+.cal-week-list { display: grid; border-top: 1px solid var(--line-strong); }
+.cal-week-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; align-items: start; min-height: 76px; padding: 14px 12px 14px 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.cal-week-row:hover { background: var(--hover-soft); }
+.cal-week-row.selected { background: color-mix(in srgb, var(--sidebar) 85%, transparent); }
+.cal-week-day { display: flex; align-items: center; gap: 10px; padding-left: 12px; }
+.cal-week-day small { width: 30px; color: var(--text-faint); font-size: 11px; font-weight: 800; letter-spacing: .12em; }
+.cal-week-row .cal-day-number { margin: 0; font-size: 18px; }
+.cal-week-row.today .cal-day-number { min-width: 30px; height: 30px; display: inline-grid; place-items: center; padding: 0; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-size: 15px; font-weight: 700; }
+.cal-week-row.past .cal-week-day, .cal-week-row.past .cal-week-item { opacity: .6; }
+.cal-week-items { display: grid; gap: 6px; min-width: 0; padding-top: 4px; }
+.cal-week-item { display: grid; grid-template-columns: 64px 8px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 15px; }
+.cal-week-item time { color: var(--text-muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.cal-week-item i { width: 8px; height: 8px; border-radius: 50%; }
+.cal-week-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-week-item.done span { color: var(--text-faint); text-decoration: line-through; }
+.cal-week-empty { color: var(--text-faint); font-size: 14px; }
+@media (max-width: 860px) {
+  .cal-week-row { grid-template-columns: 64px minmax(0, 1fr); gap: 10px; padding-right: 6px; }
+  .cal-week-day { flex-direction: column; align-items: flex-start; gap: 2px; padding-left: 8px; }
+  .cal-week-item { grid-template-columns: 52px 8px minmax(0, 1fr); gap: 8px; font-size: 14px; }
+}
