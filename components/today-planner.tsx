@@ -25,15 +25,6 @@ import { TaskModal } from "./task-modal";
 import { HabitModal } from "./habit-modal";
 import { AureaLogo } from "@/components/aurea-logo";
 
-const HOUR_HEIGHT = 82;
-
-function hourLabel(hour: number) {
-  const normalized = ((hour % 24) + 24) % 24;
-  const date = new Date(2020, 0, 1, normalized, 0, 0, 0);
-  const label = new Intl.DateTimeFormat(undefined, { hour: "numeric" }).format(date);
-  return hour >= 24 ? `${label} +1` : label;
-}
-
 function isoParts(value: string, timeZoneSetting: string) {
   const timeZone = resolvedTimeZone(timeZoneSetting);
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -87,7 +78,7 @@ export function TodayPlanner() {
   const [reviewTaskIds, setReviewTaskIds] = useState<string[]>([]);
   const [reviewSelection, setReviewSelection] = useState<string[]>([]);
   const [reviewDate, setReviewDate] = useState(addDays(todayKey, 1));
-  const timelineRef = useRef<HTMLDivElement>(null);
+  const [openHabitIds, setOpenHabitIds] = useState<string[]>([]);
   const didSetInitialDate = useRef(false);
 
   useEffect(() => {
@@ -191,19 +182,6 @@ export function TodayPlanner() {
     return () => window.clearInterval(timer);
   }, [hydrated, isToday, selectedDate, state.settings.eveningReviewTime, state.settings.timeZone, unfinished.length]);
 
-  function scheduleAtPosition(event: DragEvent<HTMLDivElement>) {
-    if (!draggedId || !timelineRef.current) return;
-    event.preventDefault();
-    const bounds = timelineRef.current.getBoundingClientRect();
-    const y = Math.max(0, Math.min(bounds.height - 1, event.clientY - bounds.top));
-    const minutesIntoDay = Math.round((y / HOUR_HEIGHT) * 60 / 15) * 15;
-    const maxMinutes = (state.settings.dayEndHour - state.settings.dayStartHour + 1) * 60 - 15;
-    const scheduledAbsoluteMinutes = state.settings.dayStartHour * 60 + Math.max(0, Math.min(maxMinutes, minutesIntoDay));
-    const dayOffset = Math.floor(scheduledAbsoluteMinutes / (24 * 60));
-    updateTask(draggedId, { dueDate: addDays(selectedDate, dayOffset), scheduledTime: timeFromMinutes(scheduledAbsoluteMinutes) });
-    setDraggedId(null);
-  }
-
   function unscheduleDragged() {
     if (!draggedId) return;
     updateTask(draggedId, { dueDate: selectedDate, scheduledTime: undefined });
@@ -246,21 +224,10 @@ export function TodayPlanner() {
 
   if (!hydrated) return <div className="loading-screen"><span className="brand-mark"><AureaLogo size={36} />Aurea</span><p>Opening your day…</p></div>;
 
-  const hours = Array.from({ length: state.settings.dayEndHour - state.settings.dayStartHour + 1 }, (_, index) => state.settings.dayStartHour + index);
   const grouped = state.categories.map((category) => ({ category, tasks: unscheduledTasks.filter((task) => task.categoryId === category.id) })).filter((group) => group.tasks.length > 0);
   const uncategorized = unscheduledTasks.filter((task) => !task.categoryId || !categoriesById.has(task.categoryId));
-  const timelineHeight = hours.length * HOUR_HEIGHT;
   const timelineStartMinutes = state.settings.dayStartHour * 60;
   const liveNow = zonedNow(state.settings.timeZone);
-
-  function timelineStyle(time?: string, duration = 30, occurrenceDate = selectedDate) {
-    const clockMinutes = minutesFromTime(time) ?? timelineStartMinutes;
-    const dateOffset = occurrenceDate === selectedDate ? 0 : occurrenceDate === nextDate ? 1 : Math.round((parseDateKey(occurrenceDate).getTime() - parseDateKey(selectedDate).getTime()) / 86400000);
-    const minutes = clockMinutes + dateOffset * 24 * 60;
-    const top = Math.max(0, ((minutes - timelineStartMinutes) / 60) * HOUR_HEIGHT);
-    const height = Math.max(44, (duration / 60) * HOUR_HEIGHT - 4);
-    return { top: `${top}px`, minHeight: `${height}px` } as React.CSSProperties;
-  }
 
   function isPast(time?: string, durationMinutes?: number, occurrenceDate = selectedDate) {
     if (!time) return false;
@@ -271,6 +238,48 @@ export function TodayPlanner() {
     if (endDate < liveNow.dateKey) return true;
     if (endDate > liveNow.dateKey) return false;
     return liveNow.minutes >= endMinutes;
+  }
+
+  const nowAbsolute = liveNow.dateKey === selectedDate ? liveNow.minutes : liveNow.dateKey === nextDate ? liveNow.minutes + 24 * 60 : null;
+  const dayOffsetMinutes = (occurrenceDate: string) => occurrenceDate === selectedDate ? 0 : 24 * 60;
+  type ScheduleItem = { key: string; start: number; end: number; title: string; done: boolean; open?: () => void; toggle?: () => void; toggleLabel?: string };
+  const scheduleItems: ScheduleItem[] = [
+    ...timelineEvents.map(({ event, occurrenceDate }) => {
+      const start = (minutesFromTime(isoParts(event.start, state.settings.timeZone).time) ?? 0) + dayOffsetMinutes(occurrenceDate);
+      return { key: `event-${event.id}`, start, end: start + eventDurationMinutes(event.start, event.end), title: event.title, done: new Date(event.end).getTime() <= Date.now() };
+    }),
+    ...timelineScheduledTasks.map(({ task, occurrenceDate }) => {
+      const start = (minutesFromTime(task.scheduledTime) ?? 0) + dayOffsetMinutes(occurrenceDate);
+      const completed = taskIsCompletedOn(task, occurrenceDate);
+      return { key: `task-${task.id}-${occurrenceDate}`, start, end: start + (task.durationMinutes ?? 0), title: task.title, done: completed || isPast(task.scheduledTime, task.durationMinutes, occurrenceDate), open: () => setTaskModal({ open: true, task, occurrenceDate }), toggle: () => toggleTask(task.id, occurrenceDate), toggleLabel: completed ? `Reopen ${task.title}` : `Complete ${task.title}` };
+    }),
+    ...timelineScheduledHabits.map(({ habit, occurrenceDate }) => {
+      const start = (minutesFromTime(habit.scheduledTime) ?? 0) + dayOffsetMinutes(occurrenceDate);
+      const completed = (state.habitCompletions[habit.id] ?? []).includes(occurrenceDate);
+      return { key: `habit-${habit.id}-${occurrenceDate}`, start, end: start + (habit.durationMinutes ?? 0), title: habit.name, done: completed, open: () => setHabitModal({ open: true, habit, occurrenceDate }), toggle: () => toggleHabit(habit.id, occurrenceDate), toggleLabel: completed ? `Uncheck ${habit.name}` : `Check off ${habit.name}` };
+    }),
+  ].sort((a, b) => a.start - b.start || a.title.localeCompare(b.title));
+  const lastScheduledEnd = scheduleItems.reduce((latest, item) => Math.max(latest, item.end), -1);
+  const nextFreeMinutes = Math.min(23 * 60, Math.max(
+    lastScheduledEnd >= 0 ? Math.ceil(lastScheduledEnd / 60) * 60 : 9 * 60,
+    nowAbsolute != null && nowAbsolute < 24 * 60 ? Math.ceil((nowAbsolute + 1) / 60) * 60 : 0,
+  ));
+
+  function clockLabel(absoluteMinutes: number) {
+    const minutes = ((absoluteMinutes % (24 * 60)) + 24 * 60) % (24 * 60);
+    return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+  }
+
+  function scheduleDragged() {
+    if (!draggedId || draggedTask?.scheduledTime) return;
+    updateTask(draggedId, { dueDate: selectedDate, scheduledTime: timeFromMinutes(nextFreeMinutes) });
+    setDraggedId(null);
+  }
+
+  function taskDueLabel(task: Task) {
+    if (task.dueDate && task.dueDate < selectedDate && task.recurrence === "none") return "Overdue";
+    if (task.recurrence !== "none") return `↻ ${recurringLabel(task)}`;
+    return isToday ? "Due today" : `Due ${parseDateKey(selectedDate).toLocaleDateString(undefined, { weekday: "long" })}`;
   }
 
   function moveInUnscheduled(taskId: string, list: Task[], direction: -1 | 1) {
@@ -287,13 +296,12 @@ export function TodayPlanner() {
   function renderUnscheduledTask(task: Task, list: Task[]) {
     const project = task.projectId ? projectsById.get(task.projectId) : undefined;
     const completed = taskIsCompletedOn(task, selectedDate);
-    const overdue = Boolean(task.dueDate && task.dueDate < selectedDate && task.recurrence === "none");
     const done = taskSubtaskDone(task);
     return <div className="task-item-stack" key={task.id}>
       <article className="task-row" draggable onDragStart={() => setDraggedId(task.id)} onDragEnd={() => setDraggedId(null)} onDragOver={(event) => { if (draggedId) event.preventDefault(); }} onDrop={(event) => { event.stopPropagation(); dropOnTask(task.id); }}>
         <span className="drag-handle" title="Drag to reorder or schedule">⋮⋮</span>
         <button className={`checkbox ${completed ? "checked" : ""}`} onClick={() => toggleTask(task.id, selectedDate)} aria-label={`Complete ${task.title}`}>{completed ? "✓" : ""}</button>
-        <button className="task-copy" onClick={() => setTaskModal({ open: true, task })}><span className={completed ? "task-title complete" : "task-title"}>{task.title}</span>{task.notes && <span className="task-notes-preview">{task.notes}</span>}<small>{project?.name}{project && overdue ? " · " : ""}{overdue ? "Overdue" : ""}{task.recurrence !== "none" ? `${project || overdue ? " · " : ""}↻ ${recurringLabel(task)}` : ""}{(task.subtasks ?? []).length ? `${project || overdue || task.recurrence !== "none" ? " · " : ""}${done.size}/${task.subtasks!.length} subtasks` : ""}</small></button>
+        <button className="task-copy" onClick={() => setTaskModal({ open: true, task })}><span className={completed ? "task-title complete" : "task-title"}>{task.title}</span>{task.notes && <span className="task-notes-preview">{task.notes}</span>}<small>{[project?.name, taskDueLabel(task), (task.subtasks ?? []).length ? `${done.size}/${task.subtasks!.length} subtasks` : ""].filter(Boolean).join(" · ")}</small></button>
         <span className="task-order-mobile"><button type="button" disabled={list[0]?.id === task.id} onClick={() => moveInUnscheduled(task.id, list, -1)}>↑</button><button type="button" disabled={list[list.length - 1]?.id === task.id} onClick={() => moveInUnscheduled(task.id, list, 1)}>↓</button></span>
         {task.location && <a className="micro-badge" title={task.location} href={googleMapsUrl(task.location)} target="_blank" rel="noreferrer">⌖</a>}
       </article>
@@ -304,7 +312,7 @@ export function TodayPlanner() {
   return (
     <>
       <header className="page-header">
-        <div><p className="mobile-brand"><AureaLogo size={24} />Aurea</p><span className="eyebrow">TODAY</span><h1>{formatLongDate(selectedDate)}</h1><p className="subtitle day-summary">{visibleTasks.length} {visibleTasks.length === 1 ? "task" : "tasks"} · {dayHabits.length} {dayHabits.length === 1 ? "routine" : "routines"}</p></div>
+        <div><p className="mobile-brand"><AureaLogo size={24} />Aurea</p><span className="eyebrow">TODAY</span><h1>{formatLongDate(selectedDate)}</h1><p className="subtitle day-summary">{visibleTasks.length} {visibleTasks.length === 1 ? "task" : "tasks"} · {dayHabits.length} {dayHabits.length === 1 ? "routine" : "routines"} · {progressDone} of {progressTotal} done</p></div>
         <div className="header-actions">{unfinished.length > 0 && <button className="soft-button desktop-only" onClick={openReview}>Evening review · {unfinished.length}</button>}<button className="primary-button" onClick={() => setTaskModal({ open: true })}>＋ Add task</button></div>
       </header>
 
@@ -329,53 +337,31 @@ export function TodayPlanner() {
           </div>
 
           <div className="panel habit-panel">
-            <div className="panel-heading"><div><h2>Habits</h2><span className="count-pill">{dayHabits.length}</span></div><button className="text-button" onClick={() => setHabitModal({ open: true })}>＋ Add routine</button></div>
+            <div className="panel-heading"><div><h2>Habits</h2><span className="count-pill">{completedHabitCount} of {dayHabits.length}</span></div><button className="text-button" onClick={() => setHabitModal({ open: true })}>＋ Add routine</button></div>
             {dayHabits.length === 0 ? <p className="empty-state compact">No routines scheduled for this day.</p> : <div className="habit-routine-list">{dayHabits.map((habit) => {
               const completed = (state.habitCompletions[habit.id] ?? []).includes(selectedDate);
-              const streak = habitStreak(state.habitCompletions[habit.id] ?? [], todayKey);
               const subtaskDone = new Set(state.habitSubtaskCompletions[habit.id]?.[selectedDate] ?? []);
               return <article className="habit-routine-card" key={habit.id} style={{ "--habit-color": habit.color ?? "#C9B7F1" } as React.CSSProperties}>
-                <div className="habit-routine-main"><button className={`checkbox habit-checkbox ${completed ? "checked" : ""}`} onClick={() => toggleHabit(habit.id, selectedDate)}>{completed ? "✓" : ""}</button><button className="task-copy" onClick={() => setHabitModal({ open: true, habit })}><span className={completed ? "complete" : ""}>{habit.name}</span><small>{habit.scheduledTime ? `${formatTime(habit.scheduledTime)}${habit.durationMinutes ? ` · ${durationLabel(habit.durationMinutes)}` : ""}` : "Unscheduled"}{streak > 0 ? ` · ✦ ${streak} day streak` : ""}</small></button>{habit.scheduledTime && <span className="habit-scheduled-badge">Scheduled</span>}</div>
-                {(habit.subtasks ?? []).length > 0 && <div className="habit-subtasks">{habit.subtasks!.map((subtask) => { const done = subtaskDone.has(subtask.id); return <button key={subtask.id} className={done ? "habit-subtask done" : "habit-subtask"} onClick={() => toggleHabitSubtask(habit.id, subtask.id, selectedDate)}><span>{done ? "✓" : ""}</span><small>{subtask.title}</small></button>; })}</div>}
+                <div className="habit-routine-main"><button className={`checkbox habit-checkbox ${completed ? "checked" : ""}`} onClick={() => toggleHabit(habit.id, selectedDate)}>{completed ? "✓" : ""}</button><button className="task-copy" onClick={() => setHabitModal({ open: true, habit })}><span className={completed ? "complete" : ""}>{habit.name}</span></button>{(habit.subtasks ?? []).length > 0 && <button type="button" className="habit-steps-toggle" aria-expanded={openHabitIds.includes(habit.id)} onClick={() => setOpenHabitIds((ids) => ids.includes(habit.id) ? ids.filter((id) => id !== habit.id) : [...ids, habit.id])}>{subtaskDone.size} of {habit.subtasks!.length} steps</button>}</div>
+                {(habit.subtasks ?? []).length > 0 && openHabitIds.includes(habit.id) && <div className="habit-subtasks">{habit.subtasks!.map((subtask) => { const done = subtaskDone.has(subtask.id); return <button key={subtask.id} className={done ? "habit-subtask done" : "habit-subtask"} onClick={() => toggleHabitSubtask(habit.id, subtask.id, selectedDate)}><span>{done ? "✓" : ""}</span><small>{subtask.title}</small></button>; })}</div>}
               </article>;
             })}</div>}
           </div>
         </section>
 
-        <section className="panel timeline-panel">
-          <div className="timeline-toolbar"><div><span className="eyebrow">SCHEDULE</span><small className="timezone-note">{resolvedTimeZone(state.settings.timeZone)}</small></div><button className="text-button" onClick={() => setTaskModal({ open: true, time: "09:00" })}>＋ Schedule</button></div>
-          <div className={`timeline-canvas ${draggedId ? "drop-ready" : ""}`} ref={timelineRef} style={{ height: `${timelineHeight}px`, "--hour-height": `${HOUR_HEIGHT}px` } as React.CSSProperties} onDragOver={(event) => { if (draggedId) event.preventDefault(); }} onDrop={scheduleAtPosition}>
-            <div className="timeline-grid" aria-hidden="true">{hours.map((hour) => <div className="timeline-grid-row" key={hour} style={{ height: `${HOUR_HEIGHT}px` }}><time>{hourLabel(hour)}</time><span /></div>)}</div>
-            <div className="timeline-events">
-              {timelineEvents.map(({ event, occurrenceDate }) => {
-                const startParts = isoParts(event.start, state.settings.timeZone);
-                const endParts = isoParts(event.end, state.settings.timeZone);
-                const duration = eventDurationMinutes(event.start, event.end);
-                const past = new Date(event.end).getTime() <= Date.now();
-                return <article className={`timeline-positioned calendar-event positioned-event ${past ? "past-event" : ""}`} key={event.id} style={timelineStyle(startParts.time, duration, occurrenceDate)}><div className="event-copy"><strong>{event.title}</strong><small>{formatTime(startParts.time)} - {formatTime(endParts.time)}</small></div><div className="event-right-meta">{event.location && <a href={googleMapsUrl(event.location)} target="_blank" rel="noreferrer">⌖ {event.location} ↗</a>}{event.notes && <span>Notes</span>}<small>{event.calendarName ?? "Calendar"}</small></div></article>;
-              })}
-
-              {timelineScheduledTasks.map(({ task, occurrenceDate }) => {
-                const completed = taskIsCompletedOn(task, occurrenceDate);
-                const category = task.categoryId ? categoriesById.get(task.categoryId) : undefined;
-                const visualDuration = task.durationMinutes ?? 30;
-                const past = isPast(task.scheduledTime, task.durationMinutes, occurrenceDate);
-                const subtaskDone = taskSubtaskDone(task, occurrenceDate);
-                return <article className={`timeline-positioned task-event positioned-event ${past && !completed ? "past-event" : ""}`} draggable key={`${task.id}-${occurrenceDate}`} onDragStart={(event) => { event.stopPropagation(); setDraggedId(task.id); }} onDragEnd={() => setDraggedId(null)} onClick={() => setTaskModal({ open: true, task, occurrenceDate })} style={{ ...timelineStyle(task.scheduledTime, visualDuration, occurrenceDate), "--event-color": category?.color ?? "#B29CE4" } as React.CSSProperties}>
-                  <button className="event-check" onClick={(event) => { event.stopPropagation(); toggleTask(task.id, occurrenceDate); }}>{completed ? "✓" : "○"}</button>
-                  <span className="event-copy"><strong className={completed || past ? "complete" : ""}>{task.title}</strong><small>{timeRangeLabel(task.scheduledTime, task.durationMinutes)}{task.travelTimeMinutes ? ` · ${task.travelTimeMinutes} min travel` : ""}</small>{task.notes && <small className="task-notes-preview">{task.notes}</small>}</span>
-                  <span className="event-right-meta"><span className="event-duration">{durationLabel(task.durationMinutes)}</span>{(task.subtasks ?? []).length > 0 && <span>{subtaskDone.size}/{task.subtasks!.length} subtasks</span>}{task.location && <a href={googleMapsUrl(task.location)} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>⌖ {task.location} ↗</a>}</span>
-                </article>;
-              })}
-
-              {timelineScheduledHabits.map(({ habit, occurrenceDate }) => {
-                const completed = (state.habitCompletions[habit.id] ?? []).includes(occurrenceDate);
-                const visualDuration = habit.durationMinutes ?? 30;
-                return <article className="timeline-positioned habit-event positioned-event" key={`${habit.id}-${occurrenceDate}`} style={{ ...timelineStyle(habit.scheduledTime, visualDuration, occurrenceDate), "--habit-color": habit.color ?? "#C9B7F1" } as React.CSSProperties}><button className="event-check" onClick={() => toggleHabit(habit.id, occurrenceDate)}>{completed ? "✓" : "◇"}</button><button className="event-copy event-copy-button" onClick={() => setHabitModal({ open: true, habit, occurrenceDate })}><strong className={completed ? "complete" : ""}>{habit.name}</strong><small>{timeRangeLabel(habit.scheduledTime, habit.durationMinutes)} · routine</small></button><span className="event-right-meta"><span className="event-duration">{durationLabel(habit.durationMinutes)}</span></span></article>;
-              })}
-            </div>
-            {draggedId && <div className="timeline-drop-overlay"><span>Drop anywhere · snaps to 15 minutes</span></div>}
-          </div>
+        <section className="panel timeline-panel schedule-panel">
+          <div className="timeline-toolbar"><div><span className="eyebrow">SCHEDULE</span></div></div>
+          <ol className={`schedule-list ${draggedTask && !draggedTask.scheduledTime ? "drop-ready" : ""}`} onDragOver={(event) => { if (draggedTask && !draggedTask.scheduledTime) event.preventDefault(); }} onDrop={scheduleDragged}>
+            {scheduleItems.map((item) => {
+              const isNow = nowAbsolute != null && item.end > item.start && nowAbsolute >= item.start && nowAbsolute < item.end && !item.done;
+              return <li className={`schedule-row ${isNow ? "now" : ""} ${item.done ? "done" : ""}`} key={item.key}>
+                <time>{clockLabel(item.start)}{item.start >= 24 * 60 ? <sup>+1</sup> : null}</time>
+                <button type="button" className="schedule-copy" onClick={item.open} disabled={!item.open}><strong>{item.title}</strong>{isNow && <small>Now · until {clockLabel(item.end)}</small>}</button>
+                {item.toggle && <button type="button" className={`schedule-check ${item.done ? "checked" : ""}`} aria-label={item.toggleLabel} onClick={item.toggle}>{item.done ? "✓" : ""}</button>}
+              </li>;
+            })}
+            <li className="schedule-row schedule-add"><time>{clockLabel(nextFreeMinutes)}</time><button type="button" className="schedule-copy" onClick={() => setTaskModal({ open: true, time: timeFromMinutes(nextFreeMinutes) })}>＋ Schedule something</button></li>
+          </ol>
         </section>
       </div>
 

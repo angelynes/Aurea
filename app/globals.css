@@ -1355,3 +1355,56 @@ html .project-summary-card.active { background: transparent; border-radius: 0; p
   .kanban-card .kanban-reorder { display: none; }
   .kanban-card:hover .kanban-reorder, .kanban-card:focus-within .kanban-reorder { display: flex; }
 }
+
+/* ------------------------------------------------------------------
+   Today, Dec 2026 draft: the schedule is a simple list of times,
+   headers are quiet labels with no rule under them, routines fold
+   their steps away behind "x of y steps".
+   ------------------------------------------------------------------ */
+.planner-grid .timeline-toolbar, .planner-grid .task-column .panel-heading { height: 32px; min-height: 32px; padding: 0; align-items: center; border-bottom: 0; }
+.schedule-list { list-style: none; margin: 4px 0 0; padding: 0; border-radius: 10px; transition: background .15s ease; }
+.schedule-list.drop-ready { background: var(--hover-soft); outline: 1px dashed var(--line-strong); outline-offset: 4px; }
+.schedule-row { position: relative; display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.schedule-row time { color: var(--text-muted); font-size: 16px; font-variant-numeric: tabular-nums; }
+.schedule-row time sup { margin-left: 2px; font-size: 10px; }
+.schedule-copy { min-width: 0; display: grid; gap: 3px; padding: 0; border: 0; background: transparent; color: var(--ink); font-size: 16px; text-align: left; cursor: pointer; }
+.schedule-copy:disabled { cursor: default; color: var(--ink); }
+.schedule-copy strong { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.schedule-copy small { color: var(--text-muted); font-size: 14px; }
+.schedule-row.done strong { color: var(--text-faint); font-weight: 400; text-decoration: line-through; }
+.schedule-row.now time { color: var(--ink); font-weight: 700; }
+.schedule-row.now strong { font-weight: 600; }
+.schedule-row.now::before { content: ""; position: absolute; left: -18px; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: var(--accent, #d9a441); }
+.schedule-check { width: 22px; height: 22px; display: grid; place-items: center; padding: 0; border: 1.5px solid var(--line-strong); border-radius: 6px; background: transparent; color: var(--on-primary, #fff); font-size: 12px; cursor: pointer; opacity: 0; transition: opacity .15s ease; }
+.schedule-check.checked { background: var(--secondary); border-color: var(--secondary); }
+.schedule-row:hover .schedule-check, .schedule-check:focus-visible { opacity: 1; }
+@media (hover: none) { .schedule-check { opacity: .7; } }
+.schedule-add { border-bottom: 0; }
+.schedule-add time, .schedule-add .schedule-copy { color: var(--text-faint); font-weight: 400; }
+.schedule-add .schedule-copy:hover { color: var(--text-soft); }
+
+/* To do rows: bigger type, quiet meta line; the drag grip appears on hover */
+.planner-grid .task-row { gap: 14px; }
+.planner-grid .task-row .drag-handle { width: 0; overflow: hidden; margin-right: -14px; opacity: 0; transition: opacity .15s ease; }
+.planner-grid .task-row:hover .drag-handle { width: auto; margin-right: 0; opacity: 1; }
+.planner-grid .task-title { font-size: 16px; color: var(--ink); }
+.planner-grid .task-copy small { font-size: 13px; color: var(--text-muted); }
+.planner-grid .checkbox { border-radius: 7px; }
+.planner-grid .task-group-heading { padding: 22px 0 6px; color: var(--secondary); font-size: 12px; font-weight: 800; letter-spacing: .12em; }
+.planner-grid .task-group:first-child .task-group-heading { padding-top: 10px; }
+.planner-grid .task-group-heading small { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+
+/* Habits: one line per routine, steps fold out on demand */
+.planner-grid .habit-routine-main { padding: 5px 2px; }
+.planner-grid .habit-routine-main .task-copy span { font-size: 16px; color: var(--ink); }
+.planner-grid .habit-routine-main .task-copy span.complete { color: var(--ink) !important; text-decoration: none; }
+.planner-grid .habit-checkbox { border-radius: 5px; }
+.planner-grid .habit-checkbox.checked { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.habit-steps-toggle { margin-left: auto; padding: 6px 0; border: 0; background: transparent; color: var(--text-muted); font-size: 13px; white-space: nowrap; cursor: pointer; }
+.habit-steps-toggle:hover, .habit-steps-toggle[aria-expanded="true"] { color: var(--text-soft); }
+.planner-grid .habit-subtasks { padding: 0 2px 12px 38px; }
+
+@media (max-width: 860px) {
+  .schedule-row.now::before { left: -10px; }
+  .schedule-row { grid-template-columns: 60px minmax(0, 1fr) auto; }
+}
