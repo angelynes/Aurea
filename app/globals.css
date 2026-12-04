@@ -1331,3 +1331,5 @@ html .progress-compact { background: transparent; border: 0; box-shadow: none; p
 
 /* Schedule: give the first hour label room below the header line */
 .timeline-panel .timeline-canvas { margin-top: 16px; overflow: clip; overflow-clip-margin: 12px; }
+/* Today: task filters sit at the top of the To do column, above what they filter */
+.task-column > .filter-row { margin: 0 0 16px; }
