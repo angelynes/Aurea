@@ -2411,3 +2411,6 @@ p.kitchen-store-sub { cursor: default; }
   .planner-grid > .task-column { order: 2; }
   .planner-grid > .timeline-panel { order: 1; }
 }
+
+/* Today's date stays a circle at every width */
+.cal-day.today .cal-day-number, .cal-grid:not(.week) .cal-day.today .cal-day-number { flex: 0 0 28px; width: 28px; min-width: 28px; height: 28px; aspect-ratio: 1; }
