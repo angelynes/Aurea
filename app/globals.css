@@ -1328,3 +1328,6 @@ html .progress-compact { background: transparent; border: 0; box-shadow: none; p
   .mobile-nav a.active span { background: var(--primary); color: var(--on-primary); }
   .mobile-nav a.active { font-weight: 600; }
 }
+
+/* Schedule: give the first hour label room below the header line */
+.timeline-panel .timeline-canvas { margin-top: 16px; overflow: clip; overflow-clip-margin: 12px; }
