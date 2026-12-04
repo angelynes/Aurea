@@ -2,7 +2,7 @@
 
 import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 import { useAurea } from "./aurea-provider";
-import { AISLES, MEAL_SLOTS, groceryKey, mealSlotLabel, type GroceryLine } from "@/lib/aurea/kitchen";
+import { AISLES, MEAL_SLOTS, groceryKey, mealSlotLabel, recipeTint, type GroceryLine } from "@/lib/aurea/kitchen";
 import type { Aisle, MealSlot, PlannedMeal, Recipe, RecipeIngredient } from "@/lib/aurea/types";
 
 const newId = () => crypto.randomUUID();
@@ -33,12 +33,15 @@ export function resizePhoto(file: File, maxWidth = 900) {
   });
 }
 
-function Modal({ eyebrow, title, onClose, onSubmit, children, actions, wide }: { eyebrow: string; title: string; onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void; children: React.ReactNode; actions: React.ReactNode; wide?: boolean }) {
-  return <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
-    <form className={`modal-card ${wide ? "kitchen-modal-wide" : ""}`} onSubmit={onSubmit} onMouseDown={(event) => event.stopPropagation()}>
-      <div className="modal-heading"><div><span className="eyebrow">{eyebrow}</span><h2>{title}</h2></div><button type="button" className="close-button" onClick={onClose}>×</button></div>
-      {children}
-      <div className="modal-actions">{actions}</div>
+function Modal({ eyebrow, title, onClose, onSubmit, children, actions }: { eyebrow: string; title?: string; onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void; children: React.ReactNode; actions: React.ReactNode; wide?: boolean }) {
+  return <div className="sheet-backdrop" role="presentation" onMouseDown={onClose}>
+    <form className="task-sheet" onSubmit={onSubmit} onMouseDown={(event) => event.stopPropagation()} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); onClose(); } }} aria-label={title ?? eyebrow}>
+      <div className="sheet-top"><span className="eyebrow">{eyebrow}</span><button type="button" className="sheet-close" onClick={onClose} aria-label="Close">×</button></div>
+      <div className="sheet-body">
+        {title && <h2 className="sheet-heading">{title}</h2>}
+        {children}
+      </div>
+      <div className="sheet-footer">{actions}</div>
     </form>
   </div>;
 }
@@ -48,35 +51,45 @@ function Modal({ eyebrow, title, onClose, onSubmit, children, actions, wide }: {
 export function MealModal({ open, onClose, meal, defaultDate, defaultSlot = "dinner", defaultRecipeId }: { open: boolean; onClose: () => void; meal?: PlannedMeal | null; defaultDate: string; defaultSlot?: MealSlot; defaultRecipeId?: string }) {
   const { state, updateKitchen } = useAurea();
   const recipes = state.kitchen?.recipes ?? [];
+  const [query, setQuery] = useState("");
   const [recipeId, setRecipeId] = useState("");
-  const [servings, setServings] = useState("");
+  const [slot, setSlot] = useState<MealSlot>(defaultSlot);
+  const [servings, setServings] = useState(0);
   useEffect(() => {
     if (!open) return;
     const id = meal?.recipeId ?? defaultRecipeId ?? "";
-    setRecipeId(id);
-    setServings(String(meal?.servings ?? recipes.find((recipe) => recipe.id === id)?.serves ?? ""));
-  }, [open, meal, defaultRecipeId]); // eslint-disable-line react-hooks/exhaustive-deps
+    const recipe = recipes.find((item) => item.id === id);
+    setRecipeId(recipe ? id : "");
+    setQuery(recipe?.title ?? meal?.title ?? "");
+    setSlot(meal?.slot ?? defaultSlot);
+    setServings(meal?.servings ?? recipe?.serves ?? 0);
+  }, [open, meal, defaultRecipeId, defaultSlot]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!open) return null;
 
-  function chooseRecipe(id: string) {
-    setRecipeId(id);
-    const serves = recipes.find((recipe) => recipe.id === id)?.serves;
-    if (serves) setServings(String(serves));
+  const chosen = recipes.find((recipe) => recipe.id === recipeId);
+  const text = query.trim();
+  const matches = (chosen ? [] : recipes.filter((recipe) => !text || recipe.title.toLowerCase().includes(text.toLowerCase())))
+    .sort((a, b) => Number(Boolean(b.favorite)) - Number(Boolean(a.favorite)) || a.title.localeCompare(b.title)).slice(0, 5);
+
+  function choose(recipe: Recipe) {
+    setRecipeId(recipe.id);
+    setQuery(recipe.title);
+    if (recipe.mealType && !meal) setSlot(recipe.mealType);
+    setServings(recipe.serves ?? 0);
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const title = String(data.get("title") || "").trim();
-    if (!recipeId && !title) return;
+    if (!chosen && !text) return;
     const next: PlannedMeal = {
       id: meal?.id ?? newId(),
       date: String(data.get("date") || defaultDate),
-      slot: String(data.get("slot") || defaultSlot) as MealSlot,
-      recipeId: recipeId || undefined,
-      title: recipeId ? undefined : title,
+      slot,
+      recipeId: chosen?.id,
+      title: chosen ? undefined : text,
       time: String(data.get("time") || "") || undefined,
-      servings: recipeId && Number(servings) > 0 ? Number(servings) : undefined,
+      servings: chosen && servings > 0 ? servings : undefined,
       createdAt: meal?.createdAt ?? new Date().toISOString(),
     };
     updateKitchen((kitchen) => ({ ...kitchen, meals: meal ? kitchen.meals.map((item) => item.id === meal.id ? next : item) : [...kitchen.meals, next] }));
@@ -89,19 +102,28 @@ export function MealModal({ open, onClose, meal, defaultDate, defaultSlot = "din
     onClose();
   }
 
-  return <Modal eyebrow="KITCHEN" title={meal ? "Edit meal" : "Plan a meal"} onClose={onClose} onSubmit={submit}
-    actions={<>{meal ? <button type="button" className="danger-button" onClick={remove}>Remove from plan</button> : <span />}<button className="primary-button" type="submit">{meal ? "Save meal" : "Add to plan"}</button></>}>
-    <div className="form-grid two">
-      <label className="field"><span>Day</span><input name="date" type="date" required defaultValue={meal?.date ?? defaultDate} /></label>
-      <label className="field"><span>Meal</span><select name="slot" defaultValue={meal?.slot ?? defaultSlot}>{MEAL_SLOTS.map((slot) => <option key={slot.id} value={slot.id}>{slot.label}</option>)}</select></label>
+  return <Modal eyebrow={meal ? "MEAL" : "PLAN A MEAL"} onClose={onClose} onSubmit={submit}
+    actions={<>{meal ? <button type="button" className="text-button danger" onClick={remove}>Remove from plan</button> : <span />}<div className="sheet-primary"><button type="button" className="soft-button" onClick={onClose}>Cancel</button><button className="primary-button" type="submit" disabled={!chosen && !text}>{meal ? "Save" : "Add to plan"}</button></div></>}>
+    <label htmlFor="meal-query" className="sr-only">Recipe or meal name</label>
+    <input id="meal-query" className="sheet-title" autoFocus={!meal} autoComplete="off" value={query} onChange={(event) => { setQuery(event.target.value); if (chosen && event.target.value !== chosen.title) setRecipeId(""); }} placeholder="Search recipes or type a meal" />
+    {chosen ? <div className="meal-picked"><RecipeThumb recipe={chosen} /><span><strong>{chosen.title}</strong><small>{[chosen.minutes ? `${chosen.minutes} min` : null, `${chosen.ingredients.length} ingredients`].filter(Boolean).join(" · ")}</small></span><button type="button" className="text-button" onClick={() => { setRecipeId(""); setQuery(""); }}>Change</button></div>
+      : <div className="meal-options">
+        {matches.map((recipe) => <button type="button" key={recipe.id} className="meal-option" onClick={() => choose(recipe)}><RecipeThumb recipe={recipe} /><span><strong>{recipe.title}</strong><small>{[recipe.minutes ? `${recipe.minutes} min` : null, recipe.mealType ? mealSlotLabel(recipe.mealType) : null, recipe.favorite ? "★ Favorite" : null].filter(Boolean).join(" · ")}</small></span></button>)}
+        {text && <div className="meal-option plain"><span className="meal-thumb add" aria-hidden="true">＋</span><span><strong>Just call it “{text}”</strong><small>For meals without a recipe, like Leftovers or Eat out</small></span></div>}
+        {!recipes.length && !text && <p className="sheet-hint">No recipes yet. Type a name like Tacos or Eat out, or add recipes in Kitchen.</p>}
+      </div>}
+    <div className="sheet-rows" style={{ marginTop: 18 }}>
+      <label className="sheet-row"><span>Day</span><input name="date" type="date" required defaultValue={meal?.date ?? defaultDate} /></label>
+      <div className="sheet-row"><span>Meal</span><div className="sheet-pills" role="radiogroup" aria-label="Meal">{MEAL_SLOTS.map((item) => <button type="button" role="radio" aria-checked={slot === item.id} key={item.id} className={slot === item.id ? "active" : ""} onClick={() => setSlot(item.id)}>{item.label}</button>)}</div></div>
+      <label className="sheet-row"><span>Time</span><input name="time" type="time" defaultValue={meal?.time ?? ""} /></label>
+      {chosen && <div className="sheet-row"><span>Servings</span><div className="cal-segment kitchen-servings"><button type="button" aria-label="Fewer servings" onClick={() => setServings(Math.max(1, (servings || chosen.serves || 1) - 1))}>−</button><span>{servings || chosen.serves || 1}</span><button type="button" aria-label="More servings" onClick={() => setServings((servings || chosen.serves || 1) + 1)}>＋</button></div></div>}
     </div>
-    <label className="field full-field"><span>Recipe</span><select value={recipeId} onChange={(event) => chooseRecipe(event.target.value)}><option value="">No recipe, just a name</option>{[...recipes].sort((a, b) => a.title.localeCompare(b.title)).map((recipe) => <option key={recipe.id} value={recipe.id}>{recipe.title}</option>)}</select></label>
-    {!recipeId && <label className="field full-field"><span>Name</span><input name="title" defaultValue={meal?.title ?? ""} placeholder="e.g. Leftovers, Eat out, Tacos" autoFocus /></label>}
-    <div className="form-grid two">
-      <label className="field"><span>Time (optional)</span><input name="time" type="time" defaultValue={meal?.time ?? ""} /><small className="field-hint">With a time it also shows on Today&apos;s schedule.</small></label>
-      {recipeId && <label className="field"><span>Servings</span><input type="number" min={1} max={40} value={servings} onChange={(event) => setServings(event.target.value)} /><small className="field-hint">Grocery amounts scale to this.</small></label>}
-    </div>
+    <p className="sheet-hint plain">{chosen ? `Adds ${chosen.ingredients.length} ${chosen.ingredients.length === 1 ? "ingredient" : "ingredients"} to that week’s groceries. ` : ""}With a time it also shows on Today’s schedule.</p>
   </Modal>;
+}
+
+function RecipeThumb({ recipe }: { recipe: Recipe }) {
+  return <span className="meal-thumb" style={{ background: recipeTint(recipe) }}>{recipe.photo && <img src={recipe.photo} alt="" />}</span>;
 }
 
 /* -------------------------------------------------------------- Recipes */
@@ -111,14 +133,27 @@ type IngredientDraft = RecipeIngredient;
 export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean; onClose: () => void; recipe?: Recipe | null; onSaved?: (id: string) => void }) {
   const { updateKitchen } = useAurea();
   const [ingredients, setIngredients] = useState<IngredientDraft[]>([]);
+  const [steps, setSteps] = useState<{ id: string; text: string }[]>([]);
   const [photo, setPhoto] = useState<string | undefined>();
   const [photoError, setPhotoError] = useState("");
+  const [mealType, setMealType] = useState<MealSlot | "">("");
+  const [favorite, setFavorite] = useState(false);
+  const [focusId, setFocusId] = useState<string | null>(null);
   useEffect(() => {
     if (!open) return;
-    setIngredients(recipe?.ingredients.length ? recipe.ingredients.map((item) => ({ ...item })) : [{ id: newId(), name: "", amount: "" }]);
+    setIngredients([...(recipe?.ingredients ?? []).map((item) => ({ ...item })), { id: newId(), name: "", amount: "" }]);
+    setSteps([...(recipe?.steps ?? []).map((step) => ({ ...step })), { id: newId(), text: "" }]);
     setPhoto(recipe?.photo);
     setPhotoError("");
+    setMealType(recipe?.mealType ?? "");
+    setFavorite(Boolean(recipe?.favorite));
+    setFocusId(null);
   }, [open, recipe]);
+  useEffect(() => {
+    if (!focusId) return;
+    document.getElementById(focusId)?.focus();
+    setFocusId(null);
+  }, [focusId]);
   if (!open) return null;
 
   async function pickPhoto(event: ChangeEvent<HTMLInputElement>) {
@@ -128,8 +163,32 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
     try { setPhoto(await resizePhoto(file)); setPhotoError(""); } catch { setPhotoError("That image couldn't be opened. Try a JPEG or PNG."); }
   }
 
+  function dropPhoto(event: React.DragEvent) {
+    event.preventDefault();
+    const file = event.dataTransfer.files?.[0];
+    if (file?.type.startsWith("image/")) resizePhoto(file).then((url) => { setPhoto(url); setPhotoError(""); }, () => setPhotoError("That image couldn't be opened. Try a JPEG or PNG."));
+  }
+
   function setIngredient(id: string, patch: Partial<IngredientDraft>) {
-    setIngredients((items) => items.map((item) => item.id === id ? { ...item, ...patch } : item));
+    setIngredients((items) => {
+      const next = items.map((item) => item.id === id ? { ...item, ...patch } : item);
+      // Always keep one empty row at the end to type into.
+      const last = next[next.length - 1];
+      return last.name.trim() || last.amount?.trim() ? [...next, { id: newId(), name: "", amount: "" }] : next;
+    });
+  }
+
+  function setStep(id: string, text: string) {
+    setSteps((items) => {
+      const next = items.map((item) => item.id === id ? { ...item, text } : item);
+      return next[next.length - 1].text.trim() ? [...next, { id: newId(), text: "" }] : next;
+    });
+  }
+
+  function enterNext(event: React.KeyboardEvent, nextId: string | undefined) {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    if (nextId) setFocusId(nextId);
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -140,17 +199,16 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
     const now = new Date().toISOString();
     const minutes = Number(data.get("minutes"));
     const serves = Number(data.get("serves"));
-    const steps = String(data.get("steps") || "").split("\n").map((line) => line.replace(/^\s*\d+[.)]\s*/, "").trim()).filter(Boolean);
     const next: Recipe = {
       id: recipe?.id ?? newId(),
       title,
       minutes: minutes > 0 ? minutes : undefined,
       serves: serves > 0 ? serves : undefined,
-      mealType: (String(data.get("mealType") || "") || undefined) as MealSlot | undefined,
-      favorite: data.get("favorite") === "on",
+      mealType: mealType || undefined,
+      favorite,
       photo,
       ingredients: ingredients.filter((item) => item.name.trim()).map((item) => ({ id: item.id, name: item.name.trim(), amount: item.amount?.trim() || undefined })),
-      steps: steps.map((text, index) => ({ id: recipe?.steps[index]?.id ?? newId(), text })),
+      steps: steps.map((step) => ({ id: step.id, text: step.text.replace(/^\s*\d+[.)]\s*/, "").trim() })).filter((step) => step.text),
       createdAt: recipe?.createdAt ?? now,
       updatedAt: now,
     };
@@ -169,34 +227,44 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
     onClose();
   }
 
-  return <Modal wide eyebrow="RECIPE" title={recipe ? "Edit recipe" : "New recipe"} onClose={onClose} onSubmit={submit}
-    actions={<>{recipe ? <button type="button" className="danger-button" onClick={remove}>Delete</button> : <span />}<button className="primary-button" type="submit">{recipe ? "Save recipe" : "Add recipe"}</button></>}>
-    <label className="field full-field"><span>Name</span><input name="title" required autoFocus defaultValue={recipe?.title ?? ""} placeholder="e.g. Chicken curry" /></label>
-    <div className="form-grid kitchen-three">
-      <label className="field"><span>Minutes</span><input name="minutes" type="number" min={1} defaultValue={recipe?.minutes ?? ""} placeholder="45" /></label>
-      <label className="field"><span>Serves</span><input name="serves" type="number" min={1} defaultValue={recipe?.serves ?? ""} placeholder="4" /></label>
-      <label className="field"><span>Meal</span><select name="mealType" defaultValue={recipe?.mealType ?? ""}><option value="">Any</option>{MEAL_SLOTS.map((slot) => <option key={slot.id} value={slot.id}>{slot.label}</option>)}</select></label>
-    </div>
-    <label className="kitchen-checkbox"><input type="checkbox" name="favorite" defaultChecked={recipe?.favorite ?? false} /> Favorite</label>
+  const filled = ingredients.filter((item) => item.name.trim()).length;
 
-    <div className="field full-field"><span>Photo</span>
-      <div className="kitchen-photo-field">
-        {photo ? <img src={photo} alt="" /> : <div className="kitchen-photo-empty">No photo</div>}
-        <div><label className="soft-button kitchen-file-button">{photo ? "Change photo" : "Upload photo"}<input hidden type="file" accept="image/*" onChange={pickPhoto} /></label>{photo && <button type="button" className="text-button" onClick={() => setPhoto(undefined)}>Remove</button>}</div>
-      </div>
-      {photoError && <small className="field-hint error">{photoError}</small>}
-    </div>
+  return <Modal eyebrow={recipe ? "RECIPE" : "NEW RECIPE"} onClose={onClose} onSubmit={submit}
+    actions={<>{recipe ? <button type="button" className="text-button danger" onClick={remove}>Delete</button> : <span />}<div className="sheet-primary"><button type="button" className="soft-button" onClick={onClose}>Cancel</button><button className="primary-button" type="submit">{recipe ? "Save" : "Add recipe"}</button></div></>}>
+    <label className={`recipe-photo-drop ${photo ? "has-photo" : ""}`} onDragOver={(event) => event.preventDefault()} onDrop={dropPhoto}>
+      {photo ? <img src={photo} alt="" /> : <><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /><circle cx="9" cy="10.5" r="1.6" /><path d="m20.5 15-4.5-4-7 7" /></svg><span>Drop a photo, or click to upload</span></>}
+      <input type="file" accept="image/*" onChange={pickPhoto} className="sr-only" />
+    </label>
+    {photo && <div className="recipe-photo-actions"><button type="button" className="text-button" onClick={() => setPhoto(undefined)}>Remove photo</button></div>}
+    {photoError && <p className="sheet-hint error">{photoError}</p>}
 
-    <div className="field full-field"><span>Ingredients</span>
-      <div className="kitchen-ingredient-rows">{ingredients.map((item) => <div key={item.id} className="kitchen-ingredient-row">
-        <input value={item.name} onChange={(event) => setIngredient(item.id, { name: event.target.value })} placeholder="Ingredient, e.g. Chicken thighs" aria-label="Ingredient" />
-        <input value={item.amount ?? ""} onChange={(event) => setIngredient(item.id, { amount: event.target.value })} placeholder="500 g" aria-label="Amount" />
-        <button type="button" className="text-button" aria-label="Remove ingredient" onClick={() => setIngredients((items) => items.filter((other) => other.id !== item.id))}>×</button>
-      </div>)}</div>
-      <button type="button" className="text-button kitchen-add-row" onClick={() => setIngredients((items) => [...items, { id: newId(), name: "", amount: "" }])}>＋ Add ingredient</button>
+    <label htmlFor="recipe-title" className="sr-only">Recipe name</label>
+    <input id="recipe-title" name="title" className="sheet-title" required autoFocus={!recipe} autoComplete="off" defaultValue={recipe?.title ?? ""} placeholder="Recipe name" />
+    <div className="sheet-chips recipe-meta">
+      <label className="chip-input"><input name="minutes" type="number" min={1} inputMode="numeric" defaultValue={recipe?.minutes ?? ""} placeholder="–" aria-label="Minutes" /> min</label>
+      <label className="chip-input">Serves <input name="serves" type="number" min={1} inputMode="numeric" defaultValue={recipe?.serves ?? ""} placeholder="–" aria-label="Serves" /></label>
+      {MEAL_SLOTS.map((slot) => <button type="button" key={slot.id} className={mealType === slot.id ? "active" : ""} aria-pressed={mealType === slot.id} onClick={() => setMealType(mealType === slot.id ? "" : slot.id)}>{slot.label}</button>)}
+      <button type="button" className={favorite ? "active" : ""} aria-pressed={favorite} onClick={() => setFavorite(!favorite)}>{favorite ? "★" : "☆"} Favorite</button>
     </div>
 
-    <label className="field full-field"><span>Steps (one per line)</span><textarea name="steps" rows={6} defaultValue={recipe?.steps.map((step) => step.text).join("\n") ?? ""} placeholder={"Brown the chicken in a hot pan, then set aside.\nSoften the onion…"} /></label>
+    <div className="sheet-section">
+      <span className="eyebrow">INGREDIENTS{filled ? ` · ${filled}` : ""}</span>
+      <ul className="sheet-checklist recipe-ingredients">{ingredients.map((item, index) => <li key={item.id}>
+        <input id={`ing-name-${item.id}`} value={item.name} onChange={(event) => setIngredient(item.id, { name: event.target.value })} onKeyDown={(event) => enterNext(event, `ing-amount-${item.id}`)} placeholder={index === ingredients.length - 1 ? "＋ Ingredient" : "Ingredient"} aria-label="Ingredient" />
+        <input id={`ing-amount-${item.id}`} className="amount" value={item.amount ?? ""} onChange={(event) => setIngredient(item.id, { amount: event.target.value })} onKeyDown={(event) => enterNext(event, ingredients[index + 1] ? `ing-name-${ingredients[index + 1].id}` : undefined)} placeholder="amount" aria-label="Amount" />
+        {index < ingredients.length - 1 && <button type="button" className="sheet-remove" aria-label={`Remove ${item.name || "ingredient"}`} onClick={() => setIngredients((items) => items.filter((other) => other.id !== item.id))}>×</button>}
+      </li>)}</ul>
+    </div>
+
+    <div className="sheet-section">
+      <span className="eyebrow">STEPS</span>
+      <ol className="sheet-checklist recipe-steps">{steps.map((step, index) => <li key={step.id}>
+        <span className="step-number">{index + 1}</span>
+        <textarea id={`step-${step.id}`} rows={1} value={step.text} onChange={(event) => setStep(step.id, event.target.value)} onKeyDown={(event) => { if (!event.shiftKey) enterNext(event, steps[index + 1] ? `step-${steps[index + 1].id}` : undefined); }} placeholder={index === steps.length - 1 ? "Next step…" : "Step"} aria-label={`Step ${index + 1}`} />
+        {index < steps.length - 1 && <button type="button" className="sheet-remove" aria-label={`Remove step ${index + 1}`} onClick={() => setSteps((items) => items.filter((other) => other.id !== step.id))}>×</button>}
+      </li>)}</ol>
+      <p className="sheet-hint plain">Enter moves to the next line; numbers fill themselves in.</p>
+    </div>
   </Modal>;
 }
 
