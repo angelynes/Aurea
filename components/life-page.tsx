@@ -10,6 +10,7 @@ import { AureaLogo } from "./aurea-logo";
 import { useAurea } from "./aurea-provider";
 import { CheckInSheet } from "./check-in";
 import { resizePhoto } from "./kitchen-modals";
+import { parseVcardBirthdays } from "@/lib/aurea/vcard";
 
 type Tab = "year" | "wellness" | "reading" | "dates";
 const TABS: { id: Tab; label: string }[] = [{ id: "year", label: "Year" }, { id: "wellness", label: "Wellness" }, { id: "reading", label: "Reading" }, { id: "dates", label: "Dates & memories" }];
@@ -358,14 +359,37 @@ function DatesTab({ life, today }: { life: LifeState; today: string }) {
   const [editing, setEditing] = useState<ImportantDate | "new" | null>(null);
   const [month, setMonth] = useState<string | null>(null);
   const [newItem, setNewItem] = useState("");
+  const [importMessage, setImportMessage] = useState("");
   const year = today.slice(0, 4);
+
+  async function importContacts(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      const { birthdays, contacts } = parseVcardBirthdays(await file.text());
+      if (!contacts) { setImportMessage("That file doesn’t look like a contacts (.vcf) file."); return; }
+      const titleFor = (name: string) => `${name}’s birthday`;
+      const exists = new Set(life.dates.map((item) => `${item.title.toLowerCase()}|${item.month}|${item.day}`));
+      const fresh = birthdays.filter((item) => !exists.has(`${titleFor(item.name).toLowerCase()}|${item.month}|${item.day}`));
+      if (fresh.length) updateLife((current) => ({ ...current, dates: [...current.dates, ...fresh.map((item) => ({ id: newId(), title: titleFor(item.name), month: item.month, day: item.day, note: item.year ? `Born ${item.year}` : undefined, remindDays: 3 }))] }));
+      const skipped = birthdays.length - fresh.length;
+      setImportMessage(birthdays.length === 0
+        ? `None of the ${contacts} contacts had a birthday saved.`
+        : `Added ${fresh.length} ${fresh.length === 1 ? "birthday" : "birthdays"}${skipped ? ` · ${skipped} already here` : ""} · from ${contacts} contacts.`);
+    } catch {
+      setImportMessage("That file couldn’t be read.");
+    }
+  }
+
   const dates = life.dates.map((item) => ({ item, ...nextOccurrence(item, today) })).sort((a, b) => a.inDays - b.inDays);
   const bucket = [...life.bucket].sort((a, b) => Number(Boolean(a.doneOn)) - Number(Boolean(b.doneOn)) || a.createdAt.localeCompare(b.createdAt));
 
   return <div className="life-columns">
     <section>
-      <div className="life-section-head"><span className="eyebrow">IMPORTANT DATES</span><button type="button" className="text-button" onClick={() => setEditing("new")}>＋ Add</button></div>
-      {dates.length === 0 && <p className="life-empty">Birthdays, anniversaries, renewals. They repeat every year, show on the Calendar, and remind you on Today.</p>}
+      <div className="life-section-head"><span className="eyebrow">IMPORTANT DATES</span><span className="life-head-actions"><label className="text-button life-import">Import birthdays<input type="file" accept=".vcf,text/vcard,text/x-vcard" className="sr-only" onChange={importContacts} /></label><button type="button" className="text-button" onClick={() => setEditing("new")}>＋ Add</button></span></div>
+      {importMessage && <p className="life-import-note" role="status">{importMessage}</p>}
+      {dates.length === 0 && <p className="life-empty">Birthdays, anniversaries, renewals. They repeat every year, show on the Calendar, and remind you on Today. Use Import birthdays to bring them in from a contacts (.vcf) file.</p>}
       {dates.map(({ item, inDays }) => <button type="button" key={item.id} className="life-date" onClick={() => setEditing(item)}>
         <b>{item.day}<small>{MONTHS[item.month - 1].toUpperCase()}</small></b>
         <span className="life-row-copy"><strong>{item.title}</strong>{item.note && <small>{item.note}</small>}</span>

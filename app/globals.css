@@ -2462,3 +2462,7 @@ p.kitchen-store-sub { cursor: default; }
 .recipe-photo-frame:hover .recipe-photo-hint, .recipe-photo-frame:active .recipe-photo-hint { opacity: 1; }
 @media (hover: none) { .recipe-photo-hint { opacity: 1; } }
 .recipe-photo-actions { gap: 14px; }
+.life-head-actions { display: flex; align-items: center; gap: 16px; }
+.life-import { cursor: pointer; }
+.life-import:focus-within { outline: 2px solid var(--secondary); outline-offset: 2px; border-radius: 6px; }
+.life-import-note { margin: 0 0 6px; font-size: 13px; color: var(--secondary); }
