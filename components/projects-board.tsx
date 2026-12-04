@@ -142,7 +142,7 @@ export function ProjectsBoard() {
       {selectedProject ? <section className="project-workspace">
         <button type="button" className="project-back-link" onClick={() => setMobileDetail(false)}>‹ Projects</button>
         <div className="project-heading-row">
-          <div><div className="project-title-line"><span className="project-color large" style={{ background: selectedProject.color }} /><h2>{selectedProject.name}</h2><button className="tiny-button" onClick={() => setProjectModal({ open: true, project: selectedProject })}>Edit</button></div>{selectedProject.description ? <p>{selectedProject.description}</p> : null}</div>
+          <div><div className="project-title-line"><h2>{selectedProject.name}</h2><button className="tiny-button" onClick={() => setProjectModal({ open: true, project: selectedProject })}>Edit</button></div>{selectedProject.description ? <p>{selectedProject.description}</p> : null}</div>
           <div className="project-progress-block"><strong>{progress}%</strong><span>complete</span><div className="project-progress-track"><i style={{ width: `${progress}%`, background: selectedProject.color }} /></div></div>
         </div>
 
@@ -153,7 +153,7 @@ export function ProjectsBoard() {
           {columns.map((column) => {
             const tasks = projectTasks.filter((task) => task.status === column.status);
             return <div key={column.status} className={`kanban-column mobile-${column.status} ${mobileStatus !== column.status ? "mobile-hidden" : ""}`} onDragOver={(event) => event.preventDefault()} onDrop={() => dropStatus(column.status)}>
-              <div className="kanban-column-header"><div><span className={`status-dot ${column.status}`} />{column.label}<small>{tasks.length}</small></div><button onClick={() => setTaskModal({ open: true })}>＋</button></div>
+              <div className="kanban-column-header"><div>{column.label}<small>{tasks.length}</small></div><button onClick={() => setTaskModal({ open: true })}>＋</button></div>
               <div className="kanban-list">
                 {tasks.map((task) => {
                   const category = task.categoryId ? categories.get(task.categoryId) : undefined;

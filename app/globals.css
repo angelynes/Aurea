@@ -360,7 +360,7 @@ blockquote { margin: 0; max-width: 440px; font-family: var(--font-serif), Georgi
 .project-heading-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 4px 3px 20px; }
 .project-title-line { display: flex; align-items: center; gap: 9px; }
 .project-title-line h2 { margin: 0; font-family: var(--font-serif), Georgia, serif; font-size: 28px; font-weight: 500; color: #35274f; }
-.project-heading-row p { margin: 7px 0 0 21px; color: #91899c; font-size: 12px; }
+.project-heading-row p { margin: 7px 0 0; color: #91899c; font-size: 12px; }
 .project-progress-block { min-width: 150px; display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 4px; text-align: right; }
 .project-progress-block strong { color: var(--primary); font-size: 18px; }
 .project-progress-block span { color: #978fa2; font-size: 10px; }
@@ -1269,7 +1269,7 @@ html .progress-compact { background: transparent; border: 0; box-shadow: none; p
 .project-workspace { padding: 0; display: grid; gap: 28px; }
 .project-heading-row { padding: 0; }
 .project-title-line h2 { font-size: 36px; }
-.project-heading-row p { margin-left: 21px; color: var(--text-muted); font-size: 14px; }
+.project-heading-row p { margin-left: 0; color: var(--text-muted); font-size: 14px; }
 .project-progress-track { height: 4px; background: var(--light); }
 .project-back-link { display: none; }
 .kanban-board { gap: 36px; }
