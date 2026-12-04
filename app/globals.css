@@ -2451,3 +2451,12 @@ p.kitchen-store-sub { cursor: default; }
 .pj-add { display: flex; align-items: center; gap: 14px; padding: 14px 2px; border: 0; background: transparent; font-size: 15px; color: var(--secondary); cursor: pointer; text-align: left; }
 .pj-add span { width: 20px; text-align: center; }
 .pj-empty { margin: 18px 2px; font-size: 14px; color: var(--muted); }
+
+/* Recipe photo: drag to choose the crop */
+.recipe-photo-frame { position: relative; cursor: grab; touch-action: none; user-select: none; }
+.recipe-photo-frame:active { cursor: grabbing; }
+.recipe-photo-frame img { pointer-events: none; }
+.recipe-photo-hint { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 5px 12px; border-radius: 99px; background: rgba(47, 42, 61, .6); color: #fbf8f3; font-size: 12px; opacity: 0; transition: opacity .15s; pointer-events: none; }
+.recipe-photo-frame:hover .recipe-photo-hint, .recipe-photo-frame:active .recipe-photo-hint { opacity: 1; }
+@media (hover: none) { .recipe-photo-hint { opacity: 1; } }
+.recipe-photo-actions { gap: 14px; }

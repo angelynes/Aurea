@@ -152,6 +152,8 @@ export type Recipe = {
   favorite?: boolean;
   /** Small JPEG data URL, resized before saving. */
   photo?: string;
+  /** CSS object-position for the photo, e.g. "50% 30%", so it crops where you chose. */
+  photoPosition?: string;
   ingredients: RecipeIngredient[];
   steps: RecipeStep[];
   notes?: string;

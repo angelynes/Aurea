@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, FormEvent, useEffect, useState } from "react";
+import { ChangeEvent, FormEvent, PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
 import { useAurea } from "./aurea-provider";
 import { zonedNow } from "@/lib/aurea/date";
 import { AISLES, MEAL_SLOTS, groceryKey, mealSlotLabel, recipeTint, type GroceryLine } from "@/lib/aurea/kitchen";
@@ -128,7 +128,7 @@ export function MealModal({ open, onClose, meal, defaultDate, defaultSlot = "din
 }
 
 function RecipeThumb({ recipe }: { recipe: Recipe }) {
-  return <span className="meal-thumb" style={{ background: recipeTint(recipe) }}>{recipe.photo && <img src={recipe.photo} alt="" />}</span>;
+  return <span className="meal-thumb" style={{ background: recipeTint(recipe) }}>{recipe.photo && <img src={recipe.photo} alt="" style={{ objectPosition: recipe.photoPosition }} />}</span>;
 }
 
 /* -------------------------------------------------------------- Recipes */
@@ -140,6 +140,9 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
   const [ingredients, setIngredients] = useState<IngredientDraft[]>([]);
   const [steps, setSteps] = useState<{ id: string; text: string }[]>([]);
   const [photo, setPhoto] = useState<string | undefined>();
+  const [photoPosition, setPhotoPosition] = useState("50% 50%");
+  const dragRef = useRef<{ x: number; y: number; px: number; py: number; w: number; h: number } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [photoError, setPhotoError] = useState("");
   const [mealType, setMealType] = useState<MealSlot | "">("");
   const [favorite, setFavorite] = useState(false);
@@ -149,6 +152,7 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
     setIngredients([...(recipe?.ingredients ?? []).map((item) => ({ ...item })), { id: newId(), name: "", amount: "" }]);
     setSteps([...(recipe?.steps ?? []).map((step) => ({ ...step })), { id: newId(), text: "" }]);
     setPhoto(recipe?.photo);
+    setPhotoPosition(recipe?.photoPosition ?? "50% 50%");
     setPhotoError("");
     setMealType(recipe?.mealType ?? "");
     setFavorite(Boolean(recipe?.favorite));
@@ -165,14 +169,32 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    try { setPhoto(await resizePhoto(file)); setPhotoError(""); } catch { setPhotoError("That image couldn't be opened. Try a JPEG or PNG."); }
+    try { setPhoto(await resizePhoto(file)); setPhotoPosition("50% 50%"); setPhotoError(""); } catch { setPhotoError("That image couldn't be opened. Try a JPEG or PNG."); }
   }
 
   function dropPhoto(event: React.DragEvent) {
     event.preventDefault();
     const file = event.dataTransfer.files?.[0];
-    if (file?.type.startsWith("image/")) resizePhoto(file).then((url) => { setPhoto(url); setPhotoError(""); }, () => setPhotoError("That image couldn't be opened. Try a JPEG or PNG."));
+    if (file?.type.startsWith("image/")) resizePhoto(file).then((url) => { setPhoto(url); setPhotoPosition("50% 50%"); setPhotoError(""); }, () => setPhotoError("That image couldn't be opened. Try a JPEG or PNG."));
   }
+
+  // Drag the photo to choose which part shows when it's cropped.
+  function startDrag(event: ReactPointerEvent<HTMLDivElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const [px, py] = photoPosition.split(" ").map((value) => parseFloat(value));
+    dragRef.current = { x: event.clientX, y: event.clientY, px, py, w: rect.width, h: rect.height };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+  function moveDrag(event: ReactPointerEvent<HTMLDivElement>) {
+    const drag = dragRef.current;
+    if (!drag) return;
+    const clamp = (value: number) => Math.max(0, Math.min(100, Math.round(value)));
+    // Moving the picture down reveals more of its top, so the position goes the other way.
+    const x = clamp(drag.px - ((event.clientX - drag.x) / drag.w) * 100);
+    const y = clamp(drag.py - ((event.clientY - drag.y) / drag.h) * 100);
+    setPhotoPosition(`${x}% ${y}%`);
+  }
+  function endDrag() { dragRef.current = null; }
 
   function setIngredient(id: string, patch: Partial<IngredientDraft>) {
     setIngredients((items) => {
@@ -212,6 +234,7 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
       mealType: mealType || undefined,
       favorite,
       photo,
+      photoPosition: photo && photoPosition !== "50% 50%" ? photoPosition : undefined,
       ingredients: ingredients.filter((item) => item.name.trim()).map((item) => ({ id: item.id, name: item.name.trim(), amount: item.amount?.trim() || undefined })),
       steps: steps.map((step) => ({ id: step.id, text: step.text.replace(/^\s*\d+[.)]\s*/, "").trim() })).filter((step) => step.text),
       createdAt: recipe?.createdAt ?? now,
@@ -236,11 +259,21 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
 
   return <Modal eyebrow={recipe ? "RECIPE" : "NEW RECIPE"} onClose={onClose} onSubmit={submit}
     actions={<>{recipe ? <button type="button" className="text-button danger" onClick={remove}>Delete</button> : <span />}<div className="sheet-primary"><button type="button" className="soft-button" onClick={onClose}>Cancel</button><button className="primary-button" type="submit">{recipe ? "Save" : "Add recipe"}</button></div></>}>
-    <label className={`recipe-photo-drop ${photo ? "has-photo" : ""}`} onDragOver={(event) => event.preventDefault()} onDrop={dropPhoto}>
-      {photo ? <img src={photo} alt="" /> : <><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /><circle cx="9" cy="10.5" r="1.6" /><path d="m20.5 15-4.5-4-7 7" /></svg><span>Drop a photo, or click to upload</span></>}
-      <input type="file" accept="image/*" onChange={pickPhoto} className="sr-only" />
-    </label>
-    {photo && <div className="recipe-photo-actions"><button type="button" className="text-button" onClick={() => setPhoto(undefined)}>Remove photo</button></div>}
+    {photo
+      ? <div className="recipe-photo-drop has-photo recipe-photo-frame" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onDragOver={(event) => event.preventDefault()} onDrop={dropPhoto}>
+          <img src={photo} alt="" draggable={false} style={{ objectPosition: photoPosition }} />
+          <span className="recipe-photo-hint" aria-hidden="true">Drag to reposition</span>
+        </div>
+      : <label className="recipe-photo-drop" onDragOver={(event) => event.preventDefault()} onDrop={dropPhoto}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /><circle cx="9" cy="10.5" r="1.6" /><path d="m20.5 15-4.5-4-7 7" /></svg><span>Drop a photo, or click to upload</span>
+          <input type="file" accept="image/*" onChange={pickPhoto} className="sr-only" />
+        </label>}
+    {photo && <div className="recipe-photo-actions">
+      <input ref={fileRef} type="file" accept="image/*" onChange={pickPhoto} className="sr-only" tabIndex={-1} />
+      {photoPosition !== "50% 50%" && <button type="button" className="text-button" onClick={() => setPhotoPosition("50% 50%")}>Recenter</button>}
+      <button type="button" className="text-button" onClick={() => fileRef.current?.click()}>Change photo</button>
+      <button type="button" className="text-button" onClick={() => setPhoto(undefined)}>Remove photo</button>
+    </div>}
     {photoError && <p className="sheet-hint error">{photoError}</p>}
 
     <label htmlFor="recipe-title" className="sr-only">Recipe name</label>
