@@ -2423,3 +2423,7 @@ p.kitchen-store-sub { cursor: default; }
   .checkin-narrow .ci-card, .checkin-narrow .ci-done, .checkin-narrow .ci-low { margin: 0; max-width: none; }
   .checkin-narrow .ci-low + .ci-done { margin-top: 8px; }
 }
+/* …and still takes its own line, so task dots sit underneath it */
+@media (max-width: 860px) {
+  .cal-grid:not(.week) .cal-day.today .cal-day-number { margin-right: calc(100% - 28px); }
+}
