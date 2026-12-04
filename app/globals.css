@@ -2398,3 +2398,10 @@ p.kitchen-store-sub { cursor: default; }
 .select-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
 .st-pill-button.danger { color: var(--danger); }
 @media (max-width: 860px) { .select-bar { bottom: calc(76px + env(safe-area-inset-bottom)); } .select-actions { margin-left: 0; width: 100%; } .select-actions button { flex: 1; } }
+
+/* Calendar side panel: long titles wrap instead of widening the page */
+.cal-side, .cal-side-section { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.cal-side-list button, .cal-due-list li > button:last-child { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.35; padding: 10px 0; }
+.cal-due-list li { min-width: 0; }
+.cal-due-list li > button:last-child { flex: 1 1 auto; }
+.cal-due-list li > .checkbox { flex: none; }
