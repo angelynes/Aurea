@@ -158,7 +158,7 @@ export function buildGroceryList(kitchen: KitchenState, start: string): GroceryL
 
   for (const meal of mealsInWeek(kitchen, start).sort((a, b) => a.date.localeCompare(b.date))) {
     const recipe = meal.recipeId ? recipes.get(meal.recipeId) : undefined;
-    if (!recipe) continue;
+    if (!recipe || meal.logged) continue;
     const factor = recipe.serves && meal.servings ? meal.servings / recipe.serves : 1;
     for (const ingredient of recipe.ingredients) {
       if (!ingredient.name.trim()) continue;

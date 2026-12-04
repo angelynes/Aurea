@@ -96,3 +96,10 @@ describe("kitchen sync", () => {
     expect(merged.recipes.map((item) => item.id)).toContain("oats");
   });
 });
+
+describe("logged meals", () => {
+  it("meals logged for a past day add no groceries", () => {
+    const k = kitchen({ meals: [{ id: "m1", date: "2026-11-30", slot: "dinner", recipeId: "curry", logged: true, createdAt: NOW }] });
+    expect(buildGroceryList(k, "2026-11-29")).toEqual([]);
+  });
+});

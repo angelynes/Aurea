@@ -167,6 +167,8 @@ export type PlannedMeal = {
   /** HH:mm. Meals with a time also show on Today's schedule and the Calendar. */
   time?: string;
   servings?: number;
+  /** Added after the day had passed (a record of what was eaten), so it adds no groceries. */
+  logged?: boolean;
   createdAt: string;
 };
 

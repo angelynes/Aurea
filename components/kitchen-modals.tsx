@@ -2,6 +2,7 @@
 
 import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 import { useAurea } from "./aurea-provider";
+import { zonedNow } from "@/lib/aurea/date";
 import { AISLES, MEAL_SLOTS, groceryKey, mealSlotLabel, recipeTint, type GroceryLine } from "@/lib/aurea/kitchen";
 import type { Aisle, MealSlot, PlannedMeal, Recipe, RecipeIngredient } from "@/lib/aurea/types";
 
@@ -51,6 +52,7 @@ function Modal({ eyebrow, title, onClose, onSubmit, children, actions }: { eyebr
 export function MealModal({ open, onClose, meal, defaultDate, defaultSlot = "dinner", defaultRecipeId }: { open: boolean; onClose: () => void; meal?: PlannedMeal | null; defaultDate: string; defaultSlot?: MealSlot; defaultRecipeId?: string }) {
   const { state, updateKitchen } = useAurea();
   const recipes = state.kitchen?.recipes ?? [];
+  const plannerToday = zonedNow(state.settings.timeZone).dateKey;
   const [query, setQuery] = useState("");
   const [recipeId, setRecipeId] = useState("");
   const [slot, setSlot] = useState<MealSlot>(defaultSlot);
@@ -82,9 +84,12 @@ export function MealModal({ open, onClose, meal, defaultDate, defaultSlot = "din
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     if (!chosen && !text) return;
+    const date = String(data.get("date") || defaultDate);
     const next: PlannedMeal = {
       id: meal?.id ?? newId(),
-      date: String(data.get("date") || defaultDate),
+      date,
+      // Added for a day that has already passed: a food log, not a plan, so no groceries.
+      logged: (meal ? meal.logged && date < plannerToday : date < plannerToday) || undefined,
       slot,
       recipeId: chosen?.id,
       title: chosen ? undefined : text,
@@ -118,7 +123,7 @@ export function MealModal({ open, onClose, meal, defaultDate, defaultSlot = "din
       <label className="sheet-row"><span>Time</span><input name="time" type="time" defaultValue={meal?.time ?? ""} /></label>
       {chosen && <div className="sheet-row"><span>Servings</span><div className="cal-segment kitchen-servings"><button type="button" aria-label="Fewer servings" onClick={() => setServings(Math.max(1, (servings || chosen.serves || 1) - 1))}>−</button><span>{servings || chosen.serves || 1}</span><button type="button" aria-label="More servings" onClick={() => setServings((servings || chosen.serves || 1) + 1)}>＋</button></div></div>}
     </div>
-    <p className="sheet-hint plain">{chosen ? `Adds ${chosen.ingredients.length} ${chosen.ingredients.length === 1 ? "ingredient" : "ingredients"} to that week’s groceries. ` : ""}With a time it also shows on Today’s schedule.</p>
+    <p className="sheet-hint plain">{(meal?.logged || (!meal && defaultDate < plannerToday)) ? "This day has passed, so it’s logged as eaten and adds no groceries. " : chosen ? `Adds ${chosen.ingredients.length} ${chosen.ingredients.length === 1 ? "ingredient" : "ingredients"} to that week’s groceries. ` : ""}With a time it also shows on Today’s schedule.</p>
   </Modal>;
 }
 

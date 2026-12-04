@@ -194,13 +194,13 @@ export function KitchenPlanner() {
                 const meals = weekMeals.filter((meal) => meal.date === date && meal.slot === slot.id);
                 return <span role="cell" key={slot.id} className="kitchen-plan-cell">
                   {meals.map((meal) => <button type="button" key={meal.id} className={`kitchen-meal ${meal.recipeId ? "recipe" : ""}`} onClick={() => setMealModal({ open: true, meal })}>{mealTitle(meal, recipesById)}{meal.time ? <small>{formatTime(meal.time)}</small> : null}</button>)}
-                  {!meals.length && (past ? <span className="kitchen-plan-empty">—</span> : <button type="button" className="kitchen-plan-add" onClick={() => setMealModal({ open: true, date, slot: slot.id })}>＋ Add</button>)}
+                  {!meals.length && <button type="button" className="kitchen-plan-add" onClick={() => setMealModal({ open: true, date, slot: slot.id })}>{past ? "＋ Log" : "＋ Add"}</button>}
                 </span>;
               })}
             </div>;
           })}
         </div>
-        <p className="kitchen-note">Meals with a time also show on Today&apos;s schedule. Past days are greyed out.</p>
+        <p className="kitchen-note">Meals with a time also show on Today&apos;s schedule. On past days you can log what you ate; those meals don&apos;t add groceries.</p>
       </section>
 
       <aside className="kitchen-side">

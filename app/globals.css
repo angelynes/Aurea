@@ -1882,3 +1882,5 @@ p.kitchen-store-sub { cursor: default; }
   .cal-week-day { flex-direction: column; align-items: flex-start; gap: 2px; padding-left: 8px; }
   .cal-week-item { grid-template-columns: 52px 8px minmax(0, 1fr); gap: 8px; font-size: 14px; }
 }
+.kitchen-plan-row.past .kitchen-plan-add { opacity: .6; }
+.kitchen-plan-row.past .kitchen-plan-add:hover { opacity: 1; }
