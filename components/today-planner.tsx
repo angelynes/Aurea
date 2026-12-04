@@ -69,7 +69,7 @@ function recurringLabel(task: Task) {
 }
 
 export function TodayPlanner() {
-  const { state, hydrated, toggleTask, toggleTaskSubtask, updateTask, reorderTask, toggleHabit, toggleHabitSubtask } = useAurea();
+  const { state, hydrated, toggleTask, toggleTaskSubtask, updateTask, reorderTask, toggleHabit, toggleHabitSubtask, addTask, deleteTask } = useAurea();
   const router = useRouter();
   const searchParams = useSearchParams();
   const current = zonedNow(state.settings.timeZone);
@@ -80,6 +80,15 @@ export function TodayPlanner() {
   const [habitModal, setHabitModal] = useState<{ open: boolean; habit?: Habit | null; occurrenceDate?: string }>({ open: false });
   const [mealModal, setMealModal] = useState<{ open: boolean; meal?: PlannedMeal | null; slot?: PlannedMeal["slot"] }>({ open: false });
   const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [selecting, setSelecting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!selecting) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") { setSelecting(false); setSelectedIds([]); } };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selecting]);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewTaskIds, setReviewTaskIds] = useState<string[]>([]);
   const [reviewSelection, setReviewSelection] = useState<string[]>([]);
@@ -313,15 +322,49 @@ export function TodayPlanner() {
     return new Set(state.taskSubtaskCompletions[task.id]?.[key] ?? []);
   }
 
+  function toggleSelected(id: string) {
+    setSelectedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+  }
+
+  function stopSelecting() {
+    setSelecting(false);
+    setSelectedIds([]);
+  }
+
+  const selectedTasks = state.tasks.filter((task) => selectedIds.includes(task.id));
+
+  function duplicateSelected() {
+    selectedTasks.forEach((task) => {
+      const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, completedAt: _completedAt, completedDates: _completedDates, order: _order, ...copy } = task;
+      addTask({ ...copy, subtasks: (copy.subtasks ?? []).map((item) => ({ ...item, id: crypto.randomUUID() })), status: "todo", completedAt: undefined, completedDates: [] });
+    });
+    stopSelecting();
+  }
+
+  function completeSelected() {
+    selectedTasks.forEach((task) => { if (!taskIsCompletedOn(task, selectedDate)) toggleTask(task.id, selectedDate); });
+    stopSelecting();
+  }
+
+  function deleteSelected() {
+    const repeating = selectedTasks.filter((task) => task.recurrence && task.recurrence !== "none").length;
+    const message = `Delete ${selectedTasks.length} ${selectedTasks.length === 1 ? "task" : "tasks"}?${repeating ? ` ${repeating} ${repeating === 1 ? "repeats" : "repeat"}, so every day of ${repeating === 1 ? "it" : "them"} goes too.` : ""} This can't be undone.`;
+    if (!confirm(message)) return;
+    selectedTasks.forEach((task) => deleteTask(task.id));
+    stopSelecting();
+  }
+
   function renderUnscheduledTask(task: Task, list: Task[]) {
     const project = task.projectId ? projectsById.get(task.projectId) : undefined;
     const completed = taskIsCompletedOn(task, selectedDate);
     const done = taskSubtaskDone(task);
     return <div className="task-item-stack" key={task.id}>
-      <article className="task-row" draggable onDragStart={() => setDraggedId(task.id)} onDragEnd={() => setDraggedId(null)} onDragOver={(event) => { if (draggedId) event.preventDefault(); }} onDrop={(event) => { event.stopPropagation(); dropOnTask(task.id); }}>
+      <article className={`task-row ${selecting ? "selecting" : ""} ${selectedIds.includes(task.id) ? "selected" : ""}`} draggable={!selecting} onDragStart={() => setDraggedId(task.id)} onDragEnd={() => setDraggedId(null)} onDragOver={(event) => { if (draggedId) event.preventDefault(); }} onDrop={(event) => { event.stopPropagation(); dropOnTask(task.id); }}>
         <span className="drag-handle" title="Drag to reorder or schedule">⋮⋮</span>
-        <button className={`checkbox ${completed ? "checked" : ""}`} onClick={() => toggleTask(task.id, selectedDate)} aria-label={`Complete ${task.title}`}>{completed ? "✓" : ""}</button>
-        <button className="task-copy" onClick={() => setTaskModal({ open: true, task })}><span className={completed ? "task-title complete" : "task-title"}>{task.title}</span>{task.notes && <span className="task-notes-preview">{task.notes}</span>}<small>{[project?.name, taskDueLabel(task), (task.subtasks ?? []).length ? `${done.size}/${task.subtasks!.length} subtasks` : ""].filter(Boolean).join(" · ")}</small></button>
+        {selecting
+          ? <button type="button" className={`select-dot ${selectedIds.includes(task.id) ? "on" : ""}`} aria-pressed={selectedIds.includes(task.id)} aria-label={`Select ${task.title}`} onClick={() => toggleSelected(task.id)}>{selectedIds.includes(task.id) ? "✓" : ""}</button>
+          : <button className={`checkbox ${completed ? "checked" : ""}`} onClick={() => toggleTask(task.id, selectedDate)} aria-label={`Complete ${task.title}`}>{completed ? "✓" : ""}</button>}
+        <button className="task-copy" onClick={() => selecting ? toggleSelected(task.id) : setTaskModal({ open: true, task })}><span className={completed ? "task-title complete" : "task-title"}>{task.title}</span>{task.notes && <span className="task-notes-preview">{task.notes}</span>}<small>{[project?.name, taskDueLabel(task), (task.subtasks ?? []).length ? `${done.size}/${task.subtasks!.length} subtasks` : ""].filter(Boolean).join(" · ")}</small></button>
         <span className="task-order-mobile"><button type="button" disabled={list[0]?.id === task.id} onClick={() => moveInUnscheduled(task.id, list, -1)}>↑</button><button type="button" disabled={list[list.length - 1]?.id === task.id} onClick={() => moveInUnscheduled(task.id, list, 1)}>↓</button></span>
         {task.location && <a className="micro-badge" title={task.location} href={googleMapsUrl(task.location)} target="_blank" rel="noreferrer">⌖</a>}
       </article>
@@ -349,11 +392,20 @@ export function TodayPlanner() {
         <section className="task-column">
           <div className="filter-row" role="group" aria-label="Task filters"><button className={filter === "all" ? "filter-chip active" : "filter-chip"} onClick={() => setFilter("all")}>All</button>{state.categories.map((category) => <button key={category.id} className={filter === category.id ? "filter-chip active" : "filter-chip"} onClick={() => setFilter(category.id)}><span className="color-dot" style={{ background: category.color }} />{category.name}</button>)}</div>
           <div className={`panel task-panel ${draggedTask?.scheduledTime ? "unschedule-drop-ready" : ""}`} onDragOver={(event) => { if (draggedId) event.preventDefault(); }} onDrop={(event) => { if (event.target === event.currentTarget || draggedTask?.scheduledTime) unscheduleDragged(); }}>
-            <div className="panel-heading" onDragOver={(event) => { if (draggedTask?.scheduledTime) event.preventDefault(); }} onDrop={unscheduleDragged}><div><h2>To do</h2><span className="count-pill">{unscheduledTasks.length}</span></div><button className="text-button" onClick={() => setTaskModal({ open: true })}>＋ Add task</button></div>
+            <div className="panel-heading" onDragOver={(event) => { if (draggedTask?.scheduledTime) event.preventDefault(); }} onDrop={unscheduleDragged}><div><h2>To do</h2><span className="count-pill">{unscheduledTasks.length}</span></div><span className="panel-heading-actions">{unscheduledTasks.length > 0 && <button className="text-button" onClick={() => selecting ? stopSelecting() : setSelecting(true)}>{selecting ? "Cancel" : "Select"}</button>}{!selecting && <button className="text-button" onClick={() => setTaskModal({ open: true })}>＋ Add task</button>}</span></div>
             {draggedTask?.scheduledTime && <div className="unschedule-drop-hint" onDragOver={(event) => event.preventDefault()} onDrop={unscheduleDragged}>Drop here to move back to To do</div>}
             {unscheduledTasks.length === 0 ? <p className="empty-state" onDragOver={(event) => { if (draggedId) event.preventDefault(); }} onDrop={unscheduleDragged}>Nothing waiting here. Your day has breathing room. ✦</p> : <div className="task-groups">
               {grouped.map(({ category, tasks }) => <div className="task-group" key={category.id}><div className="task-group-heading"><span className="color-dot" style={{ background: category.color }} />{category.name}<small>{tasks.length}</small></div>{tasks.map((task) => renderUnscheduledTask(task, tasks))}</div>)}
               {uncategorized.length > 0 && <div className="task-group"><div className="task-group-heading">Other<small>{uncategorized.length}</small></div>{uncategorized.map((task) => renderUnscheduledTask(task, uncategorized))}</div>}
+            </div>}
+            {selecting && <div className="select-bar" role="toolbar" aria-label="Selected tasks">
+              <span className="select-count">{selectedIds.length ? `${selectedIds.length} selected` : "Tap tasks to select"}</span>
+              <button type="button" className="text-button" onClick={() => setSelectedIds(selectedIds.length === unscheduledTasks.length ? [] : unscheduledTasks.map((task) => task.id))}>{selectedIds.length === unscheduledTasks.length ? "Clear" : "Select all"}</button>
+              <span className="select-actions">
+                <button type="button" className="st-pill-button" disabled={!selectedIds.length} onClick={completeSelected}>Mark done</button>
+                <button type="button" className="st-pill-button" disabled={!selectedIds.length} onClick={duplicateSelected}>Duplicate</button>
+                <button type="button" className="st-pill-button danger" disabled={!selectedIds.length} onClick={deleteSelected}>Delete</button>
+              </span>
             </div>}
           </div>
 

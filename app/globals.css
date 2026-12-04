@@ -2385,3 +2385,16 @@ p.kitchen-store-sub { cursor: default; }
   .lp-section { padding-bottom: 64px; }
   .lp-final { padding: 28px; }
 }
+
+/* Today: select several to-dos */
+.panel-heading-actions { display: flex; align-items: center; gap: 14px; }
+.task-row.selecting { cursor: pointer; }
+.task-row.selecting .drag-handle { visibility: hidden; }
+.task-row.selected { background: color-mix(in srgb, var(--very-light) 55%, transparent); border-radius: 12px; }
+.select-dot { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 1.5px solid var(--muted); background: transparent; color: var(--card); font-size: 12px; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.select-dot.on { background: var(--primary); border-color: var(--primary); }
+.select-bar { position: sticky; bottom: 12px; z-index: 4; margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 12px 10px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 12px 30px -16px rgba(59, 53, 80, .35); }
+.select-count { font-size: 14px; font-weight: 600; color: var(--primary); }
+.select-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.st-pill-button.danger { color: var(--danger); }
+@media (max-width: 860px) { .select-bar { bottom: calc(76px + env(safe-area-inset-bottom)); } .select-actions { margin-left: 0; width: 100%; } .select-actions button { flex: 1; } }
