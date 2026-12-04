@@ -1,18 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { Project, ProjectUpdate, Task, TaskStatus } from "@/lib/aurea/types";
+import type { Project, ProjectUpdate, Task } from "@/lib/aurea/types";
 import { dateKey, formatShortDate } from "@/lib/aurea/date";
 import { useAurea } from "./aurea-provider";
 import { ProjectModal } from "./project-modal";
 import { TaskModal } from "./task-modal";
 import { AureaLogo } from "@/components/aurea-logo";
-
-const columns: { status: TaskStatus; label: string }[] = [
-  { status: "todo", label: "To Do" },
-  { status: "in_progress", label: "In Progress" },
-  { status: "completed", label: "Completed" },
-];
 
 function formatUpdateTime(value: string) {
   return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(value));
@@ -23,7 +17,7 @@ export function ProjectsBoard() {
   const activeProjects = state.projects.filter((project) => project.status === "active");
   const archivedProjects = state.projects.filter((project) => project.status === "archived");
   const [selectedProjectId, setSelectedProjectId] = useState(() => activeProjects[0]?.id ?? "");
-  const [mobileStatus, setMobileStatus] = useState<TaskStatus>("todo");
+  const [listFilter, setListFilter] = useState<"open" | "done" | "all">("open");
   // On phones the list and the open project are separate screens.
   const [mobileDetail, setMobileDetail] = useState(false);
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
@@ -42,6 +36,11 @@ export function ProjectsBoard() {
   const categories = useMemo(() => new Map(state.categories.map((category) => [category.id, category])), [state.categories]);
   const completed = projectTasks.filter((task) => task.status === "completed").length;
   const progress = projectTasks.length ? Math.round((completed / projectTasks.length) * 100) : 0;
+  const openTasks = projectTasks.filter((task) => task.status !== "completed");
+  // Open tasks: the ones in progress first, then the rest in your order.
+  const visibleTasks = listFilter === "open" ? [...openTasks].sort((a, b) => Number(b.status === "in_progress") - Number(a.status === "in_progress"))
+    : listFilter === "done" ? projectTasks.filter((task) => task.status === "completed")
+    : projectTasks;
 
   useEffect(() => {
     if (!selectedProjectId && activeProjects[0]) setSelectedProjectId(activeProjects[0].id);
@@ -66,25 +65,8 @@ export function ProjectsBoard() {
 
   if (!hydrated) return <div className="loading-screen"><span className="brand-mark"><AureaLogo size={36} />Aurea</span><p>Opening your projects…</p></div>;
 
-  function dropStatus(status: TaskStatus) {
-    if (!draggedTaskId) return;
-    setTaskStatus(draggedTaskId, status);
-    setDraggedTaskId(null);
-  }
 
-  function dropOnProjectTask(target: Task, targetStatus: TaskStatus) {
-    if (!draggedTaskId || draggedTaskId === target.id) return;
-    const dragged = state.tasks.find((task) => task.id === draggedTaskId);
-    if (dragged && dragged.status !== targetStatus) setTaskStatus(draggedTaskId, targetStatus);
-    reorderTask(draggedTaskId, target.id);
-    setDraggedTaskId(null);
-  }
 
-  function moveProjectTask(taskId: string, list: Task[], direction: -1 | 1) {
-    const index = list.findIndex((task) => task.id === taskId);
-    const target = list[index + direction];
-    if (target) reorderTask(taskId, target.id);
-  }
 
   function taskSubtaskDone(task: Task) {
     const key = task.recurrence === "none" ? "__task" : (task.dueDate ?? dateKey());
@@ -141,49 +123,36 @@ export function ProjectsBoard() {
 
       {selectedProject ? <section className="project-workspace">
         <button type="button" className="project-back-link" onClick={() => setMobileDetail(false)}>‹ Projects</button>
-        <div className="project-heading-row">
-          <div><div className="project-title-line"><h2>{selectedProject.name}</h2><button className="tiny-button" onClick={() => setProjectModal({ open: true, project: selectedProject })}>Edit</button></div>{selectedProject.description ? <p>{selectedProject.description}</p> : null}</div>
-          <div className="project-progress-block"><strong>{progress}%</strong><span>complete</span><div className="project-progress-track"><i style={{ width: `${progress}%`, background: selectedProject.color }} /></div></div>
+        <div className="pj-head">
+          <div className="pj-head-copy"><div className="project-title-line"><h2>{selectedProject.name}</h2><button className="tiny-button" onClick={() => setProjectModal({ open: true, project: selectedProject })}>Edit</button></div>{selectedProject.description ? <p>{selectedProject.description}</p> : null}</div>
+          <svg className="pj-ring" width="72" height="72" viewBox="0 0 72 72" role="img" aria-label={`${progress}% complete, ${completed} of ${projectTasks.length} tasks`}>
+            <circle cx="36" cy="36" r="30" fill="none" stroke="var(--very-light)" strokeWidth="6" />
+            <circle cx="36" cy="36" r="30" fill="none" stroke={selectedProject.color || "var(--secondary)"} strokeWidth="6" strokeLinecap="round" strokeDasharray={`${(progress / 100) * 188.5} 188.5`} transform="rotate(-90 36 36)" />
+            <text x="36" y="41" textAnchor="middle">{progress}%</text>
+          </svg>
         </div>
 
-        <div className="project-backlog-note"><strong>Project tasks can stay undated.</strong><span>Leave Date blank to keep a task in this project only. It will not appear on Today until you give it a date.</span></div>
+        <div className="pj-filters" role="group" aria-label="Show tasks">
+          {([["open", "Open", openTasks.length], ["done", "Done", completed], ["all", "All", projectTasks.length]] as const).map(([value, label, count]) => <button key={value} type="button" className={listFilter === value ? "active" : ""} aria-pressed={listFilter === value} onClick={() => setListFilter(value)}>{label} · {count}</button>)}
+        </div>
 
-        <div className="mobile-kanban-tabs">{columns.map((column) => <button key={column.status} className={mobileStatus === column.status ? "active" : ""} onClick={() => setMobileStatus(column.status)}>{column.label}<span>{projectTasks.filter((task) => task.status === column.status).length}</span></button>)}</div>
-        <div className="kanban-board">
-          {columns.map((column) => {
-            const tasks = projectTasks.filter((task) => task.status === column.status);
-            return <div key={column.status} className={`kanban-column mobile-${column.status} ${mobileStatus !== column.status ? "mobile-hidden" : ""}`} onDragOver={(event) => event.preventDefault()} onDrop={() => dropStatus(column.status)}>
-              <div className="kanban-column-header"><div>{column.label}<small>{tasks.length}</small></div><button onClick={() => setTaskModal({ open: true })}>＋</button></div>
-              <div className="kanban-list">
-                {tasks.map((task) => {
-                  const category = task.categoryId ? categories.get(task.categoryId) : undefined;
-                  const { key: subtaskKey, done } = taskSubtaskDone(task);
-                  return <article
-                    key={task.id}
-                    className="kanban-card"
-                    draggable
-                    onDragStart={() => setDraggedTaskId(task.id)}
-                    onDragEnd={() => setDraggedTaskId(null)}
-                    onDragOver={(event) => event.preventDefault()}
-                    onDrop={(event) => { event.preventDefault(); event.stopPropagation(); dropOnProjectTask(task, column.status); }}
-                    onClick={() => setTaskModal({ open: true, task })}
-                  >
-                    <div className="kanban-card-top">
-                      {category ? <span className="category-label" style={{ background: `${category.color}88` }}>{category.name}</span> : <span />}
-                      <div className="kanban-card-date">{task.dueDate ? <time>{formatShortDate(task.dueDate)}</time> : <span className="undated-badge">Undated</span>}</div>
-                    </div>
-                    <h3 className={task.status === "completed" ? "complete" : ""}>{task.title}</h3>
-                    {task.notes && <p>{task.notes}</p>}
-                    {(task.subtasks ?? []).length > 0 && <div className="kanban-subtasks" onClick={(event) => event.stopPropagation()}>{task.subtasks!.map((subtask) => { const checked = done.has(subtask.id); return <button key={subtask.id} className={checked ? "kanban-subtask done" : "kanban-subtask"} onClick={() => toggleTaskSubtask(task.id, subtask.id, task.recurrence === "none" ? undefined : subtaskKey)}><span>{checked ? "✓" : ""}</span><small>{subtask.title}</small></button>; })}</div>}
-                    <div className="kanban-meta">{task.scheduledTime && <span>◷ {task.scheduledTime}</span>}{task.location && <span>⌖ {task.location}</span>}{task.recurrence !== "none" && <span>↻ {task.recurrence}</span>}{(task.subtasks ?? []).length > 0 && <span>{done.size}/{task.subtasks!.length} subtasks</span>}</div>
-                    <div className="kanban-reorder" onClick={(event) => event.stopPropagation()}><button type="button" disabled={tasks[0]?.id === task.id} onClick={() => moveProjectTask(task.id, tasks, -1)}>↑</button><button type="button" disabled={tasks[tasks.length - 1]?.id === task.id} onClick={() => moveProjectTask(task.id, tasks, 1)}>↓</button><span>Drag or use arrows to reorder</span></div>
-                  </article>;
-                })}
-                {tasks.length === 0 && <div className="kanban-empty">Drop tasks here</div>}
-              </div>
+        <div className="pj-list" onDragOver={(event) => event.preventDefault()}>
+          {visibleTasks.length === 0 && <p className="pj-empty">{listFilter === "done" ? "Nothing finished yet." : "Nothing left to do here."}</p>}
+          {visibleTasks.map((task) => {
+            const category = task.categoryId ? categories.get(task.categoryId) : undefined;
+            const { key: subtaskKey, done } = taskSubtaskDone(task);
+            const isDone = task.status === "completed";
+            const meta = [category?.name, task.dueDate ? formatShortDate(task.dueDate) : "Undated", task.scheduledTime, task.recurrence !== "none" ? `↻ ${task.recurrence}` : "", (task.subtasks ?? []).length ? `${done.size}/${task.subtasks!.length} subtasks` : ""].filter(Boolean).join(" · ");
+            return <div key={task.id} className={`pj-task ${isDone ? "done" : ""}`} draggable onDragStart={() => setDraggedTaskId(task.id)} onDragEnd={() => setDraggedTaskId(null)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); event.stopPropagation(); if (draggedTaskId && draggedTaskId !== task.id) reorderTask(draggedTaskId, task.id); setDraggedTaskId(null); }}>
+              <button type="button" className={`checkbox ${isDone ? "checked" : ""}`} aria-label={`${isDone ? "Reopen" : "Complete"} ${task.title}`} onClick={() => setTaskStatus(task.id, isDone ? "todo" : "completed")}>{isDone ? "✓" : ""}</button>
+              <button type="button" className="pj-task-copy" onClick={() => setTaskModal({ open: true, task })}><span className="pj-task-title">{task.title}</span>{meta && <small>{meta}</small>}</button>
+              {!isDone && <button type="button" className={`pj-status ${task.status === "in_progress" ? "on" : ""}`} aria-pressed={task.status === "in_progress"} title={task.status === "in_progress" ? "Mark as not started" : "Mark as in progress"} onClick={() => setTaskStatus(task.id, task.status === "in_progress" ? "todo" : "in_progress")}>{task.status === "in_progress" ? "Doing" : "Start"}</button>}
+              {(task.subtasks ?? []).length > 0 && !isDone && <div className="pj-subtasks">{task.subtasks!.map((subtask) => { const checked = done.has(subtask.id); return <button key={subtask.id} type="button" className={checked ? "task-subtask-inline done" : "task-subtask-inline"} onClick={() => toggleTaskSubtask(task.id, subtask.id, task.recurrence === "none" ? undefined : subtaskKey)}><span>{checked ? "✓" : ""}</span><small>{subtask.title}</small></button>; })}</div>}
             </div>;
           })}
+          {listFilter !== "done" && <button type="button" className="pj-add" onClick={() => setTaskModal({ open: true })}><span aria-hidden="true">＋</span>Add a task</button>}
         </div>
+
         <div className="project-updates-section">
           <div className="project-notes-heading"><div><span className="eyebrow">PROJECT UPDATES</span><strong>Progress history</strong></div><small>{(selectedProject.updates ?? []).length} update{(selectedProject.updates ?? []).length === 1 ? "" : "s"}</small></div>
           <div className="project-update-composer"><textarea value={newUpdate} onChange={(event) => setNewUpdate(event.target.value)} rows={3} placeholder="Add a progress update, decision, result, or note…" /><button className="soft-button" disabled={!newUpdate.trim()} onClick={addProjectUpdate}>Add update</button></div>

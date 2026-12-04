@@ -2427,3 +2427,27 @@ p.kitchen-store-sub { cursor: default; }
 @media (max-width: 860px) {
   .cal-grid:not(.week) .cal-day.today .cal-day-number { margin-right: calc(100% - 28px); }
 }
+
+/* ---------- Project page: ring + one quiet list ---------- */
+.pj-head { display: flex; align-items: center; gap: 20px; padding: 4px 3px 18px; }
+.pj-head-copy { flex: 1; min-width: 0; }
+.pj-head-copy p { margin: 6px 0 0; font-size: 15px; color: var(--secondary); }
+.pj-ring { flex: none; }
+.pj-ring text { font-family: var(--font-serif), Georgia, serif; font-size: 17px; fill: var(--primary); }
+.pj-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+.pj-filters button { min-height: 36px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--line); background: transparent; font-size: 13px; color: var(--secondary); cursor: pointer; }
+.pj-filters button.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.pj-list { display: flex; flex-direction: column; }
+.pj-task { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; column-gap: 14px; padding: 14px 2px; border-bottom: 1px solid var(--line); }
+.pj-task .checkbox { margin-top: 2px; }
+.pj-task-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; color: inherit; }
+.pj-task-title { font-size: 16px; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; }
+.pj-task-copy small { font-size: 12.5px; color: var(--muted); }
+.pj-task.done .pj-task-title { color: var(--muted); text-decoration: line-through; }
+.pj-status { align-self: center; min-height: 30px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line); background: transparent; font-size: 12px; color: var(--muted); cursor: pointer; }
+.pj-status.on { background: var(--very-light); border-color: transparent; color: var(--primary); font-weight: 600; }
+@media (hover: hover) { .pj-task .pj-status:not(.on) { opacity: 0; transition: opacity .15s; } .pj-task:hover .pj-status, .pj-status:focus-visible { opacity: 1; } }
+.pj-subtasks { grid-column: 2 / -1; display: flex; flex-direction: column; gap: 2px; margin-top: 8px; }
+.pj-add { display: flex; align-items: center; gap: 14px; padding: 14px 2px; border: 0; background: transparent; font-size: 15px; color: var(--secondary); cursor: pointer; text-align: left; }
+.pj-add span { width: 20px; text-align: center; }
+.pj-empty { margin: 18px 2px; font-size: 14px; color: var(--muted); }
