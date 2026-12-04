@@ -7,6 +7,7 @@ import { parseIcs } from "@/lib/aurea/ics";
 import type { ExternalCalendarEvent, Habit, PlannedMeal, Task } from "@/lib/aurea/types";
 import { MEAL_SLOTS, mealTitle } from "@/lib/aurea/kitchen";
 import { MealModal } from "./kitchen-modals";
+import { nextOccurrence, normalizeLife } from "@/lib/aurea/life";
 import { useAurea } from "./aurea-provider";
 import { TaskModal } from "./task-modal";
 import { HabitModal } from "./habit-modal";
@@ -28,6 +29,8 @@ const FALLBACK_COLOR = "#b29ce4";
 
 type ScheduleEntry = {
   key: string;
+  /** Important dates open the Life page. */
+  lifeDate?: boolean;
   title: string;
   /** Minutes after midnight; null for all-day calendar events. */
   start: number | null;
@@ -115,6 +118,10 @@ export function CalendarPlanner() {
       const slot = MEAL_SLOTS.find((item) => item.id === meal.slot)?.label ?? "Meal";
       entries.push({ key: `meal-${meal.id}`, title: `${slot} · ${mealTitle(meal, state.kitchen?.recipes ?? [])}`, start: minutesFromTime(meal.time) ?? 0, color: "#f1dcd6", legend: "Meals", done: false, meal });
     }
+    for (const item of normalizeLife(state.life).dates) {
+      if (nextOccurrence(item, key).inDays !== 0) continue;
+      entries.push({ key: `date-${item.id}`, title: item.title, start: null, color: "#e8c9d9", legend: "Important dates", done: false, lifeDate: true });
+    }
     return entries.sort((a, b) => (a.start ?? -1) - (b.start ?? -1) || a.title.localeCompare(b.title));
   }
 
@@ -141,6 +148,7 @@ export function CalendarPlanner() {
     if (entry.task) setTaskModal({ open: true, task: entry.task });
     else if (entry.habit) setHabitModal({ open: true, habit: entry.habit });
     else if (entry.meal) setMealModal({ open: true, meal: entry.meal });
+    else if (entry.lifeDate) window.location.assign("/life?tab=dates");
   }
 
   async function importIcsFile(event: ChangeEvent<HTMLInputElement>) {
@@ -206,7 +214,7 @@ export function CalendarPlanner() {
 
           <div className="cal-side-section">
             <span className="eyebrow">SCHEDULE</span>
-            {selectedSchedule.length === 0 ? <p className="cal-empty">Nothing scheduled.</p> : <ol className="cal-side-list">{selectedSchedule.map((entry) => <li key={entry.key} className={entry.done ? "done" : ""}><time>{entry.start == null ? "All day" : clockLabel(entry.start)}</time><button type="button" onClick={() => openEntry(entry)} disabled={!entry.task && !entry.habit && !entry.meal}>{entry.title}</button></li>)}</ol>}
+            {selectedSchedule.length === 0 ? <p className="cal-empty">Nothing scheduled.</p> : <ol className="cal-side-list">{selectedSchedule.map((entry) => <li key={entry.key} className={entry.done ? "done" : ""}><time>{entry.start == null ? "All day" : clockLabel(entry.start)}</time><button type="button" onClick={() => openEntry(entry)} disabled={!entry.task && !entry.habit && !entry.meal && !entry.lifeDate}>{entry.title}</button></li>)}</ol>}
           </div>
 
           <div className="cal-side-section">

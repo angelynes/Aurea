@@ -22,6 +22,8 @@ import Link from "next/link";
 import type { Habit, PlannedMeal, Task } from "@/lib/aurea/types";
 import { MEAL_SLOTS, mealTitle } from "@/lib/aurea/kitchen";
 import { MealModal } from "./kitchen-modals";
+import { TodayCheckIn } from "./check-in";
+import { nextOccurrence, normalizeLife } from "@/lib/aurea/life";
 import { useAurea } from "./aurea-provider";
 import { WelcomeCard } from "./welcome-card";
 import { TaskModal } from "./task-modal";
@@ -248,6 +250,10 @@ export function TodayPlanner() {
 
   const recipesById = new Map((state.kitchen?.recipes ?? []).map((recipe) => [recipe.id, recipe]));
   const dayMeals = (state.kitchen?.meals ?? []).filter((meal) => meal.date === selectedDate);
+  const life = normalizeLife(state.life);
+  const monthName = parseDateKey(selectedDate).toLocaleDateString(undefined, { month: "long" });
+  const intention = life.years[selectedDate.slice(0, 4)]?.intentions?.[selectedDate.slice(5, 7)]?.trim();
+  const soonDates = life.dates.map((item) => ({ ...item, ...nextOccurrence(item, selectedDate) })).filter((item) => item.inDays <= (item.remindDays ?? 3)).sort((a, b) => a.inDays - b.inDays);
   const nowAbsolute = liveNow.dateKey === selectedDate ? liveNow.minutes : liveNow.dateKey === nextDate ? liveNow.minutes + 24 * 60 : null;
   const dayOffsetMinutes = (occurrenceDate: string) => occurrenceDate === selectedDate ? 0 : 24 * 60;
   type ScheduleItem = { key: string; start: number; end: number; title: string; done: boolean; open?: () => void; toggle?: () => void; toggleLabel?: string };
@@ -326,11 +332,13 @@ export function TodayPlanner() {
   return (
     <>
       <header className="page-header">
-        <div><p className="mobile-brand"><AureaLogo size={24} />Aurea</p><span className="eyebrow">TODAY</span><h1>{formatLongDate(selectedDate)}</h1><p className="subtitle day-summary">{visibleTasks.length} {visibleTasks.length === 1 ? "task" : "tasks"} · {dayHabits.length} {dayHabits.length === 1 ? "routine" : "routines"} · {progressDone} of {progressTotal} done</p></div>
+        <div><p className="mobile-brand"><AureaLogo size={24} />Aurea</p><span className="eyebrow">TODAY</span><h1>{formatLongDate(selectedDate)}</h1><p className="subtitle day-summary">{visibleTasks.length} {visibleTasks.length === 1 ? "task" : "tasks"} · {dayHabits.length} {dayHabits.length === 1 ? "routine" : "routines"} · {progressDone} of {progressTotal} done</p>{intention && <p className="today-intention">{monthName}: {intention}</p>}{soonDates.length > 0 && <p className="today-dates">{soonDates.map((item) => `${item.title} ${item.inDays === 0 ? "today" : item.inDays === 1 ? "tomorrow" : `in ${item.inDays} days`}`).join(" · ")}</p>}</div>
         <div className="header-actions">{unfinished.length > 0 && <button className="soft-button desktop-only" onClick={openReview}>Evening review · {unfinished.length}</button>}<button className="primary-button" onClick={() => setTaskModal({ open: true })}>＋ Add task</button></div>
       </header>
 
       <WelcomeCard onAddTask={() => setTaskModal({ open: true })} />
+
+      <TodayCheckIn date={selectedDate} />
 
       <section className="progress-compact">
         <div className="compact-progress-copy"><strong>Today&apos;s progress</strong><span>{progressDone} of {progressTotal} complete</span></div>

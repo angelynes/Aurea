@@ -40,3 +40,7 @@ export function MoreIcon() {
 export function SettingsIcon() {
   return <svg {...common}><circle cx="12" cy="12" r="3" /><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" /></svg>;
 }
+
+export function LifeIcon() {
+  return <svg {...common}><path d="M12 20.5V11" /><path d="M12 13c0-4 2.6-6.6 7-7 .2 4.6-2.6 7-7 7z" /><path d="M12 15.5c0-3.3-2.2-5.4-6-5.7-.2 3.8 2.2 5.7 6 5.7z" /></svg>;
+}

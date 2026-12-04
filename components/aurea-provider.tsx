@@ -6,6 +6,7 @@ import { createClient, hasSupabaseConfig } from "@/lib/supabase/client";
 import { createSeedState } from "@/lib/aurea/seed";
 import { normalizeKitchen } from "@/lib/aurea/kitchen";
 import { normalizeNotebook } from "@/lib/aurea/notebook";
+import { normalizeLife } from "@/lib/aurea/life";
 import { toAureaCategoryColor, toAureaHabitColor } from "@/lib/aurea/theme";
 import { deepEqual, merge3 } from "@/lib/aurea/merge";
 import { placeProjectTasksOnStatusChange } from "@/lib/aurea/ordering";
@@ -18,6 +19,7 @@ import type {
   Habit,
   KitchenState,
   NotebookState,
+  LifeState,
   AureaSettings,
   AureaState,
   Project,
@@ -74,6 +76,8 @@ type AureaContextValue = {
   updateKitchen: (change: (kitchen: KitchenState) => KitchenState) => void;
   /** Change notebook folders or notes. */
   updateNotebook: (change: (notebook: NotebookState) => NotebookState) => void;
+  /** Change Life: goals, check-ins, reading, dates and memories. */
+  updateLife: (change: (life: LifeState) => LifeState) => void;
   importState: (next: AureaState) => void;
   resetState: () => void;
   cloudConfigured: boolean;
@@ -198,6 +202,7 @@ function normalizeState(input: unknown): AureaState | null {
     externalEvents: Array.isArray(state.externalEvents) ? state.externalEvents : [],
     kitchen: normalizeKitchen(state.kitchen),
     notebook: normalizeNotebook(state.notebook),
+    life: normalizeLife(state.life),
     settings,
     lastUpdatedAt: state.lastUpdatedAt ?? new Date().toISOString(),
   };
@@ -721,6 +726,10 @@ export function AureaProvider({ children }: { children: React.ReactNode }) {
     mutate((current) => ({ ...current, notebook: change(normalizeNotebook(current.notebook)) }));
   }, [mutate]);
 
+  const updateLife = useCallback((change: (life: LifeState) => LifeState) => {
+    mutate((current) => ({ ...current, life: change(normalizeLife(current.life)) }));
+  }, [mutate]);
+
   const updateSettings = useCallback((patch: Partial<AureaSettings>) => { mutate((current) => ({ ...current, settings: { ...current.settings, ...patch } })); }, [mutate]);
   const importState = useCallback((next: AureaState) => { const normalized = normalizeState(next); if (normalized) { const stamped = stamp(normalized); dirtyRef.current = true; stateRef.current = stamped; setState(stamped); } }, []);
   const resetState = useCallback(() => { const next = createSeedState(); dirtyRef.current = true; stateRef.current = next; setState(next); }, []);
@@ -902,7 +911,7 @@ export function AureaProvider({ children }: { children: React.ReactNode }) {
     state, hydrated, addTask, updateTask, deleteTask, reorderTask, toggleTask, toggleTaskSubtask, setTaskStatus,
     addProject, updateProject, deleteProject, addCategory, updateCategory, deleteCategory, reorderCategory,
     addHabit, updateHabit, deleteHabit, toggleHabit, toggleHabitSubtask, importExternalEvents, clearImportedEvents,
-    updateSettings, saveWeeklyReview, updateKitchen, updateNotebook, importState, resetState, cloudConfigured, cloudStatus, cloudError, cloudEmail: session?.user.email ?? null,
+    updateSettings, saveWeeklyReview, updateKitchen, updateNotebook, updateLife, importState, resetState, cloudConfigured, cloudStatus, cloudError, cloudEmail: session?.user.email ?? null,
     sendMagicLink, verifyEmailOtp, signInWithProvider, signOutCloud, deleteAccount, syncNow,
     googleCalendarConnected, connectGoogleCalendar, syncGoogleCalendar, disconnectGoogleCalendar,
     pushSupport: pushSupportState, pushEnabled, enablePush, disablePush,
@@ -910,7 +919,7 @@ export function AureaProvider({ children }: { children: React.ReactNode }) {
     state, hydrated, addTask, updateTask, deleteTask, reorderTask, toggleTask, toggleTaskSubtask, setTaskStatus,
     addProject, updateProject, deleteProject, addCategory, updateCategory, deleteCategory, reorderCategory,
     addHabit, updateHabit, deleteHabit, toggleHabit, toggleHabitSubtask, importExternalEvents, clearImportedEvents,
-    updateSettings, saveWeeklyReview, updateKitchen, updateNotebook, importState, resetState, cloudConfigured, cloudStatus, cloudError, session,
+    updateSettings, saveWeeklyReview, updateKitchen, updateNotebook, updateLife, importState, resetState, cloudConfigured, cloudStatus, cloudError, session,
     sendMagicLink, verifyEmailOtp, signInWithProvider, signOutCloud, deleteAccount, syncNow,
     googleCalendarConnected, connectGoogleCalendar, syncGoogleCalendar, disconnectGoogleCalendar,
     pushSupportState, pushEnabled, enablePush, disablePush,

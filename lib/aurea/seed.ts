@@ -1,6 +1,7 @@
 import type { AureaState } from "./types";
 import { emptyKitchen } from "./kitchen";
 import { emptyNotebook } from "./notebook";
+import { emptyLife } from "./life";
 
 const nowIso = () => new Date().toISOString();
 
@@ -23,6 +24,7 @@ export function createSeedState(): AureaState {
     externalEvents: [],
     kitchen: emptyKitchen(),
     notebook: emptyNotebook(),
+    life: emptyLife(),
     settings: {
       displayName: "Profile",
       profileSetupComplete: false,

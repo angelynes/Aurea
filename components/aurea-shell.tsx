@@ -7,7 +7,7 @@ import { useAurea } from "./aurea-provider";
 import { AureaLogo } from "@/components/aurea-logo";
 import { LegalLinks } from "@/components/legal-page";
 import { SearchPalette } from "@/components/search-palette";
-import { CalendarIcon, KitchenIcon, MoreIcon, NotebookIcon, ProjectsIcon, ReviewIcon, SearchIcon, SettingsIcon, SidebarIcon, TodayIcon } from "@/components/nav-icons";
+import { CalendarIcon, KitchenIcon, LifeIcon, MoreIcon, NotebookIcon, ProjectsIcon, ReviewIcon, SearchIcon, SettingsIcon, SidebarIcon, TodayIcon } from "@/components/nav-icons";
 
 const SIDEBAR_KEY = "aurea-sidebar-collapsed";
 
@@ -17,10 +17,11 @@ const items = [
   { key: "calendar", label: "Calendar", href: "/calendar", Icon: CalendarIcon },
   { key: "kitchen", label: "Kitchen", href: "/kitchen", Icon: KitchenIcon },
   { key: "notebook", label: "Notebook", href: "/notebook", Icon: NotebookIcon },
+  { key: "life", label: "Life", href: "/life", Icon: LifeIcon },
   { key: "review", label: "Week", href: "/review", Icon: ReviewIcon },
 ] as const;
 
-export function AureaShell({ active, children }: { active: "today" | "calendar" | "kitchen" | "notebook" | "projects" | "review" | "settings"; children: React.ReactNode }) {
+export function AureaShell({ active, children }: { active: "today" | "calendar" | "kitchen" | "notebook" | "life" | "projects" | "review" | "settings"; children: React.ReactNode }) {
   const { state, hydrated, updateSettings } = useAurea();
   const [profileName, setProfileName] = useState("");
   const initials = state.settings.displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "P";
@@ -87,7 +88,7 @@ export function AureaShell({ active, children }: { active: "today" | "calendar" 
         <Link className={active === "calendar" ? "active" : ""} href="/calendar"><span><CalendarIcon /></span><small>Calendar</small></Link>
         <button type="button" className="mobile-nav-add" aria-label="Add a task, meal or note" aria-expanded={phoneSheet === "add"} onClick={() => setPhoneSheet(phoneSheet === "add" ? null : "add")}>＋</button>
         <Link className={active === "notebook" ? "active" : ""} href="/notebook"><span><NotebookIcon /></span><small>Notes</small></Link>
-        <button type="button" className={["projects", "kitchen", "review", "settings"].includes(active) || phoneSheet === "more" ? "active" : ""} aria-expanded={phoneSheet === "more"} onClick={() => setPhoneSheet(phoneSheet === "more" ? null : "more")}><span><MoreIcon /></span><small>More</small></button>
+        <button type="button" className={["projects", "kitchen", "life", "review", "settings"].includes(active) || phoneSheet === "more" ? "active" : ""} aria-expanded={phoneSheet === "more"} onClick={() => setPhoneSheet(phoneSheet === "more" ? null : "more")}><span><MoreIcon /></span><small>More</small></button>
       </nav>
       {phoneSheet && <div className="phone-sheet-backdrop" role="presentation" onClick={() => setPhoneSheet(null)}>
         <div className="phone-sheet" role="menu" aria-label={phoneSheet === "add" ? "Add" : "More"} onClick={(event) => event.stopPropagation()}>
@@ -98,6 +99,7 @@ export function AureaShell({ active, children }: { active: "today" | "calendar" 
           </> : <>
             <Link role="menuitem" href="/projects" className={active === "projects" ? "active" : ""} onClick={() => setPhoneSheet(null)}><ProjectsIcon />Projects</Link>
             <Link role="menuitem" href="/kitchen" className={active === "kitchen" ? "active" : ""} onClick={() => setPhoneSheet(null)}><KitchenIcon />Kitchen</Link>
+            <Link role="menuitem" href="/life" className={active === "life" ? "active" : ""} onClick={() => setPhoneSheet(null)}><LifeIcon />Life</Link>
             <Link role="menuitem" href="/review" className={active === "review" ? "active" : ""} onClick={() => setPhoneSheet(null)}><ReviewIcon />Week</Link>
             <button type="button" role="menuitem" onClick={() => { setPhoneSheet(null); setSearchOpen(true); }}><SearchIcon />Search</button>
             <Link role="menuitem" href="/settings" className={active === "settings" ? "active" : ""} onClick={() => setPhoneSheet(null)}><SettingsIcon />Settings</Link>

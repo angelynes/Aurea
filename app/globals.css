@@ -2035,3 +2035,135 @@ p.kitchen-store-sub { cursor: default; }
 .ProseMirror .note-toggle:not(.is-open) [data-type="detailsContent"] { display: none; }
 .ProseMirror .is-empty::before, .ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; color: var(--text-faint); pointer-events: none; }
 @media (max-width: 860px) { .note-toolbar { top: 0; overflow-x: auto; flex-wrap: nowrap; } .ProseMirror h1 { font-size: 26px; } }
+
+/* ---------- Daily check-in (Today) ---------- */
+.ci-card { margin: 0 0 18px; padding: 16px 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+.ci-card-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.ci-card-head h2 { margin: 0; font-family: var(--font-serif), Georgia, serif; font-size: 20px; font-weight: 500; color: var(--primary); }
+.ci-card-head small { color: var(--muted); font-size: 12px; }
+.ci-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 4px 28px; }
+.ci-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.ci-row > span:first-child, .ci-line > span { font-size: 13px; color: var(--secondary); }
+.ci-pills { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.ci-pills button { border: 1px solid var(--line); background: transparent; border-radius: 99px; padding: 3px 10px; font-size: 12px; color: var(--secondary); cursor: pointer; }
+.ci-pills button.on { background: var(--primary); border-color: var(--primary); color: var(--card); }
+.ci-stepper { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--primary); }
+.ci-stepper span { min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+.ci-stepper button { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--primary); cursor: pointer; }
+.ci-water { display: flex; gap: 5px; }
+.ci-water button { width: 14px; height: 18px; padding: 0; border: 1.5px solid #9fb8d8; border-radius: 3px 3px 7px 7px; background: transparent; cursor: pointer; }
+.ci-water button.full { background: #b9cde6; border-color: #8aa6cc; }
+.ci-number { width: 96px; text-align: right; border: none; background: transparent; font: inherit; font-size: 14px; color: var(--primary); padding: 4px 0; }
+.ci-number:focus { outline: none; border-bottom: 1px solid var(--primary); }
+.ci-check { width: 18px; height: 18px; accent-color: var(--primary); }
+.ci-line { grid-column: 1 / -1; display: grid; gap: 2px; padding: 8px 0 4px; }
+.ci-line input { border: none; border-bottom: 1px solid var(--line); background: transparent; font: inherit; font-size: 14px; color: var(--primary); padding: 6px 0; }
+.ci-line input:focus { outline: none; border-color: var(--primary); }
+.ci-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.ci-card-foot .primary-button:disabled { opacity: .45; cursor: default; }
+.ci-low { margin: 10px 0 0; font-size: 13px; color: var(--secondary); font-style: italic; }
+.ci-done + * { margin-top: 0; }
+.ci-done { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 18px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.ci-low + .ci-done { margin-top: 8px; }
+.ci-done-mark { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--secondary); color: var(--card); font-size: 12px; flex: none; }
+.ci-done > span:nth-child(2) { display: grid; flex: 1; min-width: 0; }
+.ci-done strong { font-size: 13px; color: var(--primary); }
+.ci-done small { font-size: 13px; color: var(--secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ci-done-edit { font-size: 13px; color: var(--secondary); }
+.today-intention { margin: 6px 0 0; font-family: var(--font-serif), Georgia, serif; font-style: italic; font-size: 15px; color: var(--secondary); }
+.today-dates { margin: 4px 0 0; font-size: 13px; color: #a0607e; }
+
+/* ---------- Life ---------- */
+.life-word { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; font-size: 14px; color: var(--muted); }
+.life-word input { border: none; background: transparent; font-family: var(--font-serif), Georgia, serif; font-style: italic; font-size: 18px; color: var(--primary); padding: 0; min-width: 0; width: 220px; }
+.life-word input:focus { outline: none; border-bottom: 1px solid var(--line); }
+.life-columns { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 40px; margin-top: 18px; align-items: start; }
+.life-columns > section { display: grid; gap: 6px; align-content: start; }
+.life-section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.life-section-head.spaced, .spaced-top { margin-top: 26px; }
+.life-section-head .eyebrow + input + .eyebrow { margin-right: auto; }
+.life-muted { color: var(--muted); font-size: 12px; margin: 2px 0 0; }
+.life-empty { color: var(--muted); font-size: 13px; margin: 4px 0 8px; line-height: 1.5; }
+.life-line { margin: 0; font-size: 14px; color: var(--secondary); line-height: 1.5; }
+.life-line.serif { font-family: var(--font-serif), Georgia, serif; font-style: italic; font-size: 16px; margin-top: 10px; }
+.life-bar { display: block; height: 5px; border-radius: 99px; background: var(--very-light); overflow: hidden; }
+.life-bar i { display: block; height: 100%; background: var(--secondary); border-radius: inherit; }
+.life-goal { display: grid; grid-template-columns: 84px minmax(0, 1fr) 140px; gap: 14px; align-items: center; padding: 12px 0; border: none; border-bottom: 1px solid var(--line); background: transparent; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.life-goal-area { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.life-goal-copy { display: grid; min-width: 0; }
+.life-goal-copy strong { font-weight: 500; font-size: 15px; color: var(--primary); }
+.life-goal-copy small, .life-goal-progress small { font-size: 12px; color: var(--muted); }
+.life-goal-progress { display: grid; gap: 4px; }
+.life-quarter { display: grid; grid-template-columns: 36px 1fr; gap: 10px; align-items: start; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.life-quarter span { font-size: 12px; color: var(--muted); padding-top: 2px; }
+.life-quarter.current span { color: var(--primary); font-weight: 600; }
+.life-quarter textarea, .life-month textarea { border: none; background: transparent; resize: vertical; font: inherit; font-size: 14px; color: var(--primary); padding: 0; field-sizing: content; min-height: 1.4em; }
+.life-quarter textarea:focus, .life-month textarea:focus { outline: none; }
+.life-months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+.life-month { display: grid; gap: 4px; align-content: start; min-height: 72px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.life-month.current { border-color: var(--secondary); }
+.life-month b { font-size: 10px; letter-spacing: .12em; color: var(--muted); font-weight: 600; }
+.life-month textarea { font-size: 13px; }
+.life-month textarea::placeholder { color: var(--muted); }
+.life-pixels { display: grid; gap: 3px; margin-top: 8px; }
+.life-pixel-row { display: grid; grid-template-columns: 12px repeat(31, minmax(0, 1fr)); gap: 3px; align-items: center; }
+.life-pixel-row span { font-size: 9px; color: var(--muted); }
+.life-pixel-row i { aspect-ratio: 1; border-radius: 2px; outline-offset: -1px; }
+.life-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); min-height: 44px; }
+.life-row-button { width: 100%; border-top: none; border-left: none; border-right: none; background: transparent; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.life-row-copy { display: grid; flex: 1; min-width: 0; }
+.life-row-copy strong { font-weight: 500; font-size: 14px; color: var(--primary); }
+.life-row-copy small { font-size: 12px; color: var(--muted); }
+.life-row-copy.done strong { text-decoration: line-through; color: var(--muted); }
+.life-row-value { border: none; background: transparent; font: inherit; font-size: 13px; color: var(--secondary); cursor: pointer; text-align: right; }
+.life-row-title { flex: 1; min-width: 0; border: none; background: transparent; font: inherit; font-size: 14px; color: var(--primary); text-align: left; cursor: pointer; padding: 0; }
+.life-row-title small { color: var(--muted); }
+.life-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+.life-stats div { display: grid; gap: 2px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.life-stats strong { font-family: var(--font-serif), Georgia, serif; font-weight: 500; font-size: 18px; color: var(--primary); }
+.life-stats small { font-size: 11px; color: var(--muted); }
+.life-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+.life-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 5px 12px; border: 1px solid var(--line); border-radius: 99px; font-size: 13px; color: var(--primary); background: var(--card); }
+.life-chip button { border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 0 4px; }
+.life-chip-input { width: 110px; border: 1px dashed var(--line); border-radius: 99px; padding: 5px 12px; background: transparent; font: inherit; font-size: 13px; color: var(--primary); }
+.life-book { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.life-cover { width: 74px; height: 104px; border: none; border-radius: 4px 8px 8px 4px; padding: 10px 8px; display: flex; align-items: flex-end; text-align: left; font-family: var(--font-serif), Georgia, serif; font-size: 11px; line-height: 1.2; color: var(--primary); cursor: pointer; overflow: hidden; box-shadow: inset 4px 0 0 rgba(0,0,0,.06); }
+.life-book-copy { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.life-book-copy > small { font-size: 12px; color: var(--muted); }
+.life-kind { font-size: 10px; letter-spacing: .12em; color: var(--muted); }
+.life-kind.wide { width: 58px; flex: none; }
+.life-book-title { border: none; background: transparent; padding: 0; text-align: left; font-family: var(--font-serif), Georgia, serif; font-size: 18px; color: var(--primary); cursor: pointer; }
+.life-book-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.life-log { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.life-log input { width: 72px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font: inherit; font-size: 13px; background: var(--card); color: var(--primary); }
+.life-goal-input { width: 48px; border: none; border-bottom: 1px solid var(--line); background: transparent; font: inherit; font-size: 12px; text-align: center; color: var(--primary); }
+.life-goal-blocks { display: grid; gap: 4px; margin: 6px 0 4px; }
+.life-goal-blocks i { height: 22px; border-radius: 3px; background: var(--very-light); }
+.life-goal-blocks i.on { background: var(--secondary); }
+.life-stars { display: flex; }
+.life-stars button { border: none; background: transparent; padding: 0 1px; font-size: 14px; color: var(--line); cursor: pointer; }
+.life-stars button.on { color: var(--accent); }
+.life-date { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 0; border: none; border-bottom: 1px solid var(--line); background: transparent; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.life-date b { display: grid; justify-items: center; width: 44px; flex: none; font-family: var(--font-serif), Georgia, serif; font-weight: 500; font-size: 20px; color: var(--primary); line-height: 1; }
+.life-date b small { font-family: inherit; font-size: 9px; letter-spacing: .12em; color: var(--muted); margin-top: 3px; }
+.life-add-line { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: var(--muted); }
+.life-add-line input { flex: 1; border: none; background: transparent; font: inherit; font-size: 14px; color: var(--primary); }
+.life-add-line input:focus { outline: none; }
+.life-memories { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+.life-memory { position: relative; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; padding: 0; cursor: pointer; display: flex; align-items: flex-end; }
+.life-memory:disabled { cursor: default; border-style: dashed; }
+.life-memory img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.life-memory span { position: relative; margin: 8px; font-size: 10px; letter-spacing: .12em; color: var(--primary); }
+.life-memory.has-photo span { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+
+@media (max-width: 860px) {
+  .ci-card { padding: 14px 16px; }
+  .ci-rows { grid-template-columns: 1fr; }
+  .life-columns { grid-template-columns: 1fr; gap: 28px; }
+  .life-goal { grid-template-columns: minmax(0, 1fr) 90px; }
+  .life-goal-area { grid-column: 1 / -1; }
+  .life-months, .life-memories { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .life-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .life-pixel-row { gap: 2px; }
+  .kitchen-tabs { overflow-x: auto; }
+}

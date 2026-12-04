@@ -69,6 +69,13 @@ export function NotebookPage() {
   useEffect(() => {
     if (!hydrated) return;
     const params = new URLSearchParams(window.location.search);
+    const noteParam = params.get("note");
+    if (noteParam) {
+      window.history.replaceState(null, "", "/notebook");
+      setSelectedId(noteParam);
+      setMobileView("note");
+      return;
+    }
     if (params.get("new")) {
       window.history.replaceState(null, "", "/notebook");
       createNote();

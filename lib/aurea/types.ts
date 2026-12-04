@@ -232,6 +232,84 @@ export type NotebookState = {
   notes: Note[];
 };
 
+export type LifeArea = "health" | "career" | "money" | "home" | "relationships" | "growth" | "fun";
+
+export type LifeGoal = {
+  id: string;
+  year: number;
+  title: string;
+  area: LifeArea;
+  /** Where progress comes from: a project's tasks, a routine's check-offs, the reading goal, or set by hand. */
+  link?: { kind: "project" | "habit" | "reading"; id?: string };
+  /** 0–100, used when the goal isn't linked. */
+  progress?: number;
+  createdAt: string;
+};
+
+export type LifeYear = {
+  word?: string;
+  /** "01".."12" -> the month's intention */
+  intentions?: Record<string, string>;
+  /** "Q1".."Q4" -> quarterly check-in notes */
+  quarters?: Record<string, string>;
+  readingGoal?: number;
+};
+
+export type CheckIn = {
+  /** 1 Low · 2 Meh · 3 Okay · 4 Good · 5 Great */
+  mood?: number;
+  /** 1 Low · 2 Steady · 3 High */
+  energy?: number;
+  sleepMinutes?: number;
+  water?: number;
+  steps?: number;
+  periodStarted?: boolean;
+  /** ids of vitamins/meds taken */
+  taken?: string[];
+  line?: string;
+  grateful?: string;
+  /** The check-in card was closed with Done. */
+  done?: boolean;
+  updatedAt: string;
+};
+
+export type Workout = { id: string; date: string; type: string; minutes: number; feel?: string };
+
+export type ShelfItem = {
+  id: string;
+  kind: "book" | "course" | "watch" | "listen";
+  title: string;
+  by?: string;
+  status: "want" | "active" | "done";
+  /** Pages for books, modules for courses. */
+  total?: number;
+  current?: number;
+  finishedOn?: string;
+  rating?: number;
+  projectId?: string;
+  noteId?: string;
+  note?: string;
+  createdAt: string;
+};
+
+export type ImportantDate = { id: string; title: string; month: number; day: number; note?: string; remindDays?: number };
+export type BucketItem = { id: string; title: string; doneOn?: string; createdAt: string };
+export type MonthMemory = { line?: string; photo?: string };
+
+export type LifeState = {
+  years: Record<string, LifeYear>;
+  goals: LifeGoal[];
+  checkins: Record<string, CheckIn>;
+  vitamins: { id: string; name: string }[];
+  workouts: Workout[];
+  lowDayIdeas: string[];
+  shelf: ShelfItem[];
+  dates: ImportantDate[];
+  bucket: BucketItem[];
+  /** "YYYY-MM" -> one line and a photo */
+  months: Record<string, MonthMemory>;
+};
+
 export type AureaState = {
   version: 6;
   categories: Category[];
@@ -251,6 +329,8 @@ export type AureaState = {
   kitchen?: KitchenState;
   /** Notebook folders and notes. */
   notebook?: NotebookState;
+  /** Life: year planning, wellness check-ins, reading, dates and memories. */
+  life?: LifeState;
   /** Sync format of the app that saved this planner (see lib/aurea/sync.ts). */
   syncProtocol?: number;
   lastUpdatedAt: string;

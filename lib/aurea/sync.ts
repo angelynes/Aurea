@@ -1,6 +1,7 @@
 import type { AureaState } from "./types";
 import { normalizeKitchen } from "./kitchen";
 import { normalizeNotebook } from "./notebook";
+import { normalizeLife } from "./life";
 
 /** Saved planners carry this so the database can refuse saves from outdated app versions (see supabase/sync-guard.sql). */
 export const SYNC_PROTOCOL = 2;
@@ -43,6 +44,10 @@ export function firstSyncMerge(local: AureaState, remote: AureaState, untouched:
     taskSubtaskCompletions: { ...pick(local.taskSubtaskCompletions, addedTaskIds), ...remote.taskSubtaskCompletions },
     weeklyReviews: { ...(local.weeklyReviews ?? {}), ...(remote.weeklyReviews ?? {}) },
     kitchen: firstSyncKitchen(local, remote),
+    life: (() => {
+      const mine = normalizeLife(local.life), theirs = normalizeLife(remote.life);
+      return { ...theirs, goals: appendMissing(theirs.goals, mine.goals), workouts: appendMissing(theirs.workouts, mine.workouts), shelf: appendMissing(theirs.shelf, mine.shelf), dates: appendMissing(theirs.dates, mine.dates), bucket: appendMissing(theirs.bucket, mine.bucket), vitamins: appendMissing(theirs.vitamins, mine.vitamins), checkins: { ...mine.checkins, ...theirs.checkins }, years: { ...mine.years, ...theirs.years }, months: { ...mine.months, ...theirs.months } };
+    })(),
     notebook: { folders: appendMissing(normalizeNotebook(remote.notebook).folders, normalizeNotebook(local.notebook).folders), notes: appendMissing(normalizeNotebook(remote.notebook).notes, normalizeNotebook(local.notebook).notes) },
   };
 }
