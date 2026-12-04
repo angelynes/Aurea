@@ -82,7 +82,7 @@ export function TodayPlanner() {
   const [reviewTaskIds, setReviewTaskIds] = useState<string[]>([]);
   const [reviewSelection, setReviewSelection] = useState<string[]>([]);
   const [reviewDate, setReviewDate] = useState(addDays(todayKey, 1));
-  const [openHabitIds, setOpenHabitIds] = useState<string[]>([]);
+  const [closedHabitIds, setClosedHabitIds] = useState<string[]>([]);
   const didSetInitialDate = useRef(false);
 
   useEffect(() => {
@@ -356,8 +356,8 @@ export function TodayPlanner() {
               const completed = (state.habitCompletions[habit.id] ?? []).includes(selectedDate);
               const subtaskDone = new Set(state.habitSubtaskCompletions[habit.id]?.[selectedDate] ?? []);
               return <article className="habit-routine-card" key={habit.id} style={{ "--habit-color": habit.color ?? "#C9B7F1" } as React.CSSProperties}>
-                <div className="habit-routine-main"><button className={`checkbox habit-checkbox ${completed ? "checked" : ""}`} onClick={() => toggleHabit(habit.id, selectedDate)}>{completed ? "✓" : ""}</button><button className="task-copy" onClick={() => setHabitModal({ open: true, habit })}><span className={completed ? "complete" : ""}>{habit.name}</span></button>{(habit.subtasks ?? []).length > 0 && <button type="button" className="habit-steps-toggle" aria-expanded={openHabitIds.includes(habit.id)} onClick={() => setOpenHabitIds((ids) => ids.includes(habit.id) ? ids.filter((id) => id !== habit.id) : [...ids, habit.id])}>{subtaskDone.size} of {habit.subtasks!.length} steps</button>}</div>
-                {(habit.subtasks ?? []).length > 0 && openHabitIds.includes(habit.id) && <div className="habit-subtasks">{habit.subtasks!.map((subtask) => { const done = subtaskDone.has(subtask.id); return <button key={subtask.id} className={done ? "habit-subtask done" : "habit-subtask"} onClick={() => toggleHabitSubtask(habit.id, subtask.id, selectedDate)}><span>{done ? "✓" : ""}</span><small>{subtask.title}</small></button>; })}</div>}
+                <div className="habit-routine-main"><button className={`checkbox habit-checkbox ${completed ? "checked" : ""}`} onClick={() => toggleHabit(habit.id, selectedDate)}>{completed ? "✓" : ""}</button><button className="task-copy" onClick={() => setHabitModal({ open: true, habit })}><span className={completed ? "complete" : ""}>{habit.name}</span></button>{(habit.subtasks ?? []).length > 0 && <button type="button" className="habit-steps-toggle" aria-expanded={!closedHabitIds.includes(habit.id)} onClick={() => setClosedHabitIds((ids) => ids.includes(habit.id) ? ids.filter((id) => id !== habit.id) : [...ids, habit.id])}>{subtaskDone.size} of {habit.subtasks!.length} steps</button>}</div>
+                {(habit.subtasks ?? []).length > 0 && !closedHabitIds.includes(habit.id) && <div className="habit-subtasks">{habit.subtasks!.map((subtask) => { const done = subtaskDone.has(subtask.id); return <button key={subtask.id} className={done ? "habit-subtask done" : "habit-subtask"} onClick={() => toggleHabitSubtask(habit.id, subtask.id, selectedDate)}><span>{done ? "✓" : ""}</span><small>{subtask.title}</small></button>; })}</div>}
               </article>;
             })}</div>}
           </div>
