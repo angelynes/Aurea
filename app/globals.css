@@ -1236,7 +1236,7 @@ html .modal-backdrop { background:var(--overlay); backdrop-filter:none; }
 .text-button { color: var(--text-soft); }
 
 /* Today */
-.progress-compact { background: transparent; border: 0; box-shadow: none; padding: 0 0 4px; border-radius: 0; }
+html .progress-compact { background: transparent; border: 0; box-shadow: none; padding: 0 0 4px; border-radius: 0; }
 .planner-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; }
 .planner-grid > .timeline-panel { order: -1; }
 .task-column { gap: 36px; }
@@ -1262,6 +1262,7 @@ html .modal-backdrop { background:var(--overlay); backdrop-filter:none; }
 .project-summary-card.active { background: color-mix(in srgb, var(--sidebar) 80%, transparent); border-radius: 12px; border-bottom-color: transparent; box-shadow: none; padding: 14px 12px; }
 .project-summary-copy strong { color: var(--ink); }
 .project-summary-copy small, .project-summary-card b { color: var(--text-muted); font-size: 12px; }
+.project-summary-card b { grid-row: 1; grid-column: 3; }
 .project-mini-progress { height: 3px; background: var(--light); }
 .add-project-card { border-bottom: 0; color: var(--text-muted); }
 .project-add-icon { width: auto; height: auto; border: 0; font-size: 15px; }
@@ -1315,7 +1316,10 @@ html .modal-backdrop { background:var(--overlay); backdrop-filter:none; }
   .projects-layout.mobile-show-list .project-workspace, .projects-layout.mobile-show-list > .empty-projects { display: none; }
   .projects-layout.mobile-show-detail .projects-list-column { display: none; }
   .project-back-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--text-soft); font-size: 15px; cursor: pointer; justify-self: start; }
-  .project-summary-card { padding: 16px 2px; }
+  .project-strip { display: grid; grid-template-columns: 1fr; overflow: visible; padding-bottom: 0; }
+  .project-summary-card { min-width: 0; padding: 16px 2px; }
+  /* Tasks first on phones; the full-day schedule follows */
+  .planner-grid > .timeline-panel { order: 0; }
   .project-summary-card.active { background: transparent; padding: 16px 2px; border-bottom-color: var(--line); }
   .project-title-line h2 { font-size: 30px; }
   /* Bottom bar: plum pill on the current page */
