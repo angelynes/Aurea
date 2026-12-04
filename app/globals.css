@@ -1222,33 +1222,26 @@ html .modal-backdrop { background:var(--overlay); backdrop-filter:none; }
 
 /* ------------------------------------------------------------------
    Linen redesign (Dec 2026): calm lines instead of boxes.
-   Lists are separated by hairlines; panels lose their card chrome.
+   Lists are separated by hairlines; panels keep the original card colors.
    Colors come from the theme variables, so dark mode keeps working.
    ------------------------------------------------------------------ */
-.main-content .panel, .main-content .progress-card, .project-workspace, .week-stat {
-  background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: visible; backdrop-filter: none;
-}
-.main-content .panel-heading { min-height: 0; padding: 0 0 10px; border-bottom: 1px solid var(--line-strong); background: transparent; }
 
 /* Today */
-html .progress-compact { background: transparent; border: 0; box-shadow: none; padding: 0 0 4px; border-radius: 0; }
-.planner-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; }
+.task-row, .habit-row { min-height: 58px; border-bottom: 1px solid var(--line); }
+.project-workspace { display: grid; gap: 28px; }
+.planner-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
 .planner-grid > .timeline-panel { order: -1; }
-.task-column { gap: 36px; }
+.task-column { gap: 18px; }
 .task-groups { padding: 0; }
 .task-group { border-bottom: 0; }
-.task-group-heading { padding: 16px 0 4px; }
-.task-row, .habit-row { padding: 0 2px; min-height: 58px; border-bottom: 1px solid var(--line); }
 .task-row:hover, .habit-row:hover { background: var(--hover-soft); }
 .habit-routine-card { background: transparent; border-bottom: 1px solid var(--line); }
 .habit-routine-list { padding: 0; }
-.timeline-toolbar { padding: 0 0 10px; border-bottom: 1px solid var(--line-strong); background: transparent; }
-.timeline-canvas { background: transparent; }
 .timeline-grid-row span { border-left: 0; border-top-color: var(--line); }
 
 /* Projects: list on the left, the open project on the right */
-.projects-layout { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 56px; align-items: start; }
-.projects-list-column { display: grid; gap: 6px; min-width: 0; }
+.projects-layout { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.projects-list-column { display: grid; gap: 6px; min-width: 0; padding: 18px 16px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); }
 .projects-list-label { display: block; margin-bottom: 4px; }
 .project-strip { grid-template-columns: 1fr; gap: 0; margin: 0; }
 .project-summary-card { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; padding: 14px 4px; }
@@ -1258,13 +1251,12 @@ html .progress-compact { background: transparent; border: 0; box-shadow: none; p
 .project-mini-progress { height: 3px; background: var(--light); }
 .add-project-card { border-bottom: 0; color: var(--text-muted); }
 .project-add-icon { width: auto; height: auto; border: 0; font-size: 15px; }
-.project-workspace { padding: 0; display: grid; gap: 28px; }
 .project-heading-row { padding: 0; }
 .project-title-line h2 { font-size: 36px; }
 .project-heading-row p { margin-left: 21px; color: var(--text-muted); font-size: 14px; }
 .project-progress-track { height: 4px; background: var(--light); }
 .project-back-link { display: none; }
-.kanban-board { gap: 36px; }
+.kanban-board { gap: 28px; }
 .kanban-column { border: 0; border-radius: 0; background: transparent; overflow: visible; }
 .kanban-column-header { min-height: 0; padding: 0 0 8px; border-bottom: 1px solid var(--line-strong); }
 .kanban-list { min-height: 120px; padding: 0; gap: 0; }
@@ -1277,28 +1269,16 @@ html .progress-compact { background: transparent; border: 0; box-shadow: none; p
 .project-update-card { background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; }
 
 /* Calendar */
-.calendar-layout { gap: 40px; }
-.calendar-toolbar { padding: 0 0 10px; border-bottom: 0; min-height: 0; }
+.calendar-layout { gap: 20px; }
 .calendar-grid { border-top: 1px solid var(--line); border-left: 0; }
 .calendar-day:hover { background: var(--hover-soft); }
 .calendar-day.selected { background: color-mix(in srgb, var(--sidebar) 85%, transparent); box-shadow: none; }
-.day-detail-header, .day-detail-section { padding-left: 0; padding-right: 0; }
 
 /* Week */
-.week-stats { gap: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 32px; }
-.week-stat { padding: 18px 20px; }
-.week-stat + .week-stat { border-left: 1px solid var(--line); }
-.week-stat:first-child { padding-left: 0; }
-.week-grid { gap: 36px 56px; }
-.week-bars, .week-days, .week-list, .week-next { padding-left: 0; padding-right: 0; }
-.week-notes { padding: 0; }
-.week-notes .panel-heading { margin: 0; }
+.week-grid { gap: 16px; }
 
 @media (max-width: 860px) {
-  .planner-grid { grid-template-columns: 1fr; gap: 32px; }
-  .week-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .week-stat:nth-child(3) { border-left: 0; padding-left: 0; }
-  .week-stat:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+  .planner-grid { grid-template-columns: 1fr; gap: 16px; }
   /* Projects on phones: the list, then the project on its own screen */
   .projects-layout { grid-template-columns: 1fr; gap: 0; }
   .projects-layout.mobile-show-list .project-workspace, .projects-layout.mobile-show-list > .empty-projects { display: none; }
