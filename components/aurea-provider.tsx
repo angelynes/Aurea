@@ -10,7 +10,7 @@ import { deepEqual, merge3 } from "@/lib/aurea/merge";
 import { placeProjectTasksOnStatusChange } from "@/lib/aurea/ordering";
 import { firstSyncMerge, isAuthError, rehomeOrphanedTasks, SIGN_IN_EXPIRED_MESSAGE, SYNC_PROTOCOL, syncErrorMessage } from "@/lib/aurea/sync";
 import { currentPushSubscription, pushSupport, subscribeToPush, unsubscribeFromPush, type PushSupport } from "@/lib/push";
-import { addDays, dateKey, minutesFromTime, taskIsCompletedOn, taskOccursOn, zonedNow } from "@/lib/aurea/date";
+import { addDays, completionMoment, dateKey, minutesFromTime, taskIsCompletedOn, taskOccursOn, zonedNow } from "@/lib/aurea/date";
 import type {
   Category,
   ExternalCalendarEvent,
@@ -575,7 +575,7 @@ export function AureaProvider({ children }: { children: React.ReactNode }) {
       taskMap.__task = complete ? (task.subtasks ?? []).map((subtask) => subtask.id) : [];
       return {
         ...current,
-        tasks: current.tasks.map((item) => item.id === id ? { ...item, status: complete ? "completed" as const : "todo" as const, completedAt: complete ? updatedAt : undefined, updatedAt } : item),
+        tasks: current.tasks.map((item) => item.id === id ? { ...item, status: complete ? "completed" as const : "todo" as const, completedAt: complete ? completionMoment(onDate, current.settings.timeZone) : undefined, updatedAt } : item),
         taskSubtaskCompletions: { ...current.taskSubtaskCompletions, [id]: taskMap },
       };
     });

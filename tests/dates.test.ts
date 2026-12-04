@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, habitOccursOn, taskIsCompletedOn, taskOccursOn, zonedNow } from "@/lib/aurea/date";
+import { addDays, habitOccursOn, taskIsCompletedOn, taskOccursOn, zonedNow, completionMoment } from "@/lib/aurea/date";
 import { makeHabit, makeTask } from "./factories";
 
 // 2026-10-19 is a Monday.
@@ -66,5 +66,18 @@ describe("time zones and dates", () => {
     expect(addDays("2026-10-31", 1)).toBe("2026-11-01");
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
     expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
+  });
+});
+
+describe("completionMoment (checking off a task on an earlier day)", () => {
+  const now = new Date("2026-12-04T13:30:00.000Z"); // 5:30 AM Dec 4 in Los Angeles
+  it("uses the current moment for today", () => {
+    expect(completionMoment("2026-12-04", "America/Los_Angeles", now)).toBe(now.toISOString());
+  });
+  it("lands on the chosen past day in the planner's time zone", () => {
+    for (const zone of ["America/Los_Angeles", "Asia/Jakarta", "Pacific/Kiritimati", "Pacific/Pago_Pago"]) {
+      const moment = completionMoment("2026-11-26", zone, now);
+      expect(zonedNow(zone, new Date(moment)).dateKey).toBe("2026-11-26");
+    }
   });
 });

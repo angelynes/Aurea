@@ -213,3 +213,19 @@ export function getMonthGrid(monthDate: Date, weekStartsMonday = false) {
 export function sameMonth(a: Date, b: Date) {
   return a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear();
 }
+
+/**
+ * When a task finished on `date` counts as done: right now for today, otherwise midday of
+ * that day in the planner's time zone (so a forgotten task can be checked off on the day it
+ * was really done).
+ */
+export function completionMoment(date: string, timeZoneSetting?: string, now = new Date()) {
+  if (date >= zonedNow(timeZoneSetting, now).dateKey) return now.toISOString();
+  let time = Date.parse(`${date}T12:00:00Z`);
+  for (let step = 0; step < 4; step += 1) {
+    const local = zonedNow(timeZoneSetting, new Date(time));
+    if (local.dateKey === date) { time += (12 * 60 - local.minutes) * 60_000; break; }
+    time += (local.dateKey < date ? 6 : -6) * 3_600_000;
+  }
+  return new Date(time).toISOString();
+}

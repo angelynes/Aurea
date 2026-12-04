@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { addDays, dateKey, durationInputParts, durationToMinutes, googleMapsUrl, parseDateKey, type DurationUnit } from "@/lib/aurea/date";
+import { addDays, completionMoment, dateKey, durationInputParts, durationToMinutes, googleMapsUrl, parseDateKey, zonedNow, type DurationUnit } from "@/lib/aurea/date";
 import { useAurea } from "./aurea-provider";
 import { ReminderPicker } from "./reminder-picker";
 import { reminderFields, reminderOffsets } from "@/lib/aurea/reminders";
@@ -41,6 +41,7 @@ export function TaskModal({
   const initialDuration = durationInputParts(task?.durationMinutes);
   const [durationValue, setDurationValue] = useState(initialDuration.value);
   const [durationUnit, setDurationUnit] = useState<DurationUnit>(initialDuration.unit);
+  const [statusValue, setStatusValue] = useState<TaskStatus>(task?.status ?? "todo");
 
   useEffect(() => {
     if (!open) return;
@@ -58,6 +59,7 @@ export function TaskModal({
     const duration = durationInputParts(task?.durationMinutes);
     setDurationValue(duration.value);
     setDurationUnit(duration.unit);
+    setStatusValue(task?.status ?? "todo");
   }, [open, task, defaultDate, defaultProjectId]);
 
   const key = `${task?.id ?? "new"}-${defaultDate ?? ""}-${defaultProjectId ?? ""}-${defaultTime ?? ""}`;
@@ -76,6 +78,10 @@ export function TaskModal({
   }), [task, defaultDate, defaultProjectId, defaultTime, state.categories]);
 
   if (!open) return null;
+
+  const plannerToday = zonedNow(state.settings.timeZone).dateKey;
+  const completedDay = task?.completedAt ? zonedNow(state.settings.timeZone, new Date(task.completedAt)).dateKey : plannerToday;
+  const showDoneOn = recurrence === "none" && (selectedProjectId ? statusValue === "completed" : task?.status === "completed");
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -100,6 +106,12 @@ export function TaskModal({
     const reminderChoice = data.getAll("reminders").map(Number).filter((value) => Number.isFinite(value) && value >= 0);
     const travelTimeMinutes = travelRaw ? Number(travelRaw) : undefined;
 
+    // Keep the original finish time unless the person picked another day.
+    function doneMoment(chosen: string) {
+      if (chosen && chosen !== completedDay) return completionMoment(chosen, state.settings.timeZone);
+      return task?.completedAt ?? new Date().toISOString();
+    }
+
     const payload = {
       title,
       notes: String(data.get("notes") || "").trim() || undefined,
@@ -117,7 +129,7 @@ export function TaskModal({
       location: location.trim() || undefined,
       travelTimeMinutes: Number.isFinite(travelTimeMinutes) && (travelTimeMinutes ?? 0) > 0 ? travelTimeMinutes : undefined,
       ...reminderFields(reminderChoice),
-      completedAt: status === "completed" ? (task?.completedAt ?? new Date().toISOString()) : undefined,
+      completedAt: status === "completed" ? doneMoment(String(data.get("completedOn") || "")) : undefined,
       completedDates: task?.completedDates ?? [],
       order: task?.order,
     };
@@ -199,7 +211,8 @@ export function TaskModal({
         {showMore && (
           <div className="advanced-fields">
             <div className="form-grid two">
-              {selectedProjectId && <label className="field"><span>Status</span><select name="status" defaultValue={initial.status}><option value="todo">To Do</option><option value="in_progress">In Progress</option><option value="completed">Completed</option></select></label>}
+              {selectedProjectId && <label className="field"><span>Status</span><select name="status" value={statusValue} onChange={(event) => setStatusValue(event.target.value as TaskStatus)}><option value="todo">To Do</option><option value="in_progress">In Progress</option><option value="completed">Completed</option></select></label>}
+              {showDoneOn && <label className="field"><span>Done on</span><input type="date" name="completedOn" defaultValue={completedDay} max={plannerToday} /><small className="field-hint">The day it counts as finished on the Week page.</small></label>}
               <label className="field"><span>Duration</span><div className="duration-input-row"><input type="number" min="0" step="0.25" inputMode="decimal" value={durationValue} onChange={(event) => setDurationValue(event.target.value)} placeholder="No duration" /><select value={durationUnit} onChange={(event) => setDurationUnit(event.target.value as DurationUnit)}><option value="minutes">Minutes</option><option value="hours">Hours</option><option value="days">Days</option></select></div><small className="field-help">Leave the amount blank for no duration.</small></label>
               <label className="field"><span>Repeat</span><select name="recurrence" value={recurrence} onChange={(event) => setRecurrence(event.target.value as Recurrence)}><option value="none">Never</option><option value="daily">Daily</option><option value="weekdays">Weekdays</option><option value="weekends">Weekends</option><option value="weekly">Weekly / selected days</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></label>
               <ReminderPicker key={key} initial={initial.reminders} />
