@@ -102,12 +102,18 @@ export function parseQuickAdd(text: string, context: Context): QuickAddResult {
   }
 
   // Time ranges ("9am-10:30am", "from 3pm to 4pm"), then single times ("at 3pm", "15:00").
-  const range = find(`\\b(?:from\\s+)?(${TIME_RE})\\s*(?:-|–|to)\\s*(${TIME_RE})\\b`)[0];
+  // The start may be a bare hour ("8-8:30am", "3-4pm"); it then takes the end's am/pm.
+  const range = find(`\\b(?:from\\s+)?(${TIME_RE}|\\d{1,2})\\s*(?:-|–|to)\\s*(${TIME_RE})\\b`)[0];
   if (range) {
     let start = toMinutes(range[1]);
     const end = toMinutes(range[2]);
     // "3-4pm": borrow the meridiem from the end time.
-    if (start == null && end != null && /^\d{1,2}$/.test(range[1].trim())) start = toMinutes(`${range[1]}${range[2].replace(/[^apm]/gi, "")}`);
+    if (start == null && end != null && /^\d{1,2}$/.test(range[1].trim())) {
+      const meridiem = range[2].toLowerCase().match(/am|pm/)?.[0];
+      start = meridiem ? toMinutes(`${range[1].trim()}${meridiem}`) : toMinutes(`${range[1].trim()}:00`);
+      // "11-1pm" means 11am to 1pm.
+      if (start != null && start >= end && start - 12 * 60 >= 0) start -= 12 * 60;
+    }
     if (start != null && end != null && end > start) {
       result.scheduledTime = clock(start);
       result.durationMinutes = end - start;

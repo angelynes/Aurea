@@ -28,6 +28,14 @@ describe("parseQuickAdd", () => {
     expect(parse("Gym at 6:30pm for 1h")).toMatchObject({ title: "Gym", scheduledTime: "18:30", durationMinutes: 60 });
     expect(parse("Lunch noon")).toMatchObject({ title: "Lunch", scheduledTime: "12:00" });
   });
+  it("reads ranges whose start is a bare hour", () => {
+    expect(parse("Morning pages today 8-8:30am")).toMatchObject({ title: "Morning pages", scheduledTime: "08:00", durationMinutes: 30 });
+    expect(parse("Standup fri 9-10:30am")).toMatchObject({ title: "Standup", scheduledTime: "09:00", durationMinutes: 90 });
+    expect(parse("Call 3-4pm")).toMatchObject({ title: "Call", scheduledTime: "15:00", durationMinutes: 60 });
+    expect(parse("Brunch 11-1pm")).toMatchObject({ title: "Brunch", scheduledTime: "11:00", durationMinutes: 120 });
+    expect(parse("Shift 9-17:00")).toMatchObject({ title: "Shift", scheduledTime: "09:00", durationMinutes: 480 });
+    expect(parse("Pick up 3 - 4 kids").scheduledTime).toBeUndefined();
+  });
   it("matches multi-word categories and projects", () => {
     expect(parse("Wage calculation app @Brocoli Shop Project #Work")).toMatchObject({ title: "Wage calculation app", projectId: "shop", categoryId: "work" });
     expect(parse("Dinner with mom #Home & Family")).toMatchObject({ title: "Dinner with mom", categoryId: "home" });
