@@ -1339,3 +1339,18 @@ html .progress-compact { background: transparent; border: 0; box-shadow: none; p
   .planner-grid > .timeline-panel { margin-top: 56px; }
   .timeline-toolbar, .task-panel > .panel-heading { box-sizing: border-box; height: 64px; min-height: 64px; align-items: flex-start; padding: 0 0 10px; }
 }
+/* Projects: match design 8 (no boxes, quieter cards) */
+html .main-content .project-workspace, html .main-content .kanban-card { background: transparent; }
+html .project-summary-card.active { background: transparent; border-radius: 0; padding: 14px 2px; }
+.project-summary-card.active strong { color: var(--primary); }
+.project-summary-card.active .project-mini-progress { height: 4px; }
+.project-summary-card:not(.active) strong { font-weight: 500; }
+.project-heading-row h2 { font-size: 36px; }
+.project-backlog-note { font-size: 12px; color: var(--text-muted); }
+.project-backlog-note strong { font-weight: 500; color: var(--text-soft); }
+.kanban-card h3 { font-size: 15px; font-weight: 500; line-height: 1.4; }
+.kanban-card .undated-badge { background: transparent; padding: 0; color: var(--text-faint); font-weight: 500; }
+@media (hover: hover) and (min-width: 861px) {
+  .kanban-card .kanban-reorder { display: none; }
+  .kanban-card:hover .kanban-reorder, .kanban-card:focus-within .kanban-reorder { display: flex; }
+}
