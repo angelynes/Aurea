@@ -1,4 +1,5 @@
 import type { AureaState } from "./types";
+import { normalizeKitchen } from "./kitchen";
 
 /** Saved planners carry this so the database can refuse saves from outdated app versions (see supabase/sync-guard.sql). */
 export const SYNC_PROTOCOL = 2;
@@ -40,6 +41,24 @@ export function firstSyncMerge(local: AureaState, remote: AureaState, untouched:
     habitSubtaskCompletions: { ...pick(local.habitSubtaskCompletions, addedHabitIds), ...remote.habitSubtaskCompletions },
     taskSubtaskCompletions: { ...pick(local.taskSubtaskCompletions, addedTaskIds), ...remote.taskSubtaskCompletions },
     weeklyReviews: { ...(local.weeklyReviews ?? {}), ...(remote.weeklyReviews ?? {}) },
+    kitchen: firstSyncKitchen(local, remote),
+  };
+}
+
+/** Recipes, meals and groceries made on this device before signing in are added to the account's. */
+function firstSyncKitchen(local: AureaState, remote: AureaState) {
+  const mine = normalizeKitchen(local.kitchen);
+  const theirs = normalizeKitchen(remote.kitchen);
+  return {
+    ...theirs,
+    recipes: appendMissing(theirs.recipes, mine.recipes),
+    meals: appendMissing(theirs.meals, mine.meals),
+    groceries: appendMissing(theirs.groceries, mine.groceries),
+    stores: appendMissing(theirs.stores, mine.stores),
+    groceryRuns: appendMissing(theirs.groceryRuns, mine.groceryRuns),
+    staples: theirs.staples.length ? theirs.staples : mine.staples,
+    itemStores: { ...mine.itemStores, ...theirs.itemStores },
+    itemAisles: { ...mine.itemAisles, ...theirs.itemAisles },
   };
 }
 

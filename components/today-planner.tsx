@@ -18,7 +18,10 @@ import {
   zonedNow,
   resolvedTimeZone,
 } from "@/lib/aurea/date";
-import type { Habit, Task } from "@/lib/aurea/types";
+import Link from "next/link";
+import type { Habit, PlannedMeal, Task } from "@/lib/aurea/types";
+import { MEAL_SLOTS, mealTitle } from "@/lib/aurea/kitchen";
+import { MealModal } from "./kitchen-modals";
 import { useAurea } from "./aurea-provider";
 import { WelcomeCard } from "./welcome-card";
 import { TaskModal } from "./task-modal";
@@ -73,6 +76,7 @@ export function TodayPlanner() {
   const [filter, setFilter] = useState("all");
   const [taskModal, setTaskModal] = useState<{ open: boolean; task?: Task | null; time?: string; occurrenceDate?: string }>({ open: false });
   const [habitModal, setHabitModal] = useState<{ open: boolean; habit?: Habit | null; occurrenceDate?: string }>({ open: false });
+  const [mealModal, setMealModal] = useState<{ open: boolean; meal?: PlannedMeal | null; slot?: PlannedMeal["slot"] }>({ open: false });
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewTaskIds, setReviewTaskIds] = useState<string[]>([]);
@@ -242,6 +246,8 @@ export function TodayPlanner() {
     return liveNow.minutes >= endMinutes;
   }
 
+  const recipesById = new Map((state.kitchen?.recipes ?? []).map((recipe) => [recipe.id, recipe]));
+  const dayMeals = (state.kitchen?.meals ?? []).filter((meal) => meal.date === selectedDate);
   const nowAbsolute = liveNow.dateKey === selectedDate ? liveNow.minutes : liveNow.dateKey === nextDate ? liveNow.minutes + 24 * 60 : null;
   const dayOffsetMinutes = (occurrenceDate: string) => occurrenceDate === selectedDate ? 0 : 24 * 60;
   type ScheduleItem = { key: string; start: number; end: number; title: string; done: boolean; open?: () => void; toggle?: () => void; toggleLabel?: string };
@@ -259,6 +265,12 @@ export function TodayPlanner() {
       const start = (minutesFromTime(habit.scheduledTime) ?? 0) + dayOffsetMinutes(occurrenceDate);
       const completed = (state.habitCompletions[habit.id] ?? []).includes(occurrenceDate);
       return { key: `habit-${habit.id}-${occurrenceDate}`, start, end: start + (habit.durationMinutes ?? 0), title: habit.name, done: completed, open: () => setHabitModal({ open: true, habit, occurrenceDate }), toggle: () => toggleHabit(habit.id, occurrenceDate), toggleLabel: completed ? `Uncheck ${habit.name}` : `Check off ${habit.name}` };
+    }),
+    ...dayMeals.filter((meal) => meal.time).map((meal) => {
+      const start = minutesFromTime(meal.time) ?? 0;
+      const recipe = meal.recipeId ? recipesById.get(meal.recipeId) : undefined;
+      const slotLabel = MEAL_SLOTS.find((slot) => slot.id === meal.slot)?.label ?? "Meal";
+      return { key: `meal-${meal.id}`, start, end: start + (recipe?.minutes ?? 30), title: `${slotLabel} · ${mealTitle(meal, recipesById)}`, done: isPast(meal.time, recipe?.minutes ?? 30, selectedDate), open: () => setMealModal({ open: true, meal }) };
     }),
   ].sort((a, b) => a.start - b.start || a.title.localeCompare(b.title));
   const lastScheduledEnd = scheduleItems.reduce((latest, item) => Math.max(latest, item.end), -1);
@@ -349,6 +361,18 @@ export function TodayPlanner() {
               </article>;
             })}</div>}
           </div>
+
+          <div className="panel today-menu">
+            <div className="panel-heading"><div><h2>{isToday ? "Today’s menu" : "Menu"}</h2></div><Link href="/kitchen">Open Kitchen →</Link></div>
+            {MEAL_SLOTS.map((slot) => {
+              const meals = dayMeals.filter((meal) => meal.slot === slot.id);
+              return <div className="today-menu-row" key={slot.id}>
+                <span>{slot.label}</span>
+                {meals.length ? <span className="today-menu-meals">{meals.map((meal) => <button type="button" key={meal.id} className={meal.recipeId ? "recipe" : ""} onClick={() => setMealModal({ open: true, meal })}>{mealTitle(meal, recipesById)}</button>)}</span> : <button type="button" className="add" onClick={() => setMealModal({ open: true, slot: slot.id })}>＋ Plan {slot.id === "snack" ? "a snack" : slot.label.toLowerCase()}</button>}
+                <small>{meals.map((meal) => meal.recipeId ? recipesById.get(meal.recipeId)?.minutes : undefined).filter(Boolean).map((minutes) => `${minutes} min`)[0] ?? ""}</small>
+              </div>;
+            })}
+          </div>
         </section>
 
         <section className="panel timeline-panel schedule-panel">
@@ -369,6 +393,7 @@ export function TodayPlanner() {
 
       <button className="mobile-fab" aria-label="Add task" onClick={() => setTaskModal({ open: true })}>＋</button>
       <TaskModal open={taskModal.open} onClose={() => setTaskModal({ open: false })} task={taskModal.task} defaultDate={selectedDate} defaultTime={taskModal.time} occurrenceDate={taskModal.occurrenceDate ?? selectedDate} />
+      <MealModal open={mealModal.open} onClose={() => setMealModal({ open: false })} meal={mealModal.meal} defaultDate={selectedDate} defaultSlot={mealModal.slot} />
       <HabitModal open={habitModal.open} onClose={() => setHabitModal({ open: false })} habit={habitModal.habit} occurrenceDate={habitModal.occurrenceDate ?? selectedDate} />
 
       {reviewOpen && reviewTaskIds.length > 0 && <div className="modal-backdrop"><div className="modal-card review-card review-card-bulk">

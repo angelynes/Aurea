@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Provider, Session, SupabaseClient } from "@supabase/supabase-js";
 import { createClient, hasSupabaseConfig } from "@/lib/supabase/client";
 import { createSeedState } from "@/lib/aurea/seed";
+import { normalizeKitchen } from "@/lib/aurea/kitchen";
 import { toAureaCategoryColor, toAureaHabitColor } from "@/lib/aurea/theme";
 import { deepEqual, merge3 } from "@/lib/aurea/merge";
 import { placeProjectTasksOnStatusChange } from "@/lib/aurea/ordering";
@@ -14,6 +15,7 @@ import type {
   Category,
   ExternalCalendarEvent,
   Habit,
+  KitchenState,
   AureaSettings,
   AureaState,
   Project,
@@ -66,6 +68,8 @@ type AureaContextValue = {
   clearImportedEvents: (source?: ExternalCalendarEvent["source"]) => void;
   updateSettings: (patch: Partial<AureaSettings>) => void;
   saveWeeklyReview: (weekStart: string, patch: { wins?: string; focus?: string }) => void;
+  /** Change recipes, the meal plan or groceries. */
+  updateKitchen: (change: (kitchen: KitchenState) => KitchenState) => void;
   importState: (next: AureaState) => void;
   resetState: () => void;
   cloudConfigured: boolean;
@@ -188,6 +192,7 @@ function normalizeState(input: unknown): AureaState | null {
     habitSubtaskCompletions: state.habitSubtaskCompletions ?? {},
     taskSubtaskCompletions: state.taskSubtaskCompletions ?? {},
     externalEvents: Array.isArray(state.externalEvents) ? state.externalEvents : [],
+    kitchen: normalizeKitchen(state.kitchen),
     settings,
     lastUpdatedAt: state.lastUpdatedAt ?? new Date().toISOString(),
   };
@@ -703,6 +708,10 @@ export function AureaProvider({ children }: { children: React.ReactNode }) {
     mutate((current) => ({ ...current, weeklyReviews: { ...(current.weeklyReviews ?? {}), [weekStart]: { ...(current.weeklyReviews?.[weekStart] ?? {}), ...patch, updatedAt: new Date().toISOString() } } }));
   }, [mutate]);
 
+  const updateKitchen = useCallback((change: (kitchen: KitchenState) => KitchenState) => {
+    mutate((current) => ({ ...current, kitchen: change(normalizeKitchen(current.kitchen)) }));
+  }, [mutate]);
+
   const updateSettings = useCallback((patch: Partial<AureaSettings>) => { mutate((current) => ({ ...current, settings: { ...current.settings, ...patch } })); }, [mutate]);
   const importState = useCallback((next: AureaState) => { const normalized = normalizeState(next); if (normalized) { const stamped = stamp(normalized); dirtyRef.current = true; stateRef.current = stamped; setState(stamped); } }, []);
   const resetState = useCallback(() => { const next = createSeedState(); dirtyRef.current = true; stateRef.current = next; setState(next); }, []);
@@ -884,7 +893,7 @@ export function AureaProvider({ children }: { children: React.ReactNode }) {
     state, hydrated, addTask, updateTask, deleteTask, reorderTask, toggleTask, toggleTaskSubtask, setTaskStatus,
     addProject, updateProject, deleteProject, addCategory, updateCategory, deleteCategory, reorderCategory,
     addHabit, updateHabit, deleteHabit, toggleHabit, toggleHabitSubtask, importExternalEvents, clearImportedEvents,
-    updateSettings, saveWeeklyReview, importState, resetState, cloudConfigured, cloudStatus, cloudError, cloudEmail: session?.user.email ?? null,
+    updateSettings, saveWeeklyReview, updateKitchen, importState, resetState, cloudConfigured, cloudStatus, cloudError, cloudEmail: session?.user.email ?? null,
     sendMagicLink, verifyEmailOtp, signInWithProvider, signOutCloud, deleteAccount, syncNow,
     googleCalendarConnected, connectGoogleCalendar, syncGoogleCalendar, disconnectGoogleCalendar,
     pushSupport: pushSupportState, pushEnabled, enablePush, disablePush,
@@ -892,7 +901,7 @@ export function AureaProvider({ children }: { children: React.ReactNode }) {
     state, hydrated, addTask, updateTask, deleteTask, reorderTask, toggleTask, toggleTaskSubtask, setTaskStatus,
     addProject, updateProject, deleteProject, addCategory, updateCategory, deleteCategory, reorderCategory,
     addHabit, updateHabit, deleteHabit, toggleHabit, toggleHabitSubtask, importExternalEvents, clearImportedEvents,
-    updateSettings, saveWeeklyReview, importState, resetState, cloudConfigured, cloudStatus, cloudError, session,
+    updateSettings, saveWeeklyReview, updateKitchen, importState, resetState, cloudConfigured, cloudStatus, cloudError, session,
     sendMagicLink, verifyEmailOtp, signInWithProvider, signOutCloud, deleteAccount, syncNow,
     googleCalendarConnected, connectGoogleCalendar, syncGoogleCalendar, disconnectGoogleCalendar,
     pushSupportState, pushEnabled, enablePush, disablePush,

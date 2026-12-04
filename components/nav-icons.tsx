@@ -24,3 +24,7 @@ export function ReviewIcon() {
 export function SidebarIcon() {
   return <svg {...common}><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M9.5 4.5v15" /></svg>;
 }
+
+export function KitchenIcon() {
+  return <svg {...common}><path d="M3.5 11h17a8.5 8.5 0 0 1-17 0z" /><path d="M9 3.8c-.9 1.1.9 2.1 0 3.4M12.5 3.8c-.9 1.1.9 2.1 0 3.4M16 3.8c-.9 1.1.9 2.1 0 3.4" /></svg>;
+}

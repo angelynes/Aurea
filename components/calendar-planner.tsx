@@ -4,7 +4,9 @@ import Link from "next/link";
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import { addDays, dateKey, getMonthGrid, habitOccursOn, minutesFromTime, parseDateKey, resolvedTimeZone, sameMonth, taskIsCompletedOn, taskOccursOn, zonedNow } from "@/lib/aurea/date";
 import { parseIcs } from "@/lib/aurea/ics";
-import type { ExternalCalendarEvent, Habit, Task } from "@/lib/aurea/types";
+import type { ExternalCalendarEvent, Habit, PlannedMeal, Task } from "@/lib/aurea/types";
+import { MEAL_SLOTS, mealTitle } from "@/lib/aurea/kitchen";
+import { MealModal } from "./kitchen-modals";
 import { useAurea } from "./aurea-provider";
 import { TaskModal } from "./task-modal";
 import { HabitModal } from "./habit-modal";
@@ -35,6 +37,7 @@ type ScheduleEntry = {
   task?: Task;
   habit?: Habit;
   event?: ExternalCalendarEvent;
+  meal?: PlannedMeal;
 };
 
 export function CalendarPlanner() {
@@ -44,6 +47,7 @@ export function CalendarPlanner() {
   const [selectedDate, setSelectedDate] = useState(dateKey());
   const [taskModal, setTaskModal] = useState<{ open: boolean; task?: Task | null }>({ open: false });
   const [habitModal, setHabitModal] = useState<{ open: boolean; habit?: Habit | null }>({ open: false });
+  const [mealModal, setMealModal] = useState<{ open: boolean; meal?: PlannedMeal | null }>({ open: false });
   const [importMessage, setImportMessage] = useState("");
   const [syncing, setSyncing] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -106,6 +110,11 @@ export function CalendarPlanner() {
       if (!habit.scheduledTime || !habitOccursOn(habit, key)) continue;
       entries.push({ key: `habit-${habit.id}`, title: habit.name, start: minutesFromTime(habit.scheduledTime) ?? 0, color: habit.color ?? "#c9b7f1", legend: "Routines", done: (state.habitCompletions[habit.id] ?? []).includes(key), habit });
     }
+    for (const meal of state.kitchen?.meals ?? []) {
+      if (meal.date !== key || !meal.time) continue;
+      const slot = MEAL_SLOTS.find((item) => item.id === meal.slot)?.label ?? "Meal";
+      entries.push({ key: `meal-${meal.id}`, title: `${slot} · ${mealTitle(meal, state.kitchen?.recipes ?? [])}`, start: minutesFromTime(meal.time) ?? 0, color: "#f1dcd6", legend: "Meals", done: false, meal });
+    }
     return entries.sort((a, b) => (a.start ?? -1) - (b.start ?? -1) || a.title.localeCompare(b.title));
   }
 
@@ -131,6 +140,7 @@ export function CalendarPlanner() {
   function openEntry(entry: ScheduleEntry) {
     if (entry.task) setTaskModal({ open: true, task: entry.task });
     else if (entry.habit) setHabitModal({ open: true, habit: entry.habit });
+    else if (entry.meal) setMealModal({ open: true, meal: entry.meal });
   }
 
   async function importIcsFile(event: ChangeEvent<HTMLInputElement>) {
@@ -188,7 +198,7 @@ export function CalendarPlanner() {
 
           <div className="cal-side-section">
             <span className="eyebrow">SCHEDULE</span>
-            {selectedSchedule.length === 0 ? <p className="cal-empty">Nothing scheduled.</p> : <ol className="cal-side-list">{selectedSchedule.map((entry) => <li key={entry.key} className={entry.done ? "done" : ""}><time>{entry.start == null ? "All day" : clockLabel(entry.start)}</time><button type="button" onClick={() => openEntry(entry)} disabled={!entry.task && !entry.habit}>{entry.title}</button></li>)}</ol>}
+            {selectedSchedule.length === 0 ? <p className="cal-empty">Nothing scheduled.</p> : <ol className="cal-side-list">{selectedSchedule.map((entry) => <li key={entry.key} className={entry.done ? "done" : ""}><time>{entry.start == null ? "All day" : clockLabel(entry.start)}</time><button type="button" onClick={() => openEntry(entry)} disabled={!entry.task && !entry.habit && !entry.meal}>{entry.title}</button></li>)}</ol>}
           </div>
 
           <div className="cal-side-section">
@@ -207,6 +217,7 @@ export function CalendarPlanner() {
       </div>
 
       <TaskModal open={taskModal.open} onClose={() => setTaskModal({ open: false })} task={taskModal.task} defaultDate={selectedDate} occurrenceDate={selectedDate} />
+      <MealModal open={mealModal.open} onClose={() => setMealModal({ open: false })} meal={mealModal.meal} defaultDate={selectedDate} />
       <HabitModal open={habitModal.open} onClose={() => setHabitModal({ open: false })} habit={habitModal.habit} occurrenceDate={selectedDate} />
     </>
   );

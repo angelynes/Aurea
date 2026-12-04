@@ -1,4 +1,5 @@
 import type { AureaState } from "./types";
+import { emptyKitchen } from "./kitchen";
 
 const nowIso = () => new Date().toISOString();
 
@@ -19,6 +20,7 @@ export function createSeedState(): AureaState {
     habitSubtaskCompletions: {},
     taskSubtaskCompletions: {},
     externalEvents: [],
+    kitchen: emptyKitchen(),
     settings: {
       displayName: "Profile",
       profileSetupComplete: false,

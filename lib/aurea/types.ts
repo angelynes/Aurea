@@ -126,6 +126,89 @@ export type WeeklyReviewNotes = {
   updatedAt?: string;
 };
 
+export type MealSlot = "breakfast" | "lunch" | "dinner" | "snack";
+export type Aisle = "produce" | "meat" | "dairy" | "bakery" | "pantry" | "frozen" | "drinks" | "household" | "other";
+
+export type RecipeIngredient = {
+  id: string;
+  name: string;
+  /** Free text such as "500 g", "2 cups" or "1". */
+  amount?: string;
+};
+
+export type RecipeStep = {
+  id: string;
+  text: string;
+};
+
+export type Recipe = {
+  id: string;
+  title: string;
+  minutes?: number;
+  serves?: number;
+  mealType?: MealSlot;
+  favorite?: boolean;
+  /** Small JPEG data URL, resized before saving. */
+  photo?: string;
+  ingredients: RecipeIngredient[];
+  steps: RecipeStep[];
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** One meal on the plan: a recipe, or just a name ("Leftovers", "Eat out"). */
+export type PlannedMeal = {
+  id: string;
+  date: string;
+  slot: MealSlot;
+  recipeId?: string;
+  title?: string;
+  /** HH:mm. Meals with a time also show on Today's schedule and the Calendar. */
+  time?: string;
+  servings?: number;
+  createdAt: string;
+};
+
+/** A grocery added by hand (meal ingredients are worked out from the plan). */
+export type GroceryItem = {
+  id: string;
+  name: string;
+  amount?: string;
+  checked: boolean;
+  createdAt: string;
+};
+
+export type GroceryStore = {
+  id: string;
+  name: string;
+};
+
+/** A planned trip to the shops, kept as a task so it shows on Today. */
+export type GroceryRun = {
+  id: string;
+  taskId: string;
+  storeId?: string;
+  weekStart: string;
+};
+
+export type KitchenState = {
+  recipes: Recipe[];
+  meals: PlannedMeal[];
+  groceries: GroceryItem[];
+  stores: GroceryStore[];
+  groceryRuns: GroceryRun[];
+  staples: string[];
+  /** week start -> keys of meal ingredients checked off that week */
+  groceryChecks: Record<string, string[]>;
+  /** week start -> keys of checked meal ingredients cleared from that week's list */
+  groceryCleared: Record<string, string[]>;
+  /** grocery key -> store id, remembered from the last time it was assigned */
+  itemStores: Record<string, string>;
+  /** grocery key -> aisle, when the person moved an item to another aisle */
+  itemAisles: Record<string, Aisle>;
+};
+
 export type AureaState = {
   version: 6;
   categories: Category[];
@@ -141,6 +224,8 @@ export type AureaState = {
   settings: AureaSettings;
   /** Weekly review notes, keyed by the week's first day (YYYY-MM-DD). */
   weeklyReviews?: Record<string, WeeklyReviewNotes>;
+  /** Meal plan, recipes and groceries. */
+  kitchen?: KitchenState;
   /** Sync format of the app that saved this planner (see lib/aurea/sync.ts). */
   syncProtocol?: number;
   lastUpdatedAt: string;

@@ -1,0 +1,309 @@
+"use client";
+
+import Link from "next/link";
+import { DragEvent, FormEvent, useMemo, useState } from "react";
+import { addDays, formatShortDate, formatTime, parseDateKey, zonedNow } from "@/lib/aurea/date";
+import { weekStart as weekStartOf } from "@/lib/aurea/review";
+import { AISLES, MEAL_SLOTS, aisleInfo, buildGroceryList, emptyKitchen, groceryKey, mealTitle, mealsInWeek, normalizeKitchen, recipeTint, scaleAmount, weekDates, type GroceryLine } from "@/lib/aurea/kitchen";
+import type { MealSlot, PlannedMeal, Recipe, Task } from "@/lib/aurea/types";
+import { AureaLogo } from "./aurea-logo";
+import { useAurea } from "./aurea-provider";
+import { TaskModal } from "./task-modal";
+import { GroceryItemModal, GroceryRunModal, MealModal, RecipeModal, StaplesModal, StoresModal } from "./kitchen-modals";
+
+type Tab = "week" | "recipes" | "groceries";
+type GroceryView = "aisle" | "store" | "meal";
+type RecipeFilter = "all" | "quick" | "breakfast" | "lunch" | "dinner" | "favorites";
+
+const RECIPE_FILTERS: { id: RecipeFilter; label: string }[] = [
+  { id: "all", label: "All" }, { id: "quick", label: "Quick" }, { id: "breakfast", label: "Breakfast" },
+  { id: "lunch", label: "Lunch" }, { id: "dinner", label: "Dinner" }, { id: "favorites", label: "Favorites" },
+];
+
+const weekday = (date: string, style: "short" | "long" = "short") => new Intl.DateTimeFormat(undefined, { weekday: style }).format(parseDateKey(date));
+
+export function rangeLabel(start: string) {
+  const end = addDays(start, 6);
+  const a = parseDateKey(start), b = parseDateKey(end);
+  return a.getMonth() === b.getMonth() ? `${formatShortDate(start)} – ${b.getDate()}` : `${formatShortDate(start)} – ${formatShortDate(end)}`;
+}
+
+export function KitchenPlanner() {
+  const { state, hydrated, updateKitchen } = useAurea();
+  const kitchen = useMemo(() => state.kitchen ? normalizeKitchen(state.kitchen) : emptyKitchen(), [state.kitchen]);
+  const [tab, setTab] = useState<Tab>("week");
+  const [offset, setOffset] = useState(0);
+  const [groceryView, setGroceryView] = useState<GroceryView>("aisle");
+  const [mealModal, setMealModal] = useState<{ open: boolean; meal?: PlannedMeal | null; date?: string; slot?: MealSlot; recipeId?: string }>({ open: false });
+  const [recipeModal, setRecipeModal] = useState<{ open: boolean; recipe?: Recipe | null }>({ open: false });
+  const [groceryLine, setGroceryLine] = useState<GroceryLine | null>(null);
+  const [storesOpen, setStoresOpen] = useState(false);
+  const [staplesOpen, setStaplesOpen] = useState(false);
+  const [runModal, setRunModal] = useState<{ open: boolean; storeId?: string }>({ open: false });
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(null);
+  const [recipeFilter, setRecipeFilter] = useState<RecipeFilter>("all");
+  const [showAllRecipes, setShowAllRecipes] = useState(false);
+  const [servings, setServings] = useState<number | null>(null);
+  const [newItem, setNewItem] = useState("");
+  const [addingItem, setAddingItem] = useState(false);
+  const [draggedKey, setDraggedKey] = useState<string | null>(null);
+
+  if (!hydrated) return <div className="loading-screen"><span className="brand-mark"><AureaLogo size={36} />Aurea</span><p>Opening your kitchen…</p></div>;
+
+  const today = zonedNow(state.settings.timeZone).dateKey;
+  const currentStart = weekStartOf(today, state.settings.weekStartsMonday);
+  const start = addDays(currentStart, offset * 7);
+  const dates = weekDates(start);
+  const recipesById = new Map(kitchen.recipes.map((recipe) => [recipe.id, recipe]));
+  const weekMeals = mealsInWeek(kitchen, start);
+  const lines = buildGroceryList(kitchen, start);
+  const toBuy = lines.filter((line) => !line.checked);
+  const inCart = lines.length - toBuy.length;
+  const tasksById = new Map(state.tasks.map((task) => [task.id, task]));
+  const upcomingRuns = kitchen.groceryRuns
+    .map((run) => ({ run, task: tasksById.get(run.taskId) }))
+    .filter((item): item is { run: typeof item.run; task: Task } => Boolean(item.task?.dueDate && item.task.dueDate >= today && item.task.status !== "completed"))
+    .sort((a, b) => `${a.task.dueDate}${a.task.scheduledTime}`.localeCompare(`${b.task.dueDate}${b.task.scheduledTime}`));
+  const nextRun = upcomingRuns[0];
+  const defaultPlanDate = today >= start && today <= addDays(start, 6) ? today : start;
+  const weekTitle = offset === 0 ? "This week" : offset === -1 ? "Last week" : offset === 1 ? "Next week" : `Week of ${formatShortDate(start)}`;
+  const favorites = kitchen.recipes.filter((recipe) => recipe.favorite).length;
+  const storesUsed = new Set(toBuy.map((line) => line.storeId ?? "any")).size;
+
+  /* ------------------------------------------------------------ actions */
+  function toggleLine(line: GroceryLine) {
+    updateKitchen((current) => {
+      if (line.manualId) return { ...current, groceries: current.groceries.map((item) => item.id === line.manualId ? { ...item, checked: !item.checked } : item) };
+      const checks = new Set(current.groceryChecks[start] ?? []);
+      if (checks.has(line.key)) checks.delete(line.key); else checks.add(line.key);
+      return { ...current, groceryChecks: { ...current.groceryChecks, [start]: [...checks] } };
+    });
+  }
+
+  function addManual(name: string) {
+    const clean = name.trim();
+    if (!clean) return;
+    const key = groceryKey(clean);
+    if (lines.some((line) => !line.checked && line.manualId && groceryKey(line.name) === key)) return;
+    updateKitchen((current) => ({ ...current, groceries: [...current.groceries, { id: crypto.randomUUID(), name: clean, checked: false, createdAt: new Date().toISOString() }] }));
+  }
+
+  function submitNewItem(event: FormEvent) {
+    event.preventDefault();
+    addManual(newItem);
+    setNewItem("");
+  }
+
+  function clearChecked() {
+    const checkedMealKeys = lines.filter((line) => line.checked && !line.manualId).map((line) => line.key);
+    updateKitchen((current) => ({
+      ...current,
+      groceries: current.groceries.filter((item) => !item.checked),
+      groceryCleared: { ...current.groceryCleared, [start]: [...new Set([...(current.groceryCleared[start] ?? []), ...checkedMealKeys])] },
+    }));
+  }
+
+  function assignStore(key: string | null, storeId: string | null) {
+    if (!key) return;
+    const line = lines.find((item) => item.key === key);
+    if (!line) return;
+    const memory = groceryKey(line.name);
+    updateKitchen((current) => {
+      const itemStores = { ...current.itemStores };
+      if (storeId) itemStores[memory] = storeId; else delete itemStores[memory];
+      return { ...current, itemStores };
+    });
+  }
+
+  /* ------------------------------------------------------------ pieces */
+  const groceryRow = (line: GroceryLine, draggable = false) => <div key={line.key} className={`kitchen-grocery-row ${line.checked ? "checked" : ""}`} draggable={draggable} onDragStart={() => setDraggedKey(line.key)} onDragEnd={() => setDraggedKey(null)}>
+    <button type="button" className={`checkbox ${line.checked ? "checked" : ""}`} onClick={() => toggleLine(line)} aria-label={`${line.checked ? "Uncheck" : "Check off"} ${line.name}`}>{line.checked ? "✓" : ""}</button>
+    <button type="button" className="kitchen-grocery-copy" onClick={() => setGroceryLine(line)}>
+      <span>{line.name}</span>
+      <small>{[line.amount, line.meals.length ? line.meals.join(", ") : "Added by you"].filter(Boolean).join(" · ")}</small>
+    </button>
+  </div>;
+
+  const aisleGroups = (items: GroceryLine[], small = false) => AISLES.map((aisle) => ({ aisle, items: items.filter((line) => line.aisle === aisle.id) })).filter((group) => group.items.length).map(({ aisle, items: group }) => <div key={aisle.id} className={`kitchen-aisle ${small ? "small" : ""}`}>
+    <div className="kitchen-aisle-heading">{!small && <i style={{ background: aisle.color }} />}<span>{aisle.label}</span>{!small && <small>{group.filter((line) => !line.checked).length}</small>}</div>
+    {group.map((line) => groceryRow(line, groceryView === "store"))}
+  </div>);
+
+  const weekPill = <div className="cal-segment cal-nav">
+    <button onClick={() => setOffset(offset - 1)} aria-label="Previous week">‹</button>
+    {offset !== 0 && <button className="active" onClick={() => setOffset(0)}>This week</button>}
+    <button onClick={() => setOffset(offset + 1)} aria-label="Next week">›</button>
+  </div>;
+
+  const runLine = nextRun ? <div className="kitchen-run"><span>{weekday(nextRun.task.dueDate!)}</span><strong>{formatTime(nextRun.task.scheduledTime)} · on Today</strong></div> : null;
+
+  /* ------------------------------------------------------------ header */
+  const heading = tab === "recipes" ? "Recipes" : tab === "groceries" ? "Groceries" : weekTitle;
+  const subtitle = tab === "recipes"
+    ? `${kitchen.recipes.length} ${kitchen.recipes.length === 1 ? "recipe" : "recipes"} · ${favorites} ${favorites === 1 ? "favorite" : "favorites"}`
+    : tab === "groceries"
+      ? groceryView === "store" ? `${toBuy.length} to buy across ${storesUsed} ${storesUsed === 1 ? "store" : "stores"} · for ${rangeLabel(start)}` : `${toBuy.length} to buy · ${inCart} in the cart · for ${rangeLabel(start)}`
+      : `${rangeLabel(start)} · ${weekMeals.length} ${weekMeals.length === 1 ? "meal" : "meals"} planned · ${toBuy.length} ${toBuy.length === 1 ? "grocery" : "groceries"} to buy`;
+
+  /* ------------------------------------------------------------ recipes */
+  const filteredRecipes = kitchen.recipes.filter((recipe) => {
+    if (recipeFilter === "quick") return (recipe.minutes ?? Infinity) <= 20;
+    if (recipeFilter === "favorites") return recipe.favorite;
+    if (recipeFilter === "all") return true;
+    return recipe.mealType === recipeFilter;
+  }).sort((a, b) => Number(Boolean(b.favorite)) - Number(Boolean(a.favorite)) || a.title.localeCompare(b.title));
+  const visibleRecipes = showAllRecipes ? filteredRecipes : filteredRecipes.slice(0, 8);
+  const selectedRecipe = (selectedRecipeId && recipesById.get(selectedRecipeId)) || filteredRecipes[0] || kitchen.recipes[0];
+  const recipeServings = selectedRecipe ? (servings ?? selectedRecipe.serves ?? null) : null;
+  const scaleFactor = selectedRecipe?.serves && recipeServings ? recipeServings / selectedRecipe.serves : 1;
+  const nextPlanned = selectedRecipe ? kitchen.meals.filter((meal) => meal.recipeId === selectedRecipe.id && meal.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0] : undefined;
+
+  function selectRecipe(id: string) {
+    setSelectedRecipeId(id);
+    setServings(null);
+  }
+
+  return <>
+    <header className="page-header kitchen-header">
+      <div><p className="mobile-brand"><AureaLogo size={24} />Aurea</p><span className="eyebrow">KITCHEN</span><h1>{heading}</h1><p className="subtitle">{subtitle}</p></div>
+      <div className="header-actions kitchen-actions">
+        {tab !== "recipes" && weekPill}
+        {tab === "week" && <button className="primary-button" onClick={() => setMealModal({ open: true, date: defaultPlanDate })}>＋ Plan a meal</button>}
+        {tab === "recipes" && <button className="primary-button" onClick={() => setRecipeModal({ open: true })}>＋ New recipe</button>}
+        {tab === "groceries" && <>{groceryView === "store" ? <button className="soft-button" onClick={() => setStoresOpen(true)}>Manage stores</button> : <button className="soft-button" onClick={clearChecked} disabled={!inCart}>Clear checked</button>}<button className="primary-button" onClick={() => setRunModal({ open: true })}>Plan a grocery run</button></>}
+      </div>
+    </header>
+
+    <nav className="kitchen-tabs" aria-label="Kitchen">
+      <button className={tab === "week" ? "active" : ""} onClick={() => setTab("week")}>This week</button>
+      <button className={tab === "recipes" ? "active" : ""} onClick={() => setTab("recipes")}>Recipes · {kitchen.recipes.length}</button>
+      <button className={tab === "groceries" ? "active" : ""} onClick={() => setTab("groceries")}>Groceries · {toBuy.length}</button>
+    </nav>
+
+    {tab === "week" && <div className="kitchen-week-layout">
+      <section>
+        <div className="kitchen-plan" role="table" aria-label="Meal plan">
+          <div className="kitchen-plan-row head" role="row"><span role="columnheader">DAY</span>{MEAL_SLOTS.map((slot) => <span role="columnheader" key={slot.id}>{slot.label.toUpperCase()}</span>)}</div>
+          {dates.map((date) => {
+            const past = date < today;
+            const isToday = date === today;
+            return <div role="row" key={date} className={`kitchen-plan-row ${past ? "past" : ""} ${isToday ? "today" : ""}`}>
+              <span role="rowheader" className="kitchen-plan-day">{weekday(date)} {parseDateKey(date).getDate()}{isToday ? " · today" : ""}</span>
+              {MEAL_SLOTS.map((slot) => {
+                const meals = weekMeals.filter((meal) => meal.date === date && meal.slot === slot.id);
+                return <span role="cell" key={slot.id} className="kitchen-plan-cell">
+                  {meals.map((meal) => <button type="button" key={meal.id} className={`kitchen-meal ${meal.recipeId ? "recipe" : ""}`} onClick={() => setMealModal({ open: true, meal })}>{mealTitle(meal, recipesById)}{meal.time ? <small>{formatTime(meal.time)}</small> : null}</button>)}
+                  {!meals.length && (past ? <span className="kitchen-plan-empty">—</span> : <button type="button" className="kitchen-plan-add" onClick={() => setMealModal({ open: true, date, slot: slot.id })}>＋ Add</button>)}
+                </span>;
+              })}
+            </div>;
+          })}
+        </div>
+        <p className="kitchen-note">Meals with a time also show on Today&apos;s schedule. Past days are greyed out.</p>
+      </section>
+
+      <aside className="kitchen-side">
+        <div className="kitchen-side-heading"><span className="eyebrow">GROCERIES · {toBuy.length} LEFT</span><button type="button" className="text-button" onClick={() => setAddingItem(true)}>＋ Add item</button></div>
+        {addingItem && <form className="kitchen-add-item compact" onSubmit={(event) => { submitNewItem(event); }}><input autoFocus value={newItem} onChange={(event) => setNewItem(event.target.value)} onBlur={() => { if (!newItem.trim()) setAddingItem(false); }} placeholder="Add an item, e.g. oat milk" aria-label="New grocery item" /></form>}
+        {lines.length === 0 ? <p className="kitchen-empty">Plan meals with recipes and their ingredients land here, or add items yourself.</p> : aisleGroups(lines)}
+        {nextRun ? <button type="button" className="kitchen-link" onClick={() => setEditingTask(nextRun.task)}>Grocery run {weekday(nextRun.task.dueDate!)} {formatTime(nextRun.task.scheduledTime)} · on Today →</button> : <button type="button" className="kitchen-link" onClick={() => setRunModal({ open: true })}>Add a grocery run to Today →</button>}
+      </aside>
+    </div>}
+
+    {tab === "recipes" && (kitchen.recipes.length === 0 ? <section className="kitchen-empty-state">
+      <h2>Your recipe box is empty</h2><p>Add the recipes you cook. Plan them into your week and their ingredients go straight onto the grocery list.</p>
+      <button className="primary-button" onClick={() => setRecipeModal({ open: true })}>＋ New recipe</button>
+    </section> : <div className="kitchen-recipes-layout">
+      <section className="kitchen-recipe-list">
+        <div className="kitchen-chip-row">{RECIPE_FILTERS.map((filter) => <button type="button" key={filter.id} className={`kitchen-chip ${recipeFilter === filter.id ? "active" : ""}`} onClick={() => { setRecipeFilter(filter.id); setShowAllRecipes(false); }}>{filter.label}</button>)}</div>
+        {filteredRecipes.length === 0 && <p className="kitchen-empty">No recipes here yet.</p>}
+        {visibleRecipes.map((recipe) => <button type="button" key={recipe.id} className={`kitchen-recipe-item ${selectedRecipe?.id === recipe.id ? "active" : ""}`} onClick={() => selectRecipe(recipe.id)}>
+          <span className="kitchen-thumb" style={{ background: recipeTint(recipe) }}>{recipe.photo && <img src={recipe.photo} alt="" />}</span>
+          <span><strong>{recipe.title}</strong><small>{[recipe.minutes ? `${recipe.minutes} min` : null, recipe.favorite ? "★ Favorite" : recipe.mealType ? MEAL_SLOTS.find((slot) => slot.id === recipe.mealType)?.label : null].filter(Boolean).join(" · ")}</small></span>
+        </button>)}
+        {!showAllRecipes && filteredRecipes.length > visibleRecipes.length && <button type="button" className="kitchen-link" onClick={() => setShowAllRecipes(true)}>Show all {filteredRecipes.length}</button>}
+      </section>
+
+      {selectedRecipe && <article className="kitchen-recipe-detail">
+        <div className="kitchen-photo" style={{ background: recipeTint(selectedRecipe) }}>{selectedRecipe.photo ? <img src={selectedRecipe.photo} alt={selectedRecipe.title} /> : <button type="button" className="text-button" onClick={() => setRecipeModal({ open: true, recipe: selectedRecipe })}>＋ Add a photo</button>}</div>
+        <div className="kitchen-recipe-title"><h2>{selectedRecipe.title}</h2><button type="button" className="text-button" onClick={() => setRecipeModal({ open: true, recipe: selectedRecipe })}>Edit</button><button type="button" className={`kitchen-star ${selectedRecipe.favorite ? "on" : ""}`} aria-pressed={Boolean(selectedRecipe.favorite)} aria-label={selectedRecipe.favorite ? "Remove from favorites" : "Add to favorites"} onClick={() => updateKitchen((current) => ({ ...current, recipes: current.recipes.map((recipe) => recipe.id === selectedRecipe.id ? { ...recipe, favorite: !recipe.favorite } : recipe) }))}>★</button></div>
+        <p className="kitchen-recipe-meta">{[selectedRecipe.minutes ? `${selectedRecipe.minutes} min` : null, selectedRecipe.serves ? `Serves ${selectedRecipe.serves}` : null, selectedRecipe.mealType ? MEAL_SLOTS.find((slot) => slot.id === selectedRecipe.mealType)?.label : null, nextPlanned ? `On your plan ${nextPlanned.date === today ? "today" : weekday(nextPlanned.date, "long")}` : null].filter(Boolean).join(" · ")}</p>
+        <div className="kitchen-recipe-actions">
+          <button className="primary-button" onClick={() => setMealModal({ open: true, date: defaultPlanDate, slot: selectedRecipe.mealType ?? "dinner", recipeId: selectedRecipe.id })}>Add to week</button>
+          {recipeServings ? <div className="cal-segment kitchen-servings"><button type="button" aria-label="Fewer servings" onClick={() => setServings(Math.max(1, recipeServings - 1))}>−</button><span>{recipeServings} {recipeServings === 1 ? "serving" : "servings"}</span><button type="button" aria-label="More servings" onClick={() => setServings(recipeServings + 1)}>＋</button></div> : null}
+        </div>
+        <div className="kitchen-recipe-body">
+          <section><span className="eyebrow">INGREDIENTS · {selectedRecipe.ingredients.length}</span>
+            {selectedRecipe.ingredients.length === 0 ? <p className="kitchen-empty">No ingredients yet.</p> : <ul className="kitchen-ingredients">{selectedRecipe.ingredients.map((item) => <li key={item.id}><span>{item.name}</span><small>{scaleAmount(item.amount, scaleFactor)}</small></li>)}</ul>}
+          </section>
+          <section><span className="eyebrow">STEPS</span>
+            {selectedRecipe.steps.length === 0 ? <p className="kitchen-empty">No steps yet.</p> : <ol className="kitchen-steps">{selectedRecipe.steps.map((step, index) => <li key={step.id}><span>{index + 1}</span><p>{step.text}</p></li>)}</ol>}
+          </section>
+        </div>
+      </article>}
+    </div>)}
+
+    {tab === "groceries" && <div className={`kitchen-groceries-layout ${groceryView === "store" ? "full" : ""}`}>
+      <section>
+        <div className="kitchen-grocery-toolbar">
+          <form className="kitchen-add-item" onSubmit={submitNewItem}><span aria-hidden="true">＋</span><input value={newItem} onChange={(event) => setNewItem(event.target.value)} placeholder="Add an item, e.g. oat milk" aria-label="New grocery item" /></form>
+          <div className="cal-segment" role="group" aria-label="Group groceries">{(["aisle", "store", "meal"] as GroceryView[]).map((view) => <button key={view} className={groceryView === view ? "active" : ""} onClick={() => setGroceryView(view)}>By {view}</button>)}</div>
+        </div>
+
+        {lines.length === 0 && <p className="kitchen-empty">Nothing on the list for {rangeLabel(start)}. Plan meals with recipes, or add items above.</p>}
+
+        {groceryView === "aisle" && lines.length > 0 && <div className="kitchen-columns">{aisleGroups(lines)}</div>}
+
+        {groceryView === "meal" && lines.length > 0 && <div className="kitchen-columns">{[...new Set(lines.flatMap((line) => line.meals))].map((meal) => <div key={meal} className="kitchen-aisle"><div className="kitchen-aisle-heading"><span>{meal}</span><small>{lines.filter((line) => line.meals.includes(meal) && !line.checked).length}</small></div>{lines.filter((line) => line.meals.includes(meal)).map((line) => groceryRow(line))}</div>)}
+          {lines.some((line) => !line.meals.length) && <div className="kitchen-aisle"><div className="kitchen-aisle-heading"><span>Added by you</span><small>{lines.filter((line) => !line.meals.length && !line.checked).length}</small></div>{lines.filter((line) => !line.meals.length).map((line) => groceryRow(line))}</div>}
+        </div>}
+
+        {groceryView === "store" && <>
+          {kitchen.stores.length === 0 && <p className="kitchen-empty">Add the places you shop with <button type="button" className="text-button inline" onClick={() => setStoresOpen(true)}>Manage stores</button>, then drag items onto a store (or tap an item to pick one).</p>}
+          <div className="kitchen-stores">
+            {[...kitchen.stores.map((store) => ({ id: store.id as string | null, name: store.name })), { id: null, name: "Any store" }].map((store) => {
+              const items = lines.filter((line) => (line.storeId ?? null) === store.id);
+              if (store.id === null && !items.length && kitchen.stores.length) return null;
+              const run = store.id ? upcomingRuns.find((item) => item.run.storeId === store.id) : undefined;
+              return <div key={store.id ?? "any"} className={`kitchen-store ${store.id === null ? "any" : ""} ${draggedKey ? "drop-ready" : ""}`} onDragOver={(event: DragEvent) => { if (draggedKey) event.preventDefault(); }} onDrop={() => { assignStore(draggedKey, store.id); setDraggedKey(null); }}>
+                <div className="kitchen-store-heading"><h3>{store.name}</h3><small>{items.filter((line) => !line.checked).length} {items.filter((line) => !line.checked).length === 1 ? "item" : "items"}</small></div>
+                {store.id === null ? <p className="kitchen-store-sub">Not assigned yet. Drag onto a store.</p> : run ? <button type="button" className="kitchen-store-sub" onClick={() => setEditingTask(run.task)}>Run planned {weekday(run.task.dueDate!)} {formatTime(run.task.scheduledTime)}</button> : <button type="button" className="kitchen-store-sub action" onClick={() => setRunModal({ open: true, storeId: store.id ?? undefined })}>＋ Plan a run</button>}
+                {items.length > 3 ? aisleGroups(items, true) : items.map((line) => groceryRow(line, true))}
+              </div>;
+            })}
+          </div>
+          <p className="kitchen-note">Aurea remembers where you buy each item, so next time it lands under the right store automatically.</p>
+        </>}
+      </section>
+
+      {groceryView !== "store" && <aside className="kitchen-side">
+        <div className="kitchen-side-block"><span className="eyebrow">NEXT GROCERY RUN</span>
+          {runLine ?? <p className="kitchen-empty">None planned yet.</p>}
+          {nextRun ? <button type="button" className="kitchen-link small" onClick={() => setEditingTask(nextRun.task)}>Change time</button> : <button type="button" className="kitchen-link small" onClick={() => setRunModal({ open: true })}>＋ Plan a grocery run</button>}
+        </div>
+        <div className="kitchen-side-block"><span className="eyebrow">QUICK ADD · STAPLES</span>
+          <div className="kitchen-chip-row">{kitchen.staples.map((staple) => <button type="button" key={staple} className="kitchen-chip" onClick={() => addManual(staple)}>＋ {staple}</button>)}<button type="button" className="kitchen-chip dashed" onClick={() => setStaplesOpen(true)}>Edit staples</button></div>
+        </div>
+        <div className="kitchen-side-block"><span className="eyebrow">FROM THIS WEEK&apos;S MEALS</span>
+          {(() => {
+            const counts = new Map<string, number>();
+            lines.forEach((line) => line.meals.forEach((meal) => counts.set(meal, (counts.get(meal) ?? 0) + 1)));
+            return counts.size === 0 ? <p className="kitchen-empty">No recipes planned this week.</p> : <ul className="kitchen-meal-counts">{[...counts].map(([meal, count]) => <li key={meal}><span>{meal}</span><small>{count} {count === 1 ? "item" : "items"}</small></li>)}</ul>;
+          })()}
+          <p className="kitchen-note">Remove a meal from the week and its items leave the list too.</p>
+        </div>
+      </aside>}
+    </div>}
+
+    <MealModal open={mealModal.open} onClose={() => setMealModal({ open: false })} meal={mealModal.meal} defaultDate={mealModal.date ?? defaultPlanDate} defaultSlot={mealModal.slot} defaultRecipeId={mealModal.recipeId} />
+    <RecipeModal open={recipeModal.open} onClose={() => setRecipeModal({ open: false })} recipe={recipeModal.recipe} onSaved={(id) => { setSelectedRecipeId(id); setServings(null); }} />
+    <GroceryItemModal line={groceryLine} onClose={() => setGroceryLine(null)} weekStart={start} />
+    <StoresModal open={storesOpen} onClose={() => setStoresOpen(false)} />
+    <StaplesModal open={staplesOpen} onClose={() => setStaplesOpen(false)} />
+    <GroceryRunModal open={runModal.open} onClose={() => setRunModal({ open: false })} weekStart={start} defaultDate={defaultPlanDate} storeId={runModal.storeId} lines={lines} />
+    <TaskModal open={Boolean(editingTask)} onClose={() => setEditingTask(null)} task={editingTask} />
+  </>;
+}
+
+export { aisleInfo };
