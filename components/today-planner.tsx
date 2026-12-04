@@ -84,11 +84,13 @@ export function TodayPlanner() {
   useEffect(() => {
     if (hydrated && !didSetInitialDate.current) {
       didSetInitialDate.current = true;
-      const key = zonedNow(state.settings.timeZone).dateKey;
+      const requested = searchParams.get("date");
+      const key = requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : zonedNow(state.settings.timeZone).dateKey;
       setSelectedDate(key);
       setReviewDate(addDays(key, 1));
+      if (requested) router.replace("/today", { scroll: false });
     }
-  }, [hydrated, state.settings.timeZone]);
+  }, [hydrated, state.settings.timeZone, searchParams, router]);
 
   useEffect(() => {
     if (searchParams.get("compose") === "task") {
