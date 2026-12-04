@@ -26,16 +26,37 @@ export function sortNotes(notes: Note[]) {
 
 export function noteMatches(note: Note, query: string) {
   const text = query.trim().toLowerCase();
-  return !text || note.title.toLowerCase().includes(text) || note.body.toLowerCase().includes(text);
+  return !text || note.title.toLowerCase().includes(text) || notePlainText(note.body).toLowerCase().includes(text);
 }
 
 /** What a list shows for a note: its title, or its first line when it has none. */
 export function noteTitle(note: Note) {
-  return note.title.trim() || note.body.trim().split("\n")[0]?.slice(0, 80) || "New note";
+  return note.title.trim() || notePlainText(note.body).split("\n")[0]?.slice(0, 80) || "New note";
 }
 
 /** A one-line preview of the body (skipping the line already used as the title). */
 export function notePreview(note: Note) {
-  const lines = note.body.split("\n").map((line) => line.trim()).filter(Boolean);
+  const lines = notePlainText(note.body).split("\n").map((line) => line.trim()).filter(Boolean);
   return (note.title.trim() ? lines : lines.slice(1)).join(" · ").slice(0, 140);
+}
+
+const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** Notes are saved as HTML; notes written before formatting existed are plain text. */
+export function noteBodyHtml(body: string) {
+  if (!body) return "";
+  if (/^\s*</.test(body)) return body;
+  return body.split(/\n{2,}/).map((block) => `<p>${escapeHtml(block).replace(/\n/g, "<br>")}</p>`).join("");
+}
+
+/** The note's words without formatting, one line per block, for previews and search. */
+export function notePlainText(body: string) {
+  if (!body) return "";
+  if (!/^\s*</.test(body)) return body;
+  return body
+    .replace(/<(\/p|br|\/h[1-6]|\/li|\/tr|\/summary|\/div)\s*\/?>/gi, "\n")
+    .replace(/<\/t[dh]>/gi, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&")
+    .split("\n").map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
 }

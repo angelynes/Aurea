@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { normalizeNotebook, noteMatches, notePreview, noteTitle, sortNotes } from "@/lib/aurea/notebook";
+import { normalizeNotebook, noteMatches, notePlainText, notePreview, noteTitle, sortNotes } from "@/lib/aurea/notebook";
+import { NoteEditor } from "./note-editor";
 import type { Note } from "@/lib/aurea/types";
 import { AureaLogo } from "./aurea-logo";
 import { useAurea } from "./aurea-provider";
@@ -80,7 +81,7 @@ export function NotebookPage() {
     previousId.current = shown?.id ?? null;
     if (!previous || previous === shown?.id) return;
     const note = notebook.notes.find((item) => item.id === previous);
-    if (note && !note.title.trim() && !note.body.trim()) updateNotebook((current) => ({ ...current, notes: current.notes.filter((item) => item.id !== previous) }));
+    if (note && !note.title.trim() && !notePlainText(note.body).trim()) updateNotebook((current) => ({ ...current, notes: current.notes.filter((item) => item.id !== previous) }));
   }, [shown?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -94,7 +95,7 @@ export function NotebookPage() {
   }
 
   function deleteNote(note: Note) {
-    if ((note.title.trim() || note.body.trim()) && !confirm(`Delete “${noteTitle(note)}”?`)) return;
+    if ((note.title.trim() || notePlainText(note.body).trim()) && !confirm(`Delete “${noteTitle(note)}”?`)) return;
     updateNotebook((current) => ({ ...current, notes: current.notes.filter((item) => item.id !== note.id) }));
     setSelectedId(null);
     setMobileView("notes");
@@ -171,7 +172,7 @@ export function NotebookPage() {
 
     <article className="nb-editor" aria-label="Note">
       {shown ? <>
-        <button type="button" className="nb-back" onClick={() => { if (!shown.title.trim() && !shown.body.trim()) { updateNotebook((current) => ({ ...current, notes: current.notes.filter((item) => item.id !== shown.id) })); setSelectedId(null); } setMobileView("notes"); }}>‹ {scopeName}</button>
+        <button type="button" className="nb-back" onClick={() => { if (!shown.title.trim() && !notePlainText(shown.body).trim()) { updateNotebook((current) => ({ ...current, notes: current.notes.filter((item) => item.id !== shown.id) })); setSelectedId(null); } setMobileView("notes"); }}>‹ {scopeName}</button>
         <div className="nb-editor-meta">
           <span>{[folderName(shown.folderId), editedLabel(shown.updatedAt)].filter(Boolean).join(" · ")}</span>
           <div className="nb-editor-actions">
@@ -181,9 +182,8 @@ export function NotebookPage() {
           </div>
         </div>
         <label htmlFor="note-title" className="sr-only">Title</label>
-        <input id="note-title" ref={titleRef} key={`title-${shown.id}`} className="nb-title" value={shown.title} onChange={(event) => updateNote(shown.id, { title: event.target.value })} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); document.getElementById("note-body")?.focus(); } }} placeholder="Title" autoComplete="off" />
-        <label htmlFor="note-body" className="sr-only">Note</label>
-        <textarea id="note-body" key={`body-${shown.id}`} className="nb-body" value={shown.body} onChange={(event) => updateNote(shown.id, { body: event.target.value })} placeholder="Start writing…" />
+        <input id="note-title" ref={titleRef} key={`title-${shown.id}`} className="nb-title" value={shown.title} onChange={(event) => updateNote(shown.id, { title: event.target.value })} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); (document.querySelector(".nb-editor .ProseMirror") as HTMLElement | null)?.focus(); } }} placeholder="Title" autoComplete="off" />
+        <NoteEditor key={`body-${shown.id}`} content={shown.body} onChange={(html) => updateNote(shown.id, { body: html })} />
       </> : <div className="nb-editor-empty"><p>{notebook.notes.length ? "Pick a note, or start a new one." : "Your notebook is empty."}</p><button type="button" className="primary-button" onClick={newNoteHere}>＋ New note</button></div>}
     </article>
   </div>;

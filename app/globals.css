@@ -1986,3 +1986,52 @@ p.kitchen-store-sub { cursor: default; }
   .phone-sheet svg { color: var(--text-soft); }
   .phone-sheet .active { color: var(--primary); font-weight: 600; }
 }
+
+/* Notebook editor: headings, lists, checklists, tables and toggles */
+.note-editor { display: flex; flex-direction: column; flex: 1; max-width: 680px; width: 100%; }
+.note-toolbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 6px 0 4px; padding: 6px 0; border-bottom: 1px solid var(--line); background: var(--bg); }
+.note-toolbar button, .note-table-tools button { min-width: 34px; height: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text-soft); font: inherit; font-size: 14px; cursor: pointer; }
+.note-toolbar button:hover, .note-table-tools button:hover { background: var(--hover); color: var(--ink); }
+.note-toolbar button.active { background: var(--primary); color: var(--on-primary); }
+.note-toolbar button[title="Bold"] { font-weight: 800; }
+.note-toolbar button[title="Italic"] { font-style: italic; font-family: var(--font-serif), Georgia, serif; }
+.note-toolbar-gap { width: 1px; height: 18px; margin: 0 6px; background: var(--line-strong); }
+.note-table-tools { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 0; }
+.note-table-tools .danger { color: var(--danger); }
+.nb-body.ProseMirror { min-height: 50vh; padding: 10px 0 60px; outline: none; field-sizing: initial; }
+.ProseMirror > * + * { margin-top: .55em; }
+.ProseMirror p { margin: 0; }
+.ProseMirror h1, .ProseMirror h2, .ProseMirror h3 { margin: 1.1em 0 .2em; font-family: var(--font-serif), Georgia, serif; font-weight: 500; line-height: 1.2; color: var(--primary); }
+.ProseMirror h1 { font-size: 30px; }
+.ProseMirror h2 { font-size: 24px; }
+.ProseMirror h3 { font-size: 19px; }
+.ProseMirror ul, .ProseMirror ol { margin: .3em 0; padding-left: 1.4em; }
+.ProseMirror li { margin: .15em 0; }
+.ProseMirror li > p { margin: 0; }
+.ProseMirror ul[data-type="taskList"] { padding-left: 2px; list-style: none; }
+.ProseMirror ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: 10px; }
+.ProseMirror ul[data-type="taskList"] li > label { flex: none; margin-top: 4px; }
+.ProseMirror ul[data-type="taskList"] li > label input { width: 17px; height: 17px; margin: 0; accent-color: var(--primary); cursor: pointer; }
+.ProseMirror ul[data-type="taskList"] li > div { flex: 1; min-width: 0; }
+.ProseMirror ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--text-faint); text-decoration: line-through; }
+.ProseMirror blockquote { margin: .5em 0; padding-left: 14px; border-left: 2px solid var(--line-strong); color: var(--text-soft); }
+.ProseMirror code { padding: 1px 5px; border-radius: 5px; background: var(--very-light); font-size: .92em; }
+.ProseMirror a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+.ProseMirror hr { border: 0; border-top: 1px solid var(--line-strong); margin: 1.2em 0; }
+.ProseMirror .tableWrapper { overflow-x: auto; margin: .6em 0; }
+.ProseMirror table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 15px; }
+.ProseMirror th, .ProseMirror td { position: relative; min-width: 80px; padding: 8px 10px; border: 1px solid var(--line-strong); vertical-align: top; }
+.ProseMirror th { background: var(--very-light); color: var(--ink); font-weight: 600; text-align: left; }
+.ProseMirror .selectedCell::after { content: ""; position: absolute; inset: 0; background: rgba(59,53,80,.08); pointer-events: none; }
+.ProseMirror .note-toggle { display: flex; gap: 6px; margin: .4em 0; padding: 4px 0; }
+.ProseMirror .note-toggle > button { flex: none; width: 22px; height: 22px; margin-top: 2px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text-soft); cursor: pointer; }
+.ProseMirror .note-toggle > button::before { content: "▸"; display: inline-block; transition: transform .15s ease; }
+.ProseMirror .note-toggle.is-open > button::before { transform: rotate(90deg); }
+.ProseMirror .note-toggle > button:hover { background: var(--hover); }
+.ProseMirror .note-toggle > div { flex: 1; min-width: 0; }
+.ProseMirror .note-toggle summary { font-weight: 600; color: var(--ink); list-style: none; }
+.ProseMirror .note-toggle summary::-webkit-details-marker { display: none; }
+.ProseMirror .note-toggle [data-type="detailsContent"] { margin-top: .3em; padding-left: 2px; }
+.ProseMirror .note-toggle:not(.is-open) [data-type="detailsContent"] { display: none; }
+.ProseMirror .is-empty::before, .ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; color: var(--text-faint); pointer-events: none; }
+@media (max-width: 860px) { .note-toolbar { top: 0; overflow-x: auto; flex-wrap: nowrap; } .ProseMirror h1 { font-size: 26px; } }
