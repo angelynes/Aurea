@@ -360,7 +360,7 @@ function DatesTab({ life, today }: { life: LifeState; today: string }) {
   const [month, setMonth] = useState<string | null>(null);
   const [newItem, setNewItem] = useState("");
   const [importMessage, setImportMessage] = useState("");
-  const [pending, setPending] = useState<{ found: VcardDate[]; contacts: number } | null>(null);
+  const [pending, setPending] = useState<{ found: VcardDate[]; contacts: number; unread: { name: string; value: string }[] } | null>(null);
   const year = today.slice(0, 4);
 
   async function importContacts(event: ChangeEvent<HTMLInputElement>) {
@@ -368,11 +368,11 @@ function DatesTab({ life, today }: { life: LifeState; today: string }) {
     event.target.value = "";
     if (!file) return;
     try {
-      const { dates: found, contacts } = parseVcardDates(await file.text());
+      const { dates: found, contacts, unread } = parseVcardDates(await file.text());
       if (!contacts) { setImportMessage("That file doesn’t look like a contacts (.vcf) file."); return; }
-      if (!found.length) { setImportMessage(`None of the ${contacts} contacts had a birthday or other date saved.`); return; }
+      if (!found.length && !unread.length) { setImportMessage(`None of the ${contacts} contacts had a birthday or other date saved.`); return; }
       setImportMessage("");
-      setPending({ found, contacts });
+      setPending({ found, contacts, unread });
     } catch {
       setImportMessage("That file couldn’t be read.");
     }
@@ -411,7 +411,7 @@ function DatesTab({ life, today }: { life: LifeState; today: string }) {
     </section>
     {editing && <DateSheet item={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
     {month && <MonthSheet monthKey={month} onClose={() => setMonth(null)} />}
-    {pending && <ImportDatesSheet found={pending.found} contacts={pending.contacts} existing={life.dates} onClose={() => setPending(null)} onDone={(message) => { setPending(null); setImportMessage(message); }} />}
+    {pending && <ImportDatesSheet found={pending.found} contacts={pending.contacts} unread={pending.unread} existing={life.dates} onClose={() => setPending(null)} onDone={(message) => { setPending(null); setImportMessage(message); }} />}
   </div>;
 }
 
@@ -467,7 +467,7 @@ function MonthSheet({ monthKey, onClose }: { monthKey: string; onClose: () => vo
   </Sheet>;
 }
 
-function ImportDatesSheet({ found, contacts, existing, onClose, onDone }: { found: VcardDate[]; contacts: number; existing: ImportantDate[]; onClose: () => void; onDone: (message: string) => void }) {
+function ImportDatesSheet({ found, contacts, unread, existing, onClose, onDone }: { found: VcardDate[]; contacts: number; unread: { name: string; value: string }[]; existing: ImportantDate[]; onClose: () => void; onDone: (message: string) => void }) {
   const { updateLife } = useAurea();
   const rows = useMemo(() => {
     const have = new Set(existing.map((item) => `${item.title.toLowerCase()}|${item.month}|${item.day}`));
@@ -502,5 +502,6 @@ function ImportDatesSheet({ found, contacts, existing, onClose, onDone }: { foun
         <span className="life-row-copy"><strong>{row.title}</strong><small>{row.exists ? "Already in your dates" : row.year ? (row.kind === "birthday" ? `Born ${row.year}` : `Since ${row.year}`) : row.kind === "other" ? row.label : "No year saved"}</small></span>
       </label>)}
     </div>
+    {unread.length > 0 && <details className="life-import-unread"><summary>{unread.length} {unread.length === 1 ? "date" : "dates"} couldn’t be read</summary><p className="life-muted">These are saved in a format Aurea doesn’t understand yet. You can add them with ＋ Add.</p><ul>{unread.map((item, index) => <li key={index}><strong>{item.name}</strong> · {item.value}</li>)}</ul></details>}
   </Sheet>;
 }

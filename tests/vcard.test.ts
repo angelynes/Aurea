@@ -41,3 +41,20 @@ describe("vCard dates", () => {
     expect(dates[1]).toMatchObject({ month: 6, day: 20, year: 2019 });
   });
 });
+
+describe("vCard dates from other apps", () => {
+  it("reads Android, Outlook, text dates and nameless-but-emailed contacts", () => {
+    const text = [
+      "BEGIN:VCARD", "FN:Ana", "X-ANDROID-CUSTOM:vnd.android.cursor.item/contact_event;2015-06-20;1;;;;;;;;;;;;;", "END:VCARD",
+      "BEGIN:VCARD", "FN:Ben", "X-MS-ANNIVERSARY:2012-5-3", "END:VCARD",
+      "BEGIN:VCARD", "FN:Cy", "BDAY;VALUE=text:April 15", "END:VCARD",
+      "BEGIN:VCARD", "EMAIL:dee@example.com", "BDAY:1990-04-15T00:00:00Z", "END:VCARD",
+      "BEGIN:VCARD", "FN:Eve", "BDAY:someday", "END:VCARD",
+    ].join("\n");
+    const { dates, unread } = parseVcardDates(text);
+    expect(dates.map(vcardDateTitle)).toEqual(["Ana’s anniversary", "Ben’s anniversary", "Cy’s birthday", "dee@example.com’s birthday"]);
+    expect(dates[1]).toMatchObject({ month: 5, day: 3, year: 2012 });
+    expect(dates[2]).toMatchObject({ month: 4, day: 15 });
+    expect(unread).toEqual([{ name: "Eve", value: "someday" }]);
+  });
+});

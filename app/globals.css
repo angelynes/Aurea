@@ -2473,3 +2473,6 @@ p.kitchen-store-sub { cursor: default; }
 .life-import-row b { display: grid; justify-items: center; width: 40px; flex: none; font-family: var(--font-serif), Georgia, serif; font-weight: 500; font-size: 18px; color: var(--primary); line-height: 1; }
 .life-import-row b small { font-family: var(--font-sans), sans-serif; font-size: 9px; letter-spacing: .12em; color: var(--muted); margin-top: 3px; }
 .life-import-row.exists { cursor: default; opacity: .55; }
+.life-import-unread { margin-top: 18px; font-size: 14px; }
+.life-import-unread summary { cursor: pointer; color: var(--secondary); }
+.life-import-unread ul { margin: 8px 0 0; padding-left: 18px; color: var(--ink); line-height: 1.7; }
