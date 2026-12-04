@@ -65,11 +65,11 @@ export function TodayCheckIn({ date }: { date: string }) {
     </button></>;
   }
   return <section className="ci-card" aria-label="Daily check-in">
-    <div className="ci-card-head"><h2>How are you today?</h2><small>{parseDateKey(date).toLocaleDateString(undefined, { weekday: "long" })} check-in</small></div>
+    <div className="ci-card-head"><h2>How are you today?</h2><small>Check-in · 20 seconds</small></div>
     <CheckInRows date={date} full={more} />
     {lowDay}
     <div className="ci-card-foot">
-      <span className="ci-foot-left"><button type="button" className="text-button" onClick={() => setMore(!more)}>{more ? "− Fewer" : "＋ Energy, period, vitamins, a line about today"}</button>
+      <span className="ci-foot-left"><button type="button" className="text-button" onClick={() => setMore(!more)}>{more ? "− Fewer" : "＋ Energy, cycle, vitamins, a line about today"}</button>
       {!state.settings.checkInReminder && <button type="button" className="text-button" onClick={() => updateSettings({ checkInReminder: "21:00" })}>Remind me at 9 PM</button>}</span>
       <button type="button" className="primary-button" disabled={!hasCheckIn(entry)} onClick={() => { set({ done: true }); setEditing(false); setMore(false); }}>Done</button>
     </div>

@@ -338,7 +338,6 @@ export function TodayPlanner() {
 
       <WelcomeCard onAddTask={() => setTaskModal({ open: true })} />
 
-      <TodayCheckIn date={selectedDate} />
 
       <section className="progress-compact">
         <div className="compact-progress-copy"><strong>Today&apos;s progress</strong><span>{progressDone} of {progressTotal} complete</span></div>
@@ -396,6 +395,7 @@ export function TodayPlanner() {
             })}
             <li className="schedule-row schedule-add"><time>{clockLabel(nextFreeMinutes)}</time><button type="button" className="schedule-copy" onClick={() => setTaskModal({ open: true, time: timeFromMinutes(nextFreeMinutes) })}>＋ Schedule something</button></li>
           </ol>
+          <TodayCheckIn date={selectedDate} />
         </section>
       </div>
 
