@@ -10,7 +10,7 @@ import { AureaLogo } from "./aurea-logo";
 import { useAurea } from "./aurea-provider";
 import { CheckInSheet } from "./check-in";
 import { resizePhoto } from "./kitchen-modals";
-import { parseVcardBirthdays } from "@/lib/aurea/vcard";
+import { parseVcardDates, vcardDateTitle, type VcardDate } from "@/lib/aurea/vcard";
 
 type Tab = "year" | "wellness" | "reading" | "dates";
 const TABS: { id: Tab; label: string }[] = [{ id: "year", label: "Year" }, { id: "wellness", label: "Wellness" }, { id: "reading", label: "Reading" }, { id: "dates", label: "Dates & memories" }];
@@ -360,6 +360,7 @@ function DatesTab({ life, today }: { life: LifeState; today: string }) {
   const [month, setMonth] = useState<string | null>(null);
   const [newItem, setNewItem] = useState("");
   const [importMessage, setImportMessage] = useState("");
+  const [pending, setPending] = useState<{ found: VcardDate[]; contacts: number } | null>(null);
   const year = today.slice(0, 4);
 
   async function importContacts(event: ChangeEvent<HTMLInputElement>) {
@@ -367,16 +368,11 @@ function DatesTab({ life, today }: { life: LifeState; today: string }) {
     event.target.value = "";
     if (!file) return;
     try {
-      const { birthdays, contacts } = parseVcardBirthdays(await file.text());
+      const { dates: found, contacts } = parseVcardDates(await file.text());
       if (!contacts) { setImportMessage("That file doesn’t look like a contacts (.vcf) file."); return; }
-      const titleFor = (name: string) => `${name}’s birthday`;
-      const exists = new Set(life.dates.map((item) => `${item.title.toLowerCase()}|${item.month}|${item.day}`));
-      const fresh = birthdays.filter((item) => !exists.has(`${titleFor(item.name).toLowerCase()}|${item.month}|${item.day}`));
-      if (fresh.length) updateLife((current) => ({ ...current, dates: [...current.dates, ...fresh.map((item) => ({ id: newId(), title: titleFor(item.name), month: item.month, day: item.day, note: item.year ? `Born ${item.year}` : undefined, remindDays: 3 }))] }));
-      const skipped = birthdays.length - fresh.length;
-      setImportMessage(birthdays.length === 0
-        ? `None of the ${contacts} contacts had a birthday saved.`
-        : `Added ${fresh.length} ${fresh.length === 1 ? "birthday" : "birthdays"}${skipped ? ` · ${skipped} already here` : ""} · from ${contacts} contacts.`);
+      if (!found.length) { setImportMessage(`None of the ${contacts} contacts had a birthday or other date saved.`); return; }
+      setImportMessage("");
+      setPending({ found, contacts });
     } catch {
       setImportMessage("That file couldn’t be read.");
     }
@@ -387,9 +383,9 @@ function DatesTab({ life, today }: { life: LifeState; today: string }) {
 
   return <div className="life-columns">
     <section>
-      <div className="life-section-head"><span className="eyebrow">IMPORTANT DATES</span><span className="life-head-actions"><label className="text-button life-import">Import birthdays<input type="file" accept=".vcf,text/vcard,text/x-vcard" className="sr-only" onChange={importContacts} /></label><button type="button" className="text-button" onClick={() => setEditing("new")}>＋ Add</button></span></div>
+      <div className="life-section-head"><span className="eyebrow">IMPORTANT DATES</span><span className="life-head-actions"><label className="text-button life-import">Import from contacts<input type="file" accept=".vcf,text/vcard,text/x-vcard" className="sr-only" onChange={importContacts} /></label><button type="button" className="text-button" onClick={() => setEditing("new")}>＋ Add</button></span></div>
       {importMessage && <p className="life-import-note" role="status">{importMessage}</p>}
-      {dates.length === 0 && <p className="life-empty">Birthdays, anniversaries, renewals. They repeat every year, show on the Calendar, and remind you on Today. Use Import birthdays to bring them in from a contacts (.vcf) file.</p>}
+      {dates.length === 0 && <p className="life-empty">Birthdays, anniversaries, renewals. They repeat every year, show on the Calendar, and remind you on Today. Use Import from contacts to bring them in from a contacts (.vcf) file.</p>}
       {dates.map(({ item, inDays }) => <button type="button" key={item.id} className="life-date" onClick={() => setEditing(item)}>
         <b>{item.day}<small>{MONTHS[item.month - 1].toUpperCase()}</small></b>
         <span className="life-row-copy"><strong>{item.title}</strong>{item.note && <small>{item.note}</small>}</span>
@@ -415,6 +411,7 @@ function DatesTab({ life, today }: { life: LifeState; today: string }) {
     </section>
     {editing && <DateSheet item={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
     {month && <MonthSheet monthKey={month} onClose={() => setMonth(null)} />}
+    {pending && <ImportDatesSheet found={pending.found} contacts={pending.contacts} existing={life.dates} onClose={() => setPending(null)} onDone={(message) => { setPending(null); setImportMessage(message); }} />}
   </div>;
 }
 
@@ -467,5 +464,43 @@ function MonthSheet({ monthKey, onClose }: { monthKey: string; onClose: () => vo
     {photo && <div className="recipe-photo-actions"><button type="button" className="text-button" onClick={() => setPhoto(undefined)}>Remove photo</button></div>}
     {error && <p className="sheet-hint error">{error}</p>}
     <input name="line" className="sheet-notes" defaultValue={memory.line ?? ""} placeholder="One line about this month…" aria-label="One line about this month" />
+  </Sheet>;
+}
+
+function ImportDatesSheet({ found, contacts, existing, onClose, onDone }: { found: VcardDate[]; contacts: number; existing: ImportantDate[]; onClose: () => void; onDone: (message: string) => void }) {
+  const { updateLife } = useAurea();
+  const rows = useMemo(() => {
+    const have = new Set(existing.map((item) => `${item.title.toLowerCase()}|${item.month}|${item.day}`));
+    return found.map((item, index) => {
+      const title = vcardDateTitle(item);
+      return { ...item, key: `${index}`, title, exists: have.has(`${title.toLowerCase()}|${item.month}|${item.day}`) };
+    }).sort((a, b) => a.month - b.month || a.day - b.day || a.title.localeCompare(b.title));
+  }, [found, existing]);
+  const [kind, setKind] = useState<"all" | VcardDate["kind"]>("all");
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(rows.filter((row) => !row.exists).map((row) => row.key)));
+  const shown = rows.filter((row) => kind === "all" || row.kind === kind);
+  const addable = shown.filter((row) => !row.exists);
+  const allShownPicked = addable.length > 0 && addable.every((row) => picked.has(row.key));
+  const counts = { all: rows.length, birthday: rows.filter((row) => row.kind === "birthday").length, anniversary: rows.filter((row) => row.kind === "anniversary").length, other: rows.filter((row) => row.kind === "other").length };
+  const toggle = (key: string) => setPicked((current) => { const next = new Set(current); if (next.has(key)) next.delete(key); else next.add(key); return next; });
+  const toggleAll = () => setPicked((current) => { const next = new Set(current); addable.forEach((row) => allShownPicked ? next.delete(row.key) : next.add(row.key)); return next; });
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const chosen = rows.filter((row) => picked.has(row.key) && !row.exists);
+    if (!chosen.length) { onClose(); return; }
+    updateLife((current) => ({ ...current, dates: [...current.dates, ...chosen.map((row) => ({ id: newId(), title: row.title, month: row.month, day: row.day, note: row.year ? (row.kind === "birthday" ? `Born ${row.year}` : `Since ${row.year}`) : undefined, remindDays: 3 }))] }));
+    onDone(`Added ${chosen.length} ${chosen.length === 1 ? "date" : "dates"} from your contacts.`);
+  }
+  const KINDS = [["all", "All"], ["birthday", "Birthdays"], ["anniversary", "Anniversaries"], ["other", "Other dates"]] as const;
+  return <Sheet eyebrow="IMPORT FROM CONTACTS" title={`${rows.length} ${rows.length === 1 ? "date" : "dates"} in ${contacts} contacts`} onClose={onClose} onSubmit={submit} actions={<><span className="life-muted">{picked.size} selected</span><div className="sheet-primary"><button type="button" className="soft-button" onClick={onClose}>Cancel</button><button className="primary-button" type="submit" disabled={!picked.size}>Add {picked.size || ""} {picked.size === 1 ? "date" : "dates"}</button></div></>}>
+    <div className="sheet-chips" role="group" aria-label="Show">{KINDS.filter(([value]) => value === "all" || counts[value] > 0).map(([value, label]) => <button type="button" key={value} className={kind === value ? "active" : ""} aria-pressed={kind === value} onClick={() => setKind(value)}>{label} · {counts[value]}</button>)}</div>
+    <div className="life-import-head"><span className="life-muted">Uncheck anything you don’t want. Each one repeats yearly with a reminder 3 days before.</span>{addable.length > 0 && <button type="button" className="text-button" onClick={toggleAll}>{allShownPicked ? "Select none" : "Select all"}</button>}</div>
+    <div className="life-import-list">
+      {shown.map((row) => <label key={row.key} className={`life-import-row ${row.exists ? "exists" : ""}`}>
+        <input type="checkbox" checked={row.exists ? false : picked.has(row.key)} disabled={row.exists} onChange={() => toggle(row.key)} />
+        <b>{row.day}<small>{MONTHS[row.month - 1].toUpperCase()}</small></b>
+        <span className="life-row-copy"><strong>{row.title}</strong><small>{row.exists ? "Already in your dates" : row.year ? (row.kind === "birthday" ? `Born ${row.year}` : `Since ${row.year}`) : row.kind === "other" ? row.label : "No year saved"}</small></span>
+      </label>)}
+    </div>
   </Sheet>;
 }

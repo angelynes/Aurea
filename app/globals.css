@@ -2466,3 +2466,10 @@ p.kitchen-store-sub { cursor: default; }
 .life-import { cursor: pointer; }
 .life-import:focus-within { outline: 2px solid var(--secondary); outline-offset: 2px; border-radius: 6px; }
 .life-import-note { margin: 0 0 6px; font-size: 13px; color: var(--secondary); }
+.life-import-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 14px 0 6px; }
+.life-import-list { display: flex; flex-direction: column; }
+.life-import-row { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.life-import-row input { width: 18px; height: 18px; accent-color: var(--primary); flex: none; }
+.life-import-row b { display: grid; justify-items: center; width: 40px; flex: none; font-family: var(--font-serif), Georgia, serif; font-weight: 500; font-size: 18px; color: var(--primary); line-height: 1; }
+.life-import-row b small { font-family: var(--font-sans), sans-serif; font-size: 9px; letter-spacing: .12em; color: var(--muted); margin-top: 3px; }
+.life-import-row.exists { cursor: default; opacity: .55; }

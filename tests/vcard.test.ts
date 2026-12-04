@@ -25,3 +25,19 @@ describe("vCard birthdays", () => {
     expect(parseBirthday("hello")).toBeNull();
   });
 });
+
+import { parseVcardDates, vcardDateTitle } from "@/lib/aurea/vcard";
+
+describe("vCard dates", () => {
+  it("reads birthdays, anniversaries and labelled dates", () => {
+    const text = [
+      "BEGIN:VCARD", "FN:Mia Lee", "BDAY:1994-03-21",
+      "item1.X-ABDATE:2019-06-20", "item1.X-ABLabel:_$!<Anniversary>!$_",
+      "item2.X-ABDATE;type=pref:2021-09-01", "item2.X-ABLabel:First day at work",
+      "ANNIVERSARY:20190620", "END:VCARD",
+    ].join("\n");
+    const { dates } = parseVcardDates(text);
+    expect(dates.map(vcardDateTitle)).toEqual(["Mia Lee’s birthday", "Mia Lee’s anniversary", "Mia Lee · First day at work"]);
+    expect(dates[1]).toMatchObject({ month: 6, day: 20, year: 2019 });
+  });
+});
