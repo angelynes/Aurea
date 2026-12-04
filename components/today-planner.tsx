@@ -316,10 +316,9 @@ export function TodayPlanner() {
         <div className="date-switcher"><button onClick={() => setSelectedDate(addDays(selectedDate, -1))}>‹</button><button className="date-today" onClick={() => setSelectedDate(todayKey)}>{isToday ? "Today" : "Back to today"}</button><button onClick={() => setSelectedDate(addDays(selectedDate, 1))}>›</button></div>
       </section>
 
-      <div className="filter-row" role="group" aria-label="Task filters"><button className={filter === "all" ? "filter-chip active" : "filter-chip"} onClick={() => setFilter("all")}>All</button>{state.categories.map((category) => <button key={category.id} className={filter === category.id ? "filter-chip active" : "filter-chip"} onClick={() => setFilter(category.id)}><span className="color-dot" style={{ background: category.color }} />{category.name}</button>)}</div>
-
       <div className="planner-grid">
         <section className="task-column">
+          <div className="filter-row" role="group" aria-label="Task filters"><button className={filter === "all" ? "filter-chip active" : "filter-chip"} onClick={() => setFilter("all")}>All</button>{state.categories.map((category) => <button key={category.id} className={filter === category.id ? "filter-chip active" : "filter-chip"} onClick={() => setFilter(category.id)}><span className="color-dot" style={{ background: category.color }} />{category.name}</button>)}</div>
           <div className={`panel task-panel ${draggedTask?.scheduledTime ? "unschedule-drop-ready" : ""}`} onDragOver={(event) => { if (draggedId) event.preventDefault(); }} onDrop={(event) => { if (event.target === event.currentTarget || draggedTask?.scheduledTime) unscheduleDragged(); }}>
             <div className="panel-heading" onDragOver={(event) => { if (draggedTask?.scheduledTime) event.preventDefault(); }} onDrop={unscheduleDragged}><div><h2>Unscheduled</h2><span className="count-pill">{unscheduledTasks.length}</span></div><button className="text-button" onClick={() => setTaskModal({ open: true })}>＋ Add task</button></div>
             {draggedTask?.scheduledTime && <div className="unschedule-drop-hint" onDragOver={(event) => event.preventDefault()} onDrop={unscheduleDragged}>Drop here to move back to unscheduled</div>}
