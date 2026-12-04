@@ -25,7 +25,7 @@ body {
     radial-gradient(circle at 78% 0%, rgba(224,212,252,.42), transparent 28%),
     radial-gradient(circle at 28% 12%, rgba(215,200,237,.22), transparent 23%),
     linear-gradient(180deg, #fbfaff, #faf9fc 58%, #f8f6fb);
-  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-sans), ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 button, input, select, textarea { font: inherit; }
 button { color: inherit; }
@@ -2193,3 +2193,7 @@ p.kitchen-store-sub { cursor: default; }
   .schedule-panel .ci-card, .schedule-panel .ci-done, .schedule-panel .ci-low { max-width: none; }
   .schedule-panel .ci-pills button { padding: 4px 8px; font-size: 11.5px; }
 }
+
+/* Check-in heading keeps its serif look inside the Schedule panel */
+.main-content .schedule-panel .ci-card-head h2 { font-family: var(--font-serif), Georgia, serif; font-size: 19px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--primary); }
+.schedule-panel .ci-card-head small { white-space: nowrap; }

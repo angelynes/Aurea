@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Newsreader } from "next/font/google";
+import { DM_Sans, Newsreader } from "next/font/google";
 // Generated from globals.css with automatic dark mode (scripts/dark-css.mjs).
 import "./globals.generated.css";
 import { AureaProvider } from "@/components/aurea-provider";
@@ -8,6 +8,7 @@ import { PwaRegister } from "@/components/pwa-register";
 import { UpdateBanner } from "@/components/update-banner";
 
 const serif = Newsreader({ subsets: ["latin"], weight: ["400", "500", "600"], style: ["normal", "italic"], variable: "--font-serif", display: "swap" });
+const sans = DM_Sans({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-sans", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "Aurea Planner", template: "%s · Aurea" },
@@ -27,7 +28,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-theme="aurea" className={serif.variable}>
+    <html lang="en" data-theme="aurea" className={`${serif.variable} ${sans.variable}`}>
       <body>
         <AureaProvider>
           <PwaRegister />
