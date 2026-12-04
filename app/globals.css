@@ -1287,7 +1287,7 @@ html .modal-backdrop { background:var(--overlay); backdrop-filter:none; }
   .project-strip { display: grid; grid-template-columns: 1fr; overflow: visible; padding-bottom: 0; }
   .project-summary-card { min-width: 0; padding: 16px 2px; }
   /* Tasks first on phones; the full-day schedule follows */
-  .planner-grid > .timeline-panel { order: 0; }
+  .planner-grid > .timeline-panel { order: 2; }
   .project-summary-card.active { background: transparent; padding: 16px 2px; border-bottom-color: var(--line); }
   .project-title-line h2 { font-size: 30px; }
   /* Bottom bar: plum pill on the current page */
