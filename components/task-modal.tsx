@@ -84,7 +84,7 @@ export function TaskModal({
   const initial = useMemo(() => ({
     title: task?.title ?? seed?.title ?? "",
     scheduledTime: task?.scheduledTime ?? seed?.scheduledTime ?? defaultTime ?? "",
-    categoryId: task ? task.categoryId ?? state.categories[0]?.id ?? "" : seed?.categoryId ?? state.categories[0]?.id ?? "",
+    categoryId: task ? task.categoryId ?? "" : seed?.categoryId ?? "",
     reminders: task ? reminderOffsets(task) : [],
     travelTimeMinutes: task?.travelTimeMinutes,
     notes: task?.notes ?? "",
@@ -114,7 +114,7 @@ export function TaskModal({
       dueDate: due,
       scheduledTime: parsed.scheduledTime ?? (defaultTime || undefined),
       durationMinutes: parsed.durationMinutes,
-      categoryId: parsed.categoryId ?? state.categories[0]?.id,
+      categoryId: parsed.categoryId,
       projectId,
       subtasks: [],
       excludedDates: [],
