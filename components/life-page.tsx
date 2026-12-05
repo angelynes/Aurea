@@ -10,7 +10,7 @@ import { AureaLogo } from "./aurea-logo";
 import { useAurea } from "./aurea-provider";
 import { CheckInSheet } from "./check-in";
 import { resizePhoto } from "./kitchen-modals";
-import { PHOTO_CENTER, PhotoEditor, photoStyle } from "./photo-frame";
+import { CroppedPhoto, PHOTO_CENTER, PhotoEditor } from "./photo-frame";
 import { parseVcardDates, vcardDateTitle, type VcardDate } from "@/lib/aurea/vcard";
 
 type Tab = "year" | "wellness" | "reading" | "dates";
@@ -406,7 +406,7 @@ function DatesTab({ life, today }: { life: LifeState; today: string }) {
     <section>
       <div className="life-section-head"><span className="eyebrow">{year} IN MONTHS</span><small className="life-muted">One photo and one line a month</small></div>
       <div className="life-memories">{MONTHS.map((label, index) => { const key = `${year}-${pad(index + 1)}`; const memory = life.months[key]; const future = key > today.slice(0, 7); return <button type="button" key={key} disabled={future} className={`life-memory ${memory?.photo ? "has-photo" : ""}`} style={{ background: memory?.photo ? undefined : future ? "transparent" : recipeTint({ id: key }) }} onClick={() => setMonth(key)} aria-label={`${MONTHS_LONG[index]}${memory?.line ? `: ${memory.line}` : ""}`}>
-        {memory?.photo && <img src={memory.photo} alt="" style={photoStyle(memory.photoPosition, memory.photoZoom)} />}<span>{label.toUpperCase()}</span>
+        {memory?.photo && <CroppedPhoto src={memory.photo} position={memory.photoPosition} zoom={memory.photoZoom} />}<span>{label.toUpperCase()}</span>
       </button>; })}</div>
       {(() => {
         // Every month's line, newest first.

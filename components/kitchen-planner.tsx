@@ -7,7 +7,7 @@ import { weekStart as weekStartOf } from "@/lib/aurea/review";
 import { AISLES, MEAL_SLOTS, aisleInfo, buildGroceryList, emptyKitchen, groceryKey, mealTitle, mealsInWeek, normalizeKitchen, recipeTint, scaleAmount, weekDates, type GroceryLine } from "@/lib/aurea/kitchen";
 import type { MealSlot, PlannedMeal, Recipe, Task } from "@/lib/aurea/types";
 import { AureaLogo } from "./aurea-logo";
-import { photoStyle } from "./photo-frame";
+import { CroppedPhoto } from "./photo-frame";
 import { useAurea } from "./aurea-provider";
 import { TaskModal } from "./task-modal";
 import { GroceryItemModal, GroceryRunModal, MealModal, RecipeModal, StaplesModal, StoresModal } from "./kitchen-modals";
@@ -229,14 +229,14 @@ export function KitchenPlanner() {
         <div className="kitchen-chip-row">{RECIPE_FILTERS.map((filter) => <button type="button" key={filter.id} className={`kitchen-chip ${recipeFilter === filter.id ? "active" : ""}`} onClick={() => { setRecipeFilter(filter.id); setShowAllRecipes(false); }}>{filter.label}</button>)}</div>
         {filteredRecipes.length === 0 && <p className="kitchen-empty">No recipes here yet.</p>}
         {visibleRecipes.map((recipe) => <button type="button" key={recipe.id} className={`kitchen-recipe-item ${selectedRecipe?.id === recipe.id ? "active" : ""}`} onClick={() => selectRecipe(recipe.id)}>
-          <span className="kitchen-thumb" style={{ background: recipeTint(recipe) }}>{recipe.photo && <img src={recipe.photo} alt="" style={photoStyle(recipe.photoPosition, recipe.photoZoom)} />}</span>
+          <span className="kitchen-thumb" style={{ background: recipeTint(recipe) }}>{recipe.photo && <CroppedPhoto src={recipe.photo} position={recipe.photoPosition} zoom={recipe.photoZoom} />}</span>
           <span><strong>{recipe.title}</strong><small>{[recipe.minutes ? `${recipe.minutes} min` : null, recipe.favorite ? "★ Favorite" : recipe.mealType ? MEAL_SLOTS.find((slot) => slot.id === recipe.mealType)?.label : null].filter(Boolean).join(" · ")}</small></span>
         </button>)}
         {!showAllRecipes && filteredRecipes.length > visibleRecipes.length && <button type="button" className="kitchen-link" onClick={() => setShowAllRecipes(true)}>Show all {filteredRecipes.length}</button>}
       </section>
 
       {selectedRecipe && <article className="kitchen-recipe-detail">
-        <div className="kitchen-photo" style={{ background: recipeTint(selectedRecipe) }}>{selectedRecipe.photo ? <img src={selectedRecipe.photo} alt={selectedRecipe.title} style={photoStyle(selectedRecipe.photoPosition, selectedRecipe.photoZoom)} /> : <button type="button" className="text-button" onClick={() => setRecipeModal({ open: true, recipe: selectedRecipe })}>＋ Add a photo</button>}</div>
+        <div className="kitchen-photo" style={{ background: recipeTint(selectedRecipe) }}>{selectedRecipe.photo ? <CroppedPhoto src={selectedRecipe.photo} alt={selectedRecipe.title} position={selectedRecipe.photoPosition} zoom={selectedRecipe.photoZoom} /> : <button type="button" className="text-button" onClick={() => setRecipeModal({ open: true, recipe: selectedRecipe })}>＋ Add a photo</button>}</div>
         <div className="kitchen-recipe-title"><h2>{selectedRecipe.title}</h2><button type="button" className="text-button" onClick={() => setRecipeModal({ open: true, recipe: selectedRecipe })}>Edit</button><button type="button" className={`kitchen-star ${selectedRecipe.favorite ? "on" : ""}`} aria-pressed={Boolean(selectedRecipe.favorite)} aria-label={selectedRecipe.favorite ? "Remove from favorites" : "Add to favorites"} onClick={() => updateKitchen((current) => ({ ...current, recipes: current.recipes.map((recipe) => recipe.id === selectedRecipe.id ? { ...recipe, favorite: !recipe.favorite } : recipe) }))}>★</button></div>
         <p className="kitchen-recipe-meta">{[selectedRecipe.minutes ? `${selectedRecipe.minutes} min` : null, selectedRecipe.serves ? `Serves ${selectedRecipe.serves}` : null, selectedRecipe.mealType ? MEAL_SLOTS.find((slot) => slot.id === selectedRecipe.mealType)?.label : null, nextPlanned ? `On your plan ${nextPlanned.date === today ? "today" : weekday(nextPlanned.date, "long")}` : null].filter(Boolean).join(" · ")}</p>
         <div className="kitchen-recipe-actions">

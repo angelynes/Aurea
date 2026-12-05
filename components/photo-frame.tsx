@@ -1,25 +1,45 @@
 "use client";
 
-import { CSSProperties, PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
+import { PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { cropLayout, formatPoint, minZoom, parsePoint } from "@/lib/aurea/photo-crop";
 
 export const PHOTO_CENTER = "50% 50%";
-const MAX_ZOOM = 3;
+const MAX_ZOOM = 4;
 
-/**
- * How a saved crop is drawn anywhere the photo shows: `position` is the point kept in view
- * (CSS object-position), `zoom` scales around that point. Below 1 the whole photo can show, with a
- * soft background around it.
- */
-export function photoStyle(position?: string, zoom?: number): CSSProperties {
-  const point = position || PHOTO_CENTER;
-  const scale = zoom && zoom > 0 ? zoom : 1;
-  return scale !== 1 ? { objectPosition: point, transform: `scale(${scale})`, transformOrigin: point } : { objectPosition: point };
+/** Track an element's size. */
+function useSize<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const update = () => setSize({ width: element.clientWidth, height: element.clientHeight });
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, size] as const;
+}
+
+/** A photo drawn with its saved crop. Fills its parent, which should be sized and position: relative. */
+export function CroppedPhoto({ src, position, zoom, alt = "" }: { src: string; position?: string; zoom?: number; alt?: string }) {
+  const [ref, frame] = useSize<HTMLSpanElement>();
+  const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
+  const layout = natural && frame.width && frame.height ? cropLayout(frame.width, frame.height, natural.width, natural.height, parsePoint(position), zoom ?? 1) : null;
+  return <span ref={ref} className="cropped-photo">
+    <img src={src} alt={alt} draggable={false} onLoad={(event) => setNatural({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
+      style={layout ? { left: layout.left, top: layout.top, width: layout.width, height: layout.height } : { inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+  </span>;
 }
 
 const ZoomOut = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2M8.5 11h5" /></svg>;
 const ZoomIn = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2M8.5 11h5M11 8.5v5" /></svg>;
 
-/** Edit a photo's crop: drag to move, slider / scroll / pinch to zoom, plus Reset, Change and Remove. */
+/**
+ * Edit a photo's crop. Drag (one finger or the mouse) moves the photo; pinch, scroll or the
+ * slider zooms, from "whole photo fits" up to 4×.
+ */
 export function PhotoEditor({ src, position, zoom, onChange, onChangePhoto, onRemove, shape = "square", onDrop }: {
   src: string;
   position: string;
@@ -30,88 +50,81 @@ export function PhotoEditor({ src, position, zoom, onChange, onChangePhoto, onRe
   shape?: "square" | "wide";
   onDrop?: (event: React.DragEvent) => void;
 }) {
-  const dragRef = useRef<{ x: number; y: number; px: number; py: number; w: number; h: number } | null>(null);
-  const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const pinchRef = useRef<{ distance: number; zoom: number } | null>(null);
-  // How far out you can zoom: until the whole photo fits in the frame.
-  const [minZoom, setMinZoom] = useState(1);
-  const clampZoom = (value: number) => Math.round(Math.max(minZoom, Math.min(MAX_ZOOM, value)) * 100) / 100;
-  const parsed = position.split(" ").map((value) => parseFloat(value));
-  const px = Number.isFinite(parsed[0]) ? parsed[0] : 50;
-  const py = Number.isFinite(parsed[1]) ? parsed[1] : 50;
+  const [frameRef, frame] = useSize<HTMLDivElement>();
+  const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
+  const ready = Boolean(natural && frame.width && frame.height);
+  const lowest = ready ? Math.floor(minZoom(frame.width, frame.height, natural!.width, natural!.height) * 100) / 100 : 1;
+  const layout = ready ? cropLayout(frame.width, frame.height, natural!.width, natural!.height, parsePoint(position), zoom) : null;
+  const clampZoom = (value: number) => Math.round(Math.max(lowest, Math.min(MAX_ZOOM, value)) * 100) / 100;
   const changed = position !== PHOTO_CENTER || zoom !== 1;
 
-  // Scroll (or trackpad pinch) zooms. Added by hand so it can stop the page from scrolling.
-  const frameRef = useRef<HTMLDivElement>(null);
-  const latest = useRef({ position, zoom, onChange, minZoom });
-  latest.current = { position, zoom, onChange, minZoom };
-  useEffect(() => {
-    const frame = frameRef.current;
-    if (!frame) return;
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      const { position: current, zoom: currentZoom, onChange: change, minZoom: lowest } = latest.current;
-      change(current, Math.round(Math.max(lowest, Math.min(MAX_ZOOM, currentZoom - event.deltaY * 0.004)) * 100) / 100);
-    };
-    frame.addEventListener("wheel", onWheel, { passive: false });
-    return () => frame.removeEventListener("wheel", onWheel);
-  }, []);
+  // Always save the point that's actually showing, so a later drag starts from what you see.
+  const commit = (point: { x: number; y: number }, nextZoom: number) => {
+    if (!natural || !frame.width) { onChange(formatPoint(point), nextZoom); return; }
+    const settled = cropLayout(frame.width, frame.height, natural.width, natural.height, point, nextZoom);
+    onChange(formatPoint(settled.point), Math.round(settled.zoom * 100) / 100);
+  };
 
-  function start(event: ReactPointerEvent<HTMLDivElement>) {
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const gesture = useRef<{ kind: "move"; x: number; y: number; point: { x: number; y: number } } | { kind: "pinch"; distance: number; zoom: number; point: { x: number; y: number } } | null>(null);
+  const shown = () => layout?.point ?? parsePoint(position);
+
+  function begin() {
+    const list = [...pointers.current.values()];
+    if (list.length >= 2) gesture.current = { kind: "pinch", distance: Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y) || 1, zoom: layout?.zoom ?? zoom, point: shown() };
+    else if (list.length === 1) gesture.current = { kind: "move", x: list[0].x, y: list[0].y, point: shown() };
+    else gesture.current = null;
+  }
+  function down(event: ReactPointerEvent<HTMLDivElement>) {
     event.currentTarget.setPointerCapture(event.pointerId);
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (pointers.current.size === 2) {
-      const [a, b] = [...pointers.current.values()];
-      pinchRef.current = { distance: Math.hypot(a.x - b.x, a.y - b.y), zoom };
-      dragRef.current = null;
-      return;
-    }
-    const rect = event.currentTarget.getBoundingClientRect();
-    dragRef.current = { x: event.clientX, y: event.clientY, px, py, w: rect.width, h: rect.height };
+    begin();
   }
   function move(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!pointers.current.has(event.pointerId)) return;
+    if (!pointers.current.has(event.pointerId) || !gesture.current || !layout) return;
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (pinchRef.current && pointers.current.size >= 2) {
-      const [a, b] = [...pointers.current.values()];
-      onChange(position, clampZoom(pinchRef.current.zoom * (Math.hypot(a.x - b.x, a.y - b.y) / pinchRef.current.distance)));
-      return;
+    const g = gesture.current;
+    if (g.kind === "pinch") {
+      const list = [...pointers.current.values()];
+      if (list.length < 2) return;
+      commit(g.point, clampZoom(g.zoom * (Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y) / g.distance)));
+    } else {
+      // The photo follows your finger: moving right shows more of its left side.
+      commit({ x: g.point.x - (event.clientX - g.x) / layout.width, y: g.point.y - (event.clientY - g.y) / layout.height }, layout.zoom);
     }
-    const drag = dragRef.current;
-    if (!drag) return;
-    const clamp = (value: number) => Math.max(0, Math.min(100, Math.round(value)));
-    // Dragging the picture down shows more of its top, so the point moves the other way; zoomed in, it moves less.
-    const x = clamp(drag.px - ((event.clientX - drag.x) / drag.w) * 100 / zoom);
-    const y = clamp(drag.py - ((event.clientY - drag.y) / drag.h) * 100 / zoom);
-    onChange(`${x}% ${y}%`, zoom);
   }
-  function end(event: ReactPointerEvent<HTMLDivElement>) {
+  function up(event: ReactPointerEvent<HTMLDivElement>) {
     pointers.current.delete(event.pointerId);
-    if (pointers.current.size < 2) pinchRef.current = null;
-    if (pointers.current.size === 0) dragRef.current = null;
+    begin(); // lifting one finger of a pinch carries on as a move from where you are
   }
 
+  // Scroll or trackpad pinch zooms. Added by hand so it can stop the page from scrolling.
+  const latest = useRef({ zoom, commit, shown, clampZoom });
+  latest.current = { zoom: layout?.zoom ?? zoom, commit, shown, clampZoom };
+  useEffect(() => {
+    const element = frameRef.current;
+    if (!element) return;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const current = latest.current;
+      current.commit(current.shown(), current.clampZoom(current.zoom * Math.exp(-event.deltaY * 0.0025)));
+    };
+    element.addEventListener("wheel", onWheel, { passive: false });
+    return () => element.removeEventListener("wheel", onWheel);
+  }, [frameRef]);
+
+  const shownZoom = layout?.zoom ?? zoom;
   return <div className="photo-editor">
-    <div
-      ref={frameRef}
-      className={`photo-editor-frame ${shape}`}
-      onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end}
-      onDragOver={(event) => event.preventDefault()} onDrop={onDrop}
-      role="img" aria-label="Photo. Drag to move it, scroll or pinch to zoom."
-    >
-      <img src={src} alt="" draggable={false} style={photoStyle(position, zoom)} onLoad={(event) => {
-        const image = event.currentTarget;
-        if (!image.naturalWidth || !image.naturalHeight) return;
-        const photoRatio = image.naturalWidth / image.naturalHeight;
-        const frameRatio = shape === "wide" ? 2 : 1;
-        setMinZoom(Math.floor(Math.min(photoRatio / frameRatio, frameRatio / photoRatio) * 100) / 100);
-      }} />
-      <span className="photo-editor-hint" aria-hidden="true">Drag to move</span>
+    <div ref={frameRef} className={`photo-editor-frame ${shape}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+      onDragOver={(event) => event.preventDefault()} onDrop={onDrop} role="img" aria-label="Photo. Drag to move it, pinch or scroll to zoom.">
+      <img src={src} alt="" draggable={false} onLoad={(event) => setNatural({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
+        style={layout ? { left: layout.left, top: layout.top, width: layout.width, height: layout.height } : { inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+      <span className="photo-editor-hint" aria-hidden="true">Drag to move · pinch to zoom</span>
     </div>
     <div className="photo-editor-zoom">
-      <button type="button" aria-label="Zoom out" onClick={() => onChange(position, clampZoom(zoom - 0.25))} disabled={zoom <= minZoom}><ZoomOut /></button>
-      <input type="range" min={minZoom} max={MAX_ZOOM} step={0.05} value={zoom} onChange={(event) => onChange(position, clampZoom(Number(event.target.value)))} aria-label="Zoom" />
-      <button type="button" aria-label="Zoom in" onClick={() => onChange(position, clampZoom(zoom + 0.25))} disabled={zoom >= MAX_ZOOM}><ZoomIn /></button>
+      <button type="button" aria-label="Zoom out" onClick={() => commit(shown(), clampZoom(shownZoom / 1.25))} disabled={shownZoom <= lowest}><ZoomOut /></button>
+      <input type="range" min={lowest} max={MAX_ZOOM} step={0.01} value={shownZoom} onChange={(event) => commit(shown(), clampZoom(Number(event.target.value)))} aria-label="Zoom" />
+      <button type="button" aria-label="Zoom in" onClick={() => commit(shown(), clampZoom(shownZoom * 1.25))} disabled={shownZoom >= MAX_ZOOM}><ZoomIn /></button>
     </div>
     <div className="photo-editor-actions">
       <button type="button" onClick={() => onChange(PHOTO_CENTER, 1)} disabled={!changed}>Reset</button>

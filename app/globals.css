@@ -2534,3 +2534,10 @@ p.kitchen-store-sub { cursor: default; }
 /* The recipe photo has the same shape in the editor and on the recipe page,
    so the crop you choose is exactly what shows. */
 .photo-editor-frame.wide, .kitchen-photo { aspect-ratio: 2 / 1; }
+
+/* Cropped photos: placed by code from the saved point and zoom */
+.cropped-photo { position: absolute; inset: 0; overflow: hidden; display: block; }
+.cropped-photo img, .photo-editor-frame img { position: absolute; max-width: none; object-fit: fill; display: block; pointer-events: none; transform: none; }
+.kitchen-thumb, .meal-thumb, .kitchen-photo, .life-memory { position: relative; }
+.photo-editor-frame { touch-action: none; }
+.life-memory .cropped-photo, .kitchen-thumb .cropped-photo, .meal-thumb .cropped-photo, .kitchen-photo .cropped-photo { position: absolute; inset: 0; margin: 0; }

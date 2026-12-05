@@ -1,7 +1,7 @@
 "use client";
 
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
-import { PHOTO_CENTER, PhotoEditor, photoStyle } from "./photo-frame";
+import { CroppedPhoto, PHOTO_CENTER, PhotoEditor } from "./photo-frame";
 import { useAurea } from "./aurea-provider";
 import { zonedNow } from "@/lib/aurea/date";
 import { AISLES, MEAL_SLOTS, groceryKey, mealSlotLabel, recipeTint, type GroceryLine } from "@/lib/aurea/kitchen";
@@ -129,7 +129,7 @@ export function MealModal({ open, onClose, meal, defaultDate, defaultSlot = "din
 }
 
 function RecipeThumb({ recipe }: { recipe: Recipe }) {
-  return <span className="meal-thumb" style={{ background: recipeTint(recipe) }}>{recipe.photo && <img src={recipe.photo} alt="" style={photoStyle(recipe.photoPosition, recipe.photoZoom)} />}</span>;
+  return <span className="meal-thumb" style={{ background: recipeTint(recipe) }}>{recipe.photo && <CroppedPhoto src={recipe.photo} position={recipe.photoPosition} zoom={recipe.photoZoom} />}</span>;
 }
 
 /* -------------------------------------------------------------- Recipes */
