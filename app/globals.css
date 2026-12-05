@@ -2520,3 +2520,11 @@ p.kitchen-store-sub { cursor: default; }
 .life-month-lines { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .life-month-lines .life-line { margin: 0; padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; }
 .life-month-lines .life-line:hover { color: var(--primary); }
+.ci-sleep-input { width: 72px; border: 0; border-bottom: 1px solid transparent; background: transparent; text-align: center; font: inherit; font-size: 14px; color: var(--primary); font-variant-numeric: tabular-nums; padding: 4px 0; }
+.ci-sleep-input:hover { border-bottom-color: var(--line); }
+.ci-sleep-input:focus { outline: none; border-bottom-color: var(--primary); }
+.ci-sleep-input::placeholder { color: var(--primary); }
+/* Wellness list: the day's line and gratitude on their own lines */
+.life-day-line { margin-top: 4px; font-family: var(--font-serif), Georgia, serif; font-style: italic; font-size: 15px; line-height: 1.45; color: var(--ink); }
+.life-day-grateful { display: flex; gap: 8px; align-items: baseline; margin-top: 4px; font-size: 13px; line-height: 1.45; color: var(--secondary); }
+.life-day-grateful b { flex: none; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8a6a2a; }

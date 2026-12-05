@@ -139,3 +139,16 @@ export function sleepFromTimes(bedTime?: string, wakeTime?: string): number | un
   const minutes = (wake - bed + 24 * 60) % (24 * 60);
   return minutes === 0 ? undefined : minutes;
 }
+
+/** Hours slept typed by hand: "7", "7.5", "7:30", "7h30", "7 h 30", "7h", "45m". Returns minutes. */
+export function parseSleep(text: string): number | undefined {
+  const value = text.trim().toLowerCase().replace(/hours?|hrs?/g, "h").replace(/mins?|minutes?/g, "m").replace(/\s+/g, "");
+  if (!value) return undefined;
+  let match: RegExpMatchArray | null;
+  let minutes: number | undefined;
+  if ((match = value.match(/^(\d{1,2})[:h](\d{1,2})m?$/))) minutes = Number(match[1]) * 60 + Number(match[2]);
+  else if ((match = value.match(/^(\d{1,2}(?:[.,]\d+)?)h?$/))) minutes = Math.round(Number(match[1].replace(",", ".")) * 60);
+  else if ((match = value.match(/^(\d{1,3})m$/))) minutes = Number(match[1]);
+  if (minutes == null || !Number.isFinite(minutes) || minutes > 24 * 60) return undefined;
+  return minutes;
+}

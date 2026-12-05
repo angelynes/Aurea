@@ -65,3 +65,19 @@ describe("sleepFromTimes", () => {
     expect(sleepFromTimes("07:00", "07:00")).toBeUndefined();
   });
 });
+
+import { parseSleep } from "@/lib/aurea/life";
+
+describe("parseSleep", () => {
+  it("reads the ways people type hours", () => {
+    expect(parseSleep("7")).toBe(420);
+    expect(parseSleep("7.5")).toBe(450);
+    expect(parseSleep("7,5")).toBe(450);
+    expect(parseSleep("7:30")).toBe(450);
+    expect(parseSleep("7h30")).toBe(450);
+    expect(parseSleep("7 h 30")).toBe(450);
+    expect(parseSleep("9 hours 38 min")).toBe(578);
+    expect(parseSleep("45m")).toBe(45);
+    expect(parseSleep("abc")).toBeUndefined();
+  });
+});

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ENERGY, MOODS, WATER_GLASSES, checkInSummary, hasCheckIn, normalizeLife, sleepFromTimes, sleepLabel } from "@/lib/aurea/life";
+import { ENERGY, MOODS, WATER_GLASSES, checkInSummary, hasCheckIn, normalizeLife, parseSleep, sleepFromTimes, sleepLabel } from "@/lib/aurea/life";
 import { parseDateKey } from "@/lib/aurea/date";
 import type { CheckIn } from "@/lib/aurea/types";
 import { useAurea } from "./aurea-provider";
@@ -23,7 +23,21 @@ function Pills({ options, value, onChange, label }: { options: readonly string[]
 
 function Sleep({ value, onChange }: { value?: number; onChange: (value: number) => void }) {
   const current = value ?? 420;
-  return <div className="ci-stepper"><button type="button" aria-label="Less sleep" onClick={() => onChange(Math.max(0, current - 15))}>−</button><span>{value == null ? "—" : sleepLabel(value)}</span><button type="button" aria-label="More sleep" onClick={() => onChange(Math.min(16 * 60, value == null ? 420 : current + 15))}>＋</button></div>;
+  // Type the hours ("7.5", "7:30", "7h30") or use − / +.
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft == null) return;
+    const minutes = parseSleep(draft);
+    if (minutes != null) onChange(minutes);
+    setDraft(null);
+  };
+  return <div className="ci-stepper">
+    <button type="button" aria-label="Less sleep" onClick={() => onChange(Math.max(0, current - 15))}>−</button>
+    <input className="ci-sleep-input" inputMode="decimal" aria-label="Hours slept, like 7.5 or 7:30" value={draft ?? (value == null ? "" : sleepLabel(value))} placeholder="—"
+      onFocus={(event) => { setDraft(value == null ? "" : `${Math.floor(value / 60)}:${String(value % 60).padStart(2, "0")}`); requestAnimationFrame(() => event.target.select()); }}
+      onChange={(event) => setDraft(event.target.value)} onBlur={commit} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); (event.target as HTMLInputElement).blur(); } if (event.key === "Escape") setDraft(null); }} />
+    <button type="button" aria-label="More sleep" onClick={() => onChange(Math.min(16 * 60, value == null ? 420 : current + 15))}>＋</button>
+  </div>;
 }
 
 function Water({ value = 0, onChange }: { value?: number; onChange: (value: number) => void }) {
