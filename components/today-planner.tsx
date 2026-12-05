@@ -262,7 +262,12 @@ export function TodayPlanner() {
   const life = normalizeLife(state.life);
   const monthName = parseDateKey(selectedDate).toLocaleDateString(undefined, { month: "long" });
   const intention = life.years[selectedDate.slice(0, 4)]?.intentions?.[selectedDate.slice(5, 7)]?.trim();
-  const soonDates = life.dates.map((item) => ({ ...item, ...nextOccurrence(item, selectedDate) })).filter((item) => item.inDays <= (item.remindDays ?? 3)).sort((a, b) => a.inDays - b.inDays);
+  // A day's dates show once any of them is within its reminder window, so birthdays that
+  // fall on the same day always appear together.
+  const upcomingDates = life.dates.map((item) => ({ ...item, ...nextOccurrence(item, selectedDate) }));
+  const remindedDays = new Set(upcomingDates.filter((item) => item.inDays <= (item.remindDays ?? 3)).map((item) => item.inDays));
+  const soonGroups = [...remindedDays].sort((a, b) => a - b).map((inDays) => ({ inDays, titles: upcomingDates.filter((item) => item.inDays === inDays).map((item) => item.title).sort((a, b) => a.localeCompare(b)) }));
+  const joinTitles = (titles: string[]) => titles.length < 2 ? titles.join("") : `${titles.slice(0, -1).join(", ")} and ${titles[titles.length - 1]}`;
   const nowAbsolute = liveNow.dateKey === selectedDate ? liveNow.minutes : liveNow.dateKey === nextDate ? liveNow.minutes + 24 * 60 : null;
   const dayOffsetMinutes = (occurrenceDate: string) => occurrenceDate === selectedDate ? 0 : 24 * 60;
   type ScheduleItem = { key: string; start: number; end: number; title: string; done: boolean; open?: () => void; toggle?: () => void; toggleLabel?: string };
@@ -375,7 +380,7 @@ export function TodayPlanner() {
   return (
     <>
       <header className="page-header">
-        <div><p className="mobile-brand"><AureaLogo size={24} />Aurea</p><span className="eyebrow">TODAY</span><h1>{formatLongDate(selectedDate)}</h1><p className="subtitle day-summary">{visibleTasks.length} {visibleTasks.length === 1 ? "task" : "tasks"} · {dayHabits.length} {dayHabits.length === 1 ? "routine" : "routines"} · {progressDone} of {progressTotal} done</p>{intention && <p className="today-intention">{monthName}: {intention}</p>}{soonDates.length > 0 && <p className="today-dates">{soonDates.map((item) => `${item.title} ${item.inDays === 0 ? "today" : item.inDays === 1 ? "tomorrow" : `in ${item.inDays} days`}`).join(" · ")}</p>}</div>
+        <div><p className="mobile-brand"><AureaLogo size={24} />Aurea</p><span className="eyebrow">TODAY</span><h1>{formatLongDate(selectedDate)}</h1><p className="subtitle day-summary">{visibleTasks.length} {visibleTasks.length === 1 ? "task" : "tasks"} · {dayHabits.length} {dayHabits.length === 1 ? "routine" : "routines"} · {progressDone} of {progressTotal} done</p>{intention && <p className="today-intention">{monthName}: {intention}</p>}{soonGroups.length > 0 && <p className="today-dates">{soonGroups.map((group) => `${group.inDays === 0 ? "Today" : group.inDays === 1 ? "Tomorrow" : `In ${group.inDays} days`}: ${joinTitles(group.titles)}`).join(" · ")}</p>}</div>
         <div className="header-actions">{unfinished.length > 0 && <button className="soft-button desktop-only" onClick={openReview}>Evening review · {unfinished.length}</button>}<button className="primary-button" onClick={() => setTaskModal({ open: true })}>＋ Add task</button></div>
       </header>
 
