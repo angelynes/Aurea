@@ -184,7 +184,7 @@ function WellnessTab({ life, today }: { life: LifeState; today: string }) {
     <section>
       <div className="life-section-head"><span className="eyebrow">CHECK-INS · THIS WEEK</span><a className="text-button" href="/today">Today's is on Today →</a></div>
       {Array.from({ length: 7 }, (_, index) => addDays(today, -index)).map((date) => { const entry = life.checkins[date]; const filled = hasCheckIn(entry); return <div key={date} className="life-row">
-        <span className="life-row-copy"><strong>{date === today ? "Today" : dayLabel(date)}</strong>{entry?.line && <span className="life-day-line">{entry.line}</span>}{entry?.grateful && <span className="life-day-grateful"><b>Grateful</b>{entry.grateful}</span>}{!filled && <small>Missed</small>}</span>
+        <button type="button" className="life-row-copy life-row-open" onClick={() => setFillDate(date)} aria-label={`Open the check-in for ${date === today ? "today" : dayLabel(date)}`}><strong>{date === today ? "Today" : dayLabel(date)}</strong>{entry?.line && <span className="life-day-line">{entry.line}</span>}{entry?.grateful && <span className="life-day-grateful"><b>Grateful</b>{entry.grateful}</span>}{!filled && <small>Missed</small>}</button>
         {filled ? <button type="button" className="life-row-value" onClick={() => setFillDate(date)}>{checkInSummary(entry)}</button> : <button type="button" className="soft-button small" onClick={() => setFillDate(date)}>Fill in</button>}
       </div>; })}
 

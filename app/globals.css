@@ -2528,3 +2528,5 @@ p.kitchen-store-sub { cursor: default; }
 .life-day-line { margin-top: 4px; font-family: var(--font-serif), Georgia, serif; font-style: italic; font-size: 15px; line-height: 1.45; color: var(--ink); }
 .life-day-grateful { display: flex; gap: 8px; align-items: baseline; margin-top: 4px; font-size: 13px; line-height: 1.45; color: var(--secondary); }
 .life-day-grateful b { flex: none; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8a6a2a; }
+.life-row-open { padding: 0; border: 0; background: transparent; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.life-row-open:hover strong { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
