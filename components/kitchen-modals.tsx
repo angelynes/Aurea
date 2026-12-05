@@ -4,7 +4,7 @@ import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { CroppedPhoto, PHOTO_CENTER, PhotoEditor } from "./photo-frame";
 import { useAurea } from "./aurea-provider";
 import { zonedNow } from "@/lib/aurea/date";
-import { AISLES, MEAL_SLOTS, customMealTypes, groceryKey, isMealSlot, mealSlotLabel, mealTypeLabel, recipeTags, recipeTint, tagTint, type GroceryLine } from "@/lib/aurea/kitchen";
+import { AISLES, MEAL_SLOTS, cookTime, customMealTypes, groceryKey, isMealSlot, mealSlotLabel, mealTypeLabel, recipeTags, recipeTint, tagTint, type GroceryLine } from "@/lib/aurea/kitchen";
 import type { Aisle, MealSlot, PlannedMeal, Recipe, RecipeIngredient } from "@/lib/aurea/types";
 
 const newId = () => crypto.randomUUID();
@@ -112,9 +112,9 @@ export function MealModal({ open, onClose, meal, defaultDate, defaultSlot = "din
     actions={<>{meal ? <button type="button" className="text-button danger" onClick={remove}>Remove from plan</button> : <span />}<div className="sheet-primary"><button type="button" className="soft-button" onClick={onClose}>Cancel</button><button className="primary-button" type="submit" disabled={!chosen && !text}>{meal ? "Save" : "Add to plan"}</button></div></>}>
     <label htmlFor="meal-query" className="sr-only">Recipe or meal name</label>
     <input id="meal-query" className="sheet-title" autoFocus={!meal} autoComplete="off" value={query} onChange={(event) => { setQuery(event.target.value); if (chosen && event.target.value !== chosen.title) setRecipeId(""); }} placeholder="Search recipes or type a meal" />
-    {chosen ? <div className="meal-picked"><RecipeThumb recipe={chosen} /><span><strong>{chosen.title}</strong><small>{[chosen.minutes ? `${chosen.minutes} min` : null, `${chosen.ingredients.length} ingredients`].filter(Boolean).join(" · ")}</small></span><button type="button" className="text-button" onClick={() => { setRecipeId(""); setQuery(""); }}>Change</button></div>
+    {chosen ? <div className="meal-picked"><RecipeThumb recipe={chosen} /><span><strong>{chosen.title}</strong><small>{[chosen.minutes ? cookTime(chosen.minutes) : null, `${chosen.ingredients.length} ingredients`].filter(Boolean).join(" · ")}</small></span><button type="button" className="text-button" onClick={() => { setRecipeId(""); setQuery(""); }}>Change</button></div>
       : <div className="meal-options">
-        {matches.map((recipe) => <button type="button" key={recipe.id} className="meal-option" onClick={() => choose(recipe)}><RecipeThumb recipe={recipe} /><span><strong>{recipe.title}</strong><small>{[recipe.minutes ? `${recipe.minutes} min` : null, recipe.mealType ? mealTypeLabel(recipe.mealType) : null, recipe.favorite ? "★ Favorite" : null].filter(Boolean).join(" · ")}</small></span></button>)}
+        {matches.map((recipe) => <button type="button" key={recipe.id} className="meal-option" onClick={() => choose(recipe)}><RecipeThumb recipe={recipe} /><span><strong>{recipe.title}</strong><small>{[recipe.minutes ? cookTime(recipe.minutes) : null, recipe.mealType ? mealTypeLabel(recipe.mealType) : null, recipe.favorite ? "★ Favorite" : null].filter(Boolean).join(" · ")}</small></span></button>)}
         {text && <div className="meal-option plain"><span className="meal-thumb add" aria-hidden="true">＋</span><span><strong>Just call it “{text}”</strong><small>For meals without a recipe, like Leftovers or Eat out</small></span></div>}
         {!recipes.length && !text && <p className="sheet-hint">No recipes yet. Type a name like Tacos or Eat out, or add recipes in Kitchen.</p>}
       </div>}
@@ -224,7 +224,7 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
     const allTags = pendingTag && !tags.some((tag) => tag.toLowerCase() === pendingTag.toLowerCase()) ? [...tags, pendingTag] : tags;
     const description = String(data.get("description") || "").trim();
     const now = new Date().toISOString();
-    const minutes = Number(data.get("minutes"));
+    const minutes = Number(data.get("hours") || 0) * 60 + Number(data.get("minutes") || 0);
     const serves = Number(data.get("serves"));
     const next: Recipe = {
       id: recipe?.id ?? newId(),
@@ -283,7 +283,7 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
     {titleError && <p className="sheet-hint error">Give your recipe a name.</p>}
     <input name="description" className="recipe-description-input" defaultValue={recipe?.description ?? ""} placeholder="A short description, like “braised short ribs”" aria-label="Short description" autoComplete="off" />
     <div className="recipe-quick-meta">
-      <label>◷ <input name="minutes" type="number" min={1} inputMode="numeric" defaultValue={recipe?.minutes ?? ""} placeholder="–" aria-label="Minutes" /> min</label>
+      <span className="recipe-time">◷ <input name="hours" type="number" min={0} inputMode="numeric" defaultValue={recipe?.minutes && recipe.minutes >= 60 ? Math.floor(recipe.minutes / 60) : ""} placeholder="0" aria-label="Hours" /> h <input name="minutes" type="number" min={0} max={59} inputMode="numeric" defaultValue={recipe?.minutes ? recipe.minutes % 60 || "" : ""} placeholder="0" aria-label="Minutes" /> min</span>
       <label>Serves <input name="serves" type="number" min={1} inputMode="numeric" defaultValue={recipe?.serves ?? ""} placeholder="–" aria-label="Serves" /></label>
     </div>
 

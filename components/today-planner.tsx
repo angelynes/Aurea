@@ -20,7 +20,7 @@ import {
 } from "@/lib/aurea/date";
 import Link from "next/link";
 import type { Habit, PlannedMeal, Task } from "@/lib/aurea/types";
-import { MEAL_SLOTS, mealTitle } from "@/lib/aurea/kitchen";
+import { MEAL_SLOTS, cookTime, mealTitle } from "@/lib/aurea/kitchen";
 import { MealModal } from "./kitchen-modals";
 import { TodayCheckIn } from "./check-in";
 import { nextOccurrence, normalizeLife } from "@/lib/aurea/life";
@@ -428,7 +428,7 @@ export function TodayPlanner() {
               return <div className="today-menu-row" key={slot.id}>
                 <span>{slot.label}</span>
                 {meals.length ? <span className="today-menu-meals">{meals.map((meal) => <button type="button" key={meal.id} className={meal.recipeId ? "recipe" : ""} onClick={() => setMealModal({ open: true, meal })}>{mealTitle(meal, recipesById)}</button>)}</span> : <button type="button" className="add" onClick={() => setMealModal({ open: true, slot: slot.id })}>＋ Plan {slot.id === "snack" ? "a snack" : slot.label.toLowerCase()}</button>}
-                <small>{meals.map((meal) => meal.recipeId ? recipesById.get(meal.recipeId)?.minutes : undefined).filter(Boolean).map((minutes) => `${minutes} min`)[0] ?? ""}</small>
+                <small>{meals.map((meal) => meal.recipeId ? recipesById.get(meal.recipeId)?.minutes : undefined).filter(Boolean).map((minutes) => cookTime(minutes))[0] ?? ""}</small>
               </div>;
             })}
           </div>

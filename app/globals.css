@@ -2621,3 +2621,34 @@ p.kitchen-store-sub { cursor: default; }
 .recipe-meal-input { flex: 1 0 120px; min-height: 40px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--card); font: inherit; font-size: 14px; color: var(--ink); }
 .recipe-meal-input:focus { outline: none; border-color: var(--primary); }
 .recipe-meal-remove { margin-top: 8px; padding: 4px 0; border: 0; background: transparent; font-size: 13px; color: var(--muted); text-decoration: underline; cursor: pointer; }
+
+/* Recipe filters: search + Meal / Tags menus */
+.rf { display: grid; gap: 10px; margin-bottom: 14px; }
+.rf-search { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); color: var(--muted); }
+.rf-search input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; font-size: 14px; color: var(--ink); }
+.rf-search input:focus { outline: none; }
+.rf-search:focus-within { border-color: var(--primary); }
+.rf-row { display: flex; align-items: center; gap: 8px; }
+.rf-spacer { flex: 1; }
+.rf-menu-wrap { position: relative; }
+.rf-menu-button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--card); font: inherit; font-size: 14px; color: var(--secondary); cursor: pointer; white-space: nowrap; max-width: 170px; }
+.rf-menu-button b { font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+.rf-menu-button span { color: var(--muted); font-size: 11px; }
+.rf-menu-button.on { border: 1.5px solid var(--primary); }
+.rf-menu-button:disabled { opacity: .5; cursor: default; }
+.rf-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; min-width: 220px; max-height: 340px; overflow-y: auto; display: flex; flex-direction: column; padding: 6px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 14px 34px rgba(47, 42, 61, .14); }
+.rf-menu > button, .rf-menu > label { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; font: inherit; font-size: 14px; color: var(--ink); text-align: left; cursor: pointer; }
+.rf-menu > button:hover, .rf-menu > label:hover, .rf-menu > .on { background: var(--very-light); }
+.rf-menu > button.on { font-weight: 600; }
+.rf-menu-label { flex: 1; }
+.rf-menu small { color: var(--muted); font-size: 13px; font-weight: 400; }
+.rf-menu input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary); margin: 0; }
+.rf-menu i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.rf-menu .rf-menu-clear { margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; color: var(--primary); font-size: 13px; text-decoration: underline; }
+.rf-toggle { width: 40px; height: 40px; flex: none; border-radius: 12px; border: 1px solid var(--line-strong); background: transparent; color: var(--secondary); font-size: 15px; cursor: pointer; }
+.rf-toggle.star { color: var(--accent, #b8862f); }
+.rf-toggle.on { background: var(--primary); border-color: var(--primary); color: var(--card); }
+.rf-count { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.recipe-time { display: flex; align-items: center; gap: 6px; }
+.recipe-quick-meta .recipe-time input { width: 44px; }
+@media (max-width: 520px) { .rf-row { flex-wrap: wrap; } .rf-menu-button { max-width: 150px; } }
