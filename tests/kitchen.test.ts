@@ -119,3 +119,15 @@ describe("recipe tags and times", () => {
     expect(cookTime(180)).toBe("3 h");
   });
 });
+
+import { customMealTypes, mealTypeLabel } from "@/lib/aurea/kitchen";
+
+describe("custom meal types", () => {
+  it("keeps your own meal types without repeats or built-in clashes", () => {
+    expect(customMealTypes({ mealTypes: ["Dessert", "dessert", "Dinner", "Brunch"] }, ["Brunch", "snack", undefined])).toEqual(["Dessert", "Brunch"]);
+  });
+  it("labels built-in and custom meal types", () => {
+    expect(mealTypeLabel("dinner")).toBe("Dinner");
+    expect(mealTypeLabel("Dessert")).toBe("Dessert");
+  });
+});

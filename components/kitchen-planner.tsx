@@ -4,7 +4,7 @@ import Link from "next/link";
 import { DragEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import { addDays, formatShortDate, formatTime, parseDateKey, zonedNow } from "@/lib/aurea/date";
 import { weekStart as weekStartOf } from "@/lib/aurea/review";
-import { AISLES, MEAL_SLOTS, aisleInfo, buildGroceryList, cookTime, recipeTags, emptyKitchen, groceryKey, mealTitle, mealsInWeek, normalizeKitchen, recipeTint, scaleAmount, weekDates, type GroceryLine } from "@/lib/aurea/kitchen";
+import { AISLES, MEAL_SLOTS, aisleInfo, buildGroceryList, cookTime, customMealTypes, isMealSlot, mealTypeLabel, recipeTags, emptyKitchen, groceryKey, mealTitle, mealsInWeek, normalizeKitchen, recipeTint, scaleAmount, weekDates, type GroceryLine } from "@/lib/aurea/kitchen";
 import type { MealSlot, PlannedMeal, Recipe, Task } from "@/lib/aurea/types";
 import { AureaLogo } from "./aurea-logo";
 import { CroppedPhoto } from "./photo-frame";
@@ -14,7 +14,7 @@ import { GroceryItemModal, GroceryRunModal, MealModal, RecipeModal, StaplesModal
 
 type Tab = "week" | "recipes" | "groceries";
 type GroceryView = "aisle" | "store" | "meal";
-type RecipeFilter = "all" | "quick" | "breakfast" | "lunch" | "dinner" | "favorites" | `tag:${string}`;
+type RecipeFilter = "all" | "quick" | "breakfast" | "lunch" | "dinner" | "favorites" | `tag:${string}` | `meal:${string}`;
 
 const RECIPE_FILTERS: { id: RecipeFilter; label: string }[] = [
   { id: "all", label: "All" }, { id: "quick", label: "Quick" }, { id: "breakfast", label: "Breakfast" },
@@ -163,6 +163,7 @@ export function KitchenPlanner() {
     if (recipeFilter === "quick") return (recipe.minutes ?? Infinity) <= 20;
     if (recipeFilter === "favorites") return recipe.favorite;
     if (recipeFilter === "all") return true;
+    if (recipeFilter.startsWith("meal:")) return recipe.mealType?.toLowerCase() === recipeFilter.slice(5).toLowerCase();
     if (recipeFilter.startsWith("tag:")) return (recipe.tags ?? []).some((tag) => tag.toLowerCase() === recipeFilter.slice(4).toLowerCase());
     return recipe.mealType === recipeFilter;
   }).sort((a, b) => Number(Boolean(b.favorite)) - Number(Boolean(a.favorite)) || a.title.localeCompare(b.title));
@@ -231,11 +232,11 @@ export function KitchenPlanner() {
       <button className="primary-button" onClick={() => setRecipeModal({ open: true })}>＋ New recipe</button>
     </section> : <div className="kitchen-recipes-layout">
       <section className="kitchen-recipe-list">
-        <div className="kitchen-chip-row">{[...RECIPE_FILTERS, ...recipeTags(kitchen.recipes).map((tag) => ({ id: `tag:${tag}` as RecipeFilter, label: tag }))].map((filter) => <button type="button" key={filter.id} className={`kitchen-chip ${recipeFilter === filter.id ? "active" : ""}`} onClick={() => { setRecipeFilter(filter.id); setShowAllRecipes(false); }}>{filter.label}</button>)}</div>
+        <div className="kitchen-chip-row">{[...RECIPE_FILTERS, ...customMealTypes(kitchen, kitchen.recipes.map((recipe) => isMealSlot(recipe.mealType) ? undefined : recipe.mealType)).map((name) => ({ id: `meal:${name}` as RecipeFilter, label: name })), ...recipeTags(kitchen.recipes).map((tag) => ({ id: `tag:${tag}` as RecipeFilter, label: tag }))].map((filter) => <button type="button" key={filter.id} className={`kitchen-chip ${recipeFilter === filter.id ? "active" : ""}`} onClick={() => { setRecipeFilter(filter.id); setShowAllRecipes(false); }}>{filter.label}</button>)}</div>
         {filteredRecipes.length === 0 && <p className="kitchen-empty">No recipes here yet.</p>}
         {visibleRecipes.map((recipe) => <button type="button" key={recipe.id} className={`kitchen-recipe-item ${selectedRecipe?.id === recipe.id ? "active" : ""}`} onClick={() => selectRecipe(recipe.id)}>
           <span className="kitchen-thumb" style={{ background: recipeTint(recipe) }}>{recipe.photo && <CroppedPhoto src={recipe.photo} position={recipe.photoPosition} zoom={recipe.photoZoom} />}</span>
-          <span><strong>{recipe.title}</strong><small>{[recipe.minutes ? `${recipe.minutes} min` : null, recipe.favorite ? "★ Favorite" : recipe.mealType ? MEAL_SLOTS.find((slot) => slot.id === recipe.mealType)?.label : null, recipe.tags?.[0]].filter(Boolean).join(" · ")}</small></span>
+          <span><strong>{recipe.title}</strong><small>{[recipe.minutes ? `${recipe.minutes} min` : null, recipe.favorite ? "★ Favorite" : recipe.mealType ? mealTypeLabel(recipe.mealType) : null, recipe.tags?.[0]].filter(Boolean).join(" · ")}</small></span>
         </button>)}
         {!showAllRecipes && filteredRecipes.length > visibleRecipes.length && <button type="button" className="kitchen-link" onClick={() => setShowAllRecipes(true)}>Show all {filteredRecipes.length}</button>}
       </section>
@@ -249,11 +250,11 @@ export function KitchenPlanner() {
             <span className="eyebrow">RECIPE</span>
             <div className="rp-title"><h2>{selectedRecipe.title}</h2><button type="button" className={`kitchen-star ${selectedRecipe.favorite ? "on" : ""}`} aria-pressed={Boolean(selectedRecipe.favorite)} aria-label={selectedRecipe.favorite ? "Remove from favorites" : "Add to favorites"} onClick={() => updateKitchen((current) => ({ ...current, recipes: current.recipes.map((item) => item.id === selectedRecipe.id ? { ...item, favorite: !item.favorite } : item) }))}>{selectedRecipe.favorite ? "★" : "☆"}</button></div>
             {selectedRecipe.description && <p className="rp-description">{selectedRecipe.description}</p>}
-            {(selectedRecipe.mealType || (selectedRecipe.tags ?? []).length > 0) && <p className="rp-categories">{[selectedRecipe.mealType ? MEAL_SLOTS.find((slot) => slot.id === selectedRecipe.mealType)?.label : null, ...(selectedRecipe.tags ?? [])].filter(Boolean).join(" · ")}</p>}
+            {(selectedRecipe.mealType || (selectedRecipe.tags ?? []).length > 0) && <p className="rp-categories">{[selectedRecipe.mealType ? mealTypeLabel(selectedRecipe.mealType) : null, ...(selectedRecipe.tags ?? [])].filter(Boolean).join(" · ")}</p>}
             <p className="rp-facts">{[selectedRecipe.minutes ? `◷ ${cookTime(selectedRecipe.minutes)}` : null, selectedRecipe.serves ? `Serves ${selectedRecipe.serves}` : null, selectedRecipe.ingredients.length ? `${selectedRecipe.ingredients.length} ingredients` : null, nextPlanned ? `On your plan ${nextPlanned.date === today ? "today" : weekday(nextPlanned.date, "long")}` : null].filter(Boolean).join("   ·   ")}</p>
           </div>
           <div className="rp-actions">
-            <button className="primary-button" onClick={() => setMealModal({ open: true, date: defaultPlanDate, slot: selectedRecipe.mealType ?? "dinner", recipeId: selectedRecipe.id })}>Add to week</button>
+            <button className="primary-button" onClick={() => setMealModal({ open: true, date: defaultPlanDate, slot: isMealSlot(selectedRecipe.mealType) ? selectedRecipe.mealType : "dinner", recipeId: selectedRecipe.id })}>Add to week</button>
             <button className="soft-button rp-cook" onClick={() => setCooking(true)} disabled={!selectedRecipe.steps.length} title={selectedRecipe.steps.length ? "One step at a time, big enough to read from the counter" : "Add steps to cook along"}>Start cooking</button>
             <button type="button" className="text-button" onClick={() => setRecipeModal({ open: true, recipe: selectedRecipe })}>Edit recipe</button>
           </div>

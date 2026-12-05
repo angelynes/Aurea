@@ -10,6 +10,24 @@ export const MEAL_SLOTS: { id: MealSlot; label: string }[] = [
 
 export const mealSlotLabel = (slot: MealSlot) => MEAL_SLOTS.find((item) => item.id === slot)?.label ?? slot;
 
+export const isMealSlot = (value: unknown): value is MealSlot => MEAL_SLOTS.some((item) => item.id === value);
+
+/** "Dinner" for a built-in meal, or the name you gave your own. */
+export const mealTypeLabel = (value: string) => MEAL_SLOTS.find((item) => item.id === value)?.label ?? value;
+
+/** The meal types you added, without repeats or clashes with the built-in four. */
+export function customMealTypes(kitchen: { mealTypes?: string[] }, extra: (string | undefined)[] = []) {
+  const seen = new Set(MEAL_SLOTS.flatMap((slot) => [slot.id, slot.label.toLowerCase()]));
+  const out: string[] = [];
+  for (const raw of [...(kitchen.mealTypes ?? []), ...extra]) {
+    const name = raw?.trim();
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    out.push(name);
+  }
+  return out;
+}
+
 export const AISLES: { id: Aisle; label: string; color: string }[] = [
   { id: "produce", label: "Produce", color: "#dfe9dc" },
   { id: "meat", label: "Meat & fish", color: "#f1dcd6" },
@@ -43,6 +61,7 @@ export function normalizeKitchen(input: Partial<KitchenState> | undefined): Kitc
     groceryCleared: input.groceryCleared ?? {},
     itemStores: input.itemStores ?? {},
     itemAisles: input.itemAisles ?? {},
+    mealTypes: Array.isArray(input.mealTypes) ? input.mealTypes : [],
   };
 }
 

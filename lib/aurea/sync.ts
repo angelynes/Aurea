@@ -66,6 +66,7 @@ function firstSyncKitchen(local: AureaState, remote: AureaState) {
     staples: theirs.staples.length ? theirs.staples : mine.staples,
     itemStores: { ...mine.itemStores, ...theirs.itemStores },
     itemAisles: { ...mine.itemAisles, ...theirs.itemAisles },
+    mealTypes: [...new Set([...(theirs.mealTypes ?? []), ...(mine.mealTypes ?? [])])],
   };
 }
 

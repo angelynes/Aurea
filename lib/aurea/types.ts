@@ -148,7 +148,8 @@ export type Recipe = {
   title: string;
   minutes?: number;
   serves?: number;
-  mealType?: MealSlot;
+  /** "breakfast" | "lunch" | "dinner" | "snack", or a meal type you added, like "Dessert". */
+  mealType?: string;
   /** A short line under the name, e.g. "Braised short ribs". */
   description?: string;
   /** Your own categories: "Korean", "Comfort food", "Meal prep"… */
@@ -219,6 +220,8 @@ export type KitchenState = {
   itemStores: Record<string, string>;
   /** grocery key -> aisle, when the person moved an item to another aisle */
   itemAisles: Record<string, Aisle>;
+  /** Meal types you added besides Breakfast, Lunch, Dinner and Snack. */
+  mealTypes?: string[];
 };
 
 export type NoteFolder = {

@@ -2613,3 +2613,11 @@ p.kitchen-store-sub { cursor: default; }
 .cook-ingredients small { color: var(--muted); }
 .cook-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .cook-controls .primary-button, .cook-controls .soft-button { min-height: 52px; padding: 0 26px; font-size: 16px; }
+
+/* Custom meal types */
+.recipe-meal-segment { flex-wrap: wrap; }
+.recipe-meal-segment button { flex: 1 0 auto; padding: 0 14px; }
+.recipe-meal-segment .recipe-meal-add { flex: 0 0 auto; color: var(--muted); }
+.recipe-meal-input { flex: 1 0 120px; min-height: 40px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--card); font: inherit; font-size: 14px; color: var(--ink); }
+.recipe-meal-input:focus { outline: none; border-color: var(--primary); }
+.recipe-meal-remove { margin-top: 8px; padding: 4px 0; border: 0; background: transparent; font-size: 13px; color: var(--muted); text-decoration: underline; cursor: pointer; }
