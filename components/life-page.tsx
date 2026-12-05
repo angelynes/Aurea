@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { addDays, parseDateKey, zonedNow } from "@/lib/aurea/date";
 import { AREAS, MOOD_COLORS, MOODS, SHELF_KINDS, areaLabel, checkInAverages, checkInSummary, cycleInfo, goalProgress, hasCheckIn, nextOccurrence, normalizeLife, shelfProgress, sleepLabel } from "@/lib/aurea/life";
 import { recipeTint } from "@/lib/aurea/kitchen";
@@ -10,6 +10,7 @@ import { AureaLogo } from "./aurea-logo";
 import { useAurea } from "./aurea-provider";
 import { CheckInSheet } from "./check-in";
 import { resizePhoto } from "./kitchen-modals";
+import { PhotoFrame } from "./photo-frame";
 import { parseVcardDates, vcardDateTitle, type VcardDate } from "@/lib/aurea/vcard";
 
 type Tab = "year" | "wellness" | "reading" | "dates";
@@ -405,7 +406,7 @@ function DatesTab({ life, today }: { life: LifeState; today: string }) {
     <section>
       <div className="life-section-head"><span className="eyebrow">{year} IN MONTHS</span><small className="life-muted">One photo and one line a month</small></div>
       <div className="life-memories">{MONTHS.map((label, index) => { const key = `${year}-${pad(index + 1)}`; const memory = life.months[key]; const future = key > today.slice(0, 7); return <button type="button" key={key} disabled={future} className={`life-memory ${memory?.photo ? "has-photo" : ""}`} style={{ background: memory?.photo ? undefined : future ? "transparent" : recipeTint({ id: key }) }} onClick={() => setMonth(key)} aria-label={`${MONTHS_LONG[index]}${memory?.line ? `: ${memory.line}` : ""}`}>
-        {memory?.photo && <img src={memory.photo} alt="" />}<span>{label.toUpperCase()}</span>
+        {memory?.photo && <img src={memory.photo} alt="" style={{ objectPosition: memory.photoPosition }} />}<span>{label.toUpperCase()}</span>
       </button>; })}</div>
       {(() => { const latest = Object.entries(life.months).filter(([key, value]) => key.startsWith(year) && value.line).sort().pop(); return latest ? <p className="life-line serif"><span className="life-kind">{MONTHS[Number(latest[0].slice(5)) - 1].toUpperCase()} · </span>{latest[1].line}</p> : <p className="life-muted">Tap a month to add a photo and a line.</p>; })()}
     </section>
@@ -445,23 +446,30 @@ function MonthSheet({ monthKey, onClose }: { monthKey: string; onClose: () => vo
   const { state, updateLife } = useAurea();
   const memory = normalizeLife(state.life).months[monthKey] ?? {};
   const [photo, setPhoto] = useState(memory.photo);
+  const [position, setPosition] = useState(memory.photoPosition ?? "50% 50%");
+  const fileRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   async function pick(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    try { setPhoto(await resizePhoto(file, 900)); setError(""); } catch { setError("That image couldn't be opened. Try a JPEG or PNG."); }
+    try { setPhoto(await resizePhoto(file, 900)); setPosition("50% 50%"); setError(""); } catch { setError("That image couldn't be opened. Try a JPEG or PNG."); }
   }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const line = String(new FormData(event.currentTarget).get("line") || "").trim() || undefined;
-    updateLife((life) => ({ ...life, months: { ...life.months, [monthKey]: { line, photo } } }));
+    updateLife((life) => ({ ...life, months: { ...life.months, [monthKey]: { line, photo, photoPosition: photo && position !== "50% 50%" ? position : undefined } } }));
     onClose();
   }
   const index = Number(monthKey.slice(5)) - 1;
   return <Sheet eyebrow="MEMORIES" title={`${MONTHS_LONG[index]} ${monthKey.slice(0, 4)}`} onClose={onClose} onSubmit={submit} actions={footer(onClose, "Save")}>
-    <label className={`recipe-photo-drop ${photo ? "has-photo" : ""}`}>{photo ? <img src={photo} alt="" /> : <span>Add a photo for {MONTHS_LONG[index]}</span>}<input type="file" accept="image/*" className="sr-only" onChange={pick} /></label>
-    {photo && <div className="recipe-photo-actions"><button type="button" className="text-button" onClick={() => setPhoto(undefined)}>Remove photo</button></div>}
+    {photo ? <PhotoFrame src={photo} position={position} onPosition={setPosition} className="memory-photo" /> : <label className="recipe-photo-drop"><span>Add a photo for {MONTHS_LONG[index]}</span><input type="file" accept="image/*" className="sr-only" onChange={pick} /></label>}
+    {photo && <div className="recipe-photo-actions">
+      <input ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} onChange={pick} />
+      {position !== "50% 50%" && <button type="button" className="text-button" onClick={() => setPosition("50% 50%")}>Recenter</button>}
+      <button type="button" className="text-button" onClick={() => fileRef.current?.click()}>Change photo</button>
+      <button type="button" className="text-button" onClick={() => setPhoto(undefined)}>Remove photo</button>
+    </div>}
     {error && <p className="sheet-hint error">{error}</p>}
     <input name="line" className="sheet-notes" defaultValue={memory.line ?? ""} placeholder="One line about this month…" aria-label="One line about this month" />
   </Sheet>;

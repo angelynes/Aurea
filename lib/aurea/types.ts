@@ -302,7 +302,7 @@ export type ShelfItem = {
 
 export type ImportantDate = { id: string; title: string; month: number; day: number; note?: string; remindDays?: number };
 export type BucketItem = { id: string; title: string; doneOn?: string; createdAt: string };
-export type MonthMemory = { line?: string; photo?: string };
+export type MonthMemory = { line?: string; photo?: string; photoPosition?: string };
 
 export type LifeState = {
   years: Record<string, LifeYear>;

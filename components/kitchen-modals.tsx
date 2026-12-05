@@ -1,6 +1,7 @@
 "use client";
 
-import { ChangeEvent, FormEvent, PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
+import { PhotoFrame } from "./photo-frame";
 import { useAurea } from "./aurea-provider";
 import { zonedNow } from "@/lib/aurea/date";
 import { AISLES, MEAL_SLOTS, groceryKey, mealSlotLabel, recipeTint, type GroceryLine } from "@/lib/aurea/kitchen";
@@ -141,7 +142,6 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
   const [steps, setSteps] = useState<{ id: string; text: string }[]>([]);
   const [photo, setPhoto] = useState<string | undefined>();
   const [photoPosition, setPhotoPosition] = useState("50% 50%");
-  const dragRef = useRef<{ x: number; y: number; px: number; py: number; w: number; h: number } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [photoError, setPhotoError] = useState("");
   const [mealType, setMealType] = useState<MealSlot | "">("");
@@ -178,23 +178,6 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
     if (file?.type.startsWith("image/")) resizePhoto(file).then((url) => { setPhoto(url); setPhotoPosition("50% 50%"); setPhotoError(""); }, () => setPhotoError("That image couldn't be opened. Try a JPEG or PNG."));
   }
 
-  // Drag the photo to choose which part shows when it's cropped.
-  function startDrag(event: ReactPointerEvent<HTMLDivElement>) {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const [px, py] = photoPosition.split(" ").map((value) => parseFloat(value));
-    dragRef.current = { x: event.clientX, y: event.clientY, px, py, w: rect.width, h: rect.height };
-    event.currentTarget.setPointerCapture(event.pointerId);
-  }
-  function moveDrag(event: ReactPointerEvent<HTMLDivElement>) {
-    const drag = dragRef.current;
-    if (!drag) return;
-    const clamp = (value: number) => Math.max(0, Math.min(100, Math.round(value)));
-    // Moving the picture down reveals more of its top, so the position goes the other way.
-    const x = clamp(drag.px - ((event.clientX - drag.x) / drag.w) * 100);
-    const y = clamp(drag.py - ((event.clientY - drag.y) / drag.h) * 100);
-    setPhotoPosition(`${x}% ${y}%`);
-  }
-  function endDrag() { dragRef.current = null; }
 
   function setIngredient(id: string, patch: Partial<IngredientDraft>) {
     setIngredients((items) => {
@@ -260,10 +243,7 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
   return <Modal eyebrow={recipe ? "RECIPE" : "NEW RECIPE"} onClose={onClose} onSubmit={submit}
     actions={<>{recipe ? <button type="button" className="text-button danger" onClick={remove}>Delete</button> : <span />}<div className="sheet-primary"><button type="button" className="soft-button" onClick={onClose}>Cancel</button><button className="primary-button" type="submit">{recipe ? "Save" : "Add recipe"}</button></div></>}>
     {photo
-      ? <div className="recipe-photo-drop has-photo recipe-photo-frame" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onDragOver={(event) => event.preventDefault()} onDrop={dropPhoto}>
-          <img src={photo} alt="" draggable={false} style={{ objectPosition: photoPosition }} />
-          <span className="recipe-photo-hint" aria-hidden="true">Drag to reposition</span>
-        </div>
+      ? <PhotoFrame src={photo} position={photoPosition} onPosition={setPhotoPosition} onDrop={dropPhoto} />
       : <label className="recipe-photo-drop" onDragOver={(event) => event.preventDefault()} onDrop={dropPhoto}>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /><circle cx="9" cy="10.5" r="1.6" /><path d="m20.5 15-4.5-4-7 7" /></svg><span>Drop a photo, or click to upload</span>
           <input type="file" accept="image/*" onChange={pickPhoto} className="sr-only" />

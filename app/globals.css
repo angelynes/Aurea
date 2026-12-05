@@ -2490,3 +2490,4 @@ p.kitchen-store-sub { cursor: default; }
 @media (max-width: 860px) {
   .wk-columns { grid-template-columns: minmax(0, 1fr); gap: 44px; }
 }
+.memory-photo.has-photo { aspect-ratio: 1; height: auto; max-height: 340px; }
