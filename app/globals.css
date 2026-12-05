@@ -2530,3 +2530,7 @@ p.kitchen-store-sub { cursor: default; }
 .life-day-grateful b { flex: none; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8a6a2a; }
 .life-row-open { padding: 0; border: 0; background: transparent; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .life-row-open:hover strong { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+
+/* The recipe photo has the same shape in the editor and on the recipe page,
+   so the crop you choose is exactly what shows. */
+.photo-editor-frame.wide, .kitchen-photo { aspect-ratio: 2 / 1; }

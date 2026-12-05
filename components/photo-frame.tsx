@@ -103,7 +103,7 @@ export function PhotoEditor({ src, position, zoom, onChange, onChangePhoto, onRe
         const image = event.currentTarget;
         if (!image.naturalWidth || !image.naturalHeight) return;
         const photoRatio = image.naturalWidth / image.naturalHeight;
-        const frameRatio = shape === "wide" ? 16 / 9 : 1;
+        const frameRatio = shape === "wide" ? 2 : 1;
         setMinZoom(Math.floor(Math.min(photoRatio / frameRatio, frameRatio / photoRatio) * 100) / 100);
       }} />
       <span className="photo-editor-hint" aria-hidden="true">Drag to move</span>
