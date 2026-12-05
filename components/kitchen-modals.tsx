@@ -10,7 +10,7 @@ import type { Aisle, MealSlot, PlannedMeal, Recipe, RecipeIngredient } from "@/l
 const newId = () => crypto.randomUUID();
 
 /** Shrinks a photo to at most 900 px wide as a JPEG so the planner stays quick to sync. */
-export function resizePhoto(file: File, maxWidth = 900) {
+export function resizePhoto(file: File, maxSide = 1000) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("Could not read image"));
@@ -18,15 +18,15 @@ export function resizePhoto(file: File, maxWidth = 900) {
       const image = new Image();
       image.onerror = () => reject(new Error("Could not open image"));
       image.onload = () => {
-        const scale = Math.min(1, maxWidth / image.width);
+        // Keep the whole photo (no cropping), just shrink it so its longest side fits.
+        // Where it's cropped is chosen later in the photo editor.
+        const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
         const canvas = document.createElement("canvas");
         canvas.width = Math.round(image.width * scale);
-        canvas.height = Math.round(Math.min(image.height * scale, canvas.width * 0.75));
+        canvas.height = Math.round(image.height * scale);
         const context = canvas.getContext("2d");
         if (!context) return reject(new Error("Canvas is unavailable"));
-        // Crop to at most 4:3 from the middle.
-        const sourceHeight = canvas.height / scale;
-        context.drawImage(image, 0, (image.height - sourceHeight) / 2, image.width, sourceHeight, 0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
         resolve(canvas.toDataURL("image/jpeg", 0.72));
       };
       image.src = String(reader.result);

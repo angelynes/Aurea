@@ -454,7 +454,7 @@ function MonthSheet({ monthKey, onClose }: { monthKey: string; onClose: () => vo
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    try { setPhoto(await resizePhoto(file, 900)); setPosition(PHOTO_CENTER); setZoom(1); setError(""); } catch { setError("That image couldn't be opened. Try a JPEG or PNG."); }
+    try { setPhoto(await resizePhoto(file)); setPosition(PHOTO_CENTER); setZoom(1); setError(""); } catch { setError("That image couldn't be opened. Try a JPEG or PNG."); }
   }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
