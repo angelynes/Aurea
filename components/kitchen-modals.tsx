@@ -220,7 +220,7 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
       favorite,
       photo,
       photoPosition: photo && photoPosition !== PHOTO_CENTER ? photoPosition : undefined,
-      photoZoom: photo && photoZoom > 1 ? photoZoom : undefined,
+      photoZoom: photo && photoZoom !== 1 ? photoZoom : undefined,
       ingredients: ingredients.filter((item) => item.name.trim()).map((item) => ({ id: item.id, name: item.name.trim(), amount: item.amount?.trim() || undefined })),
       steps: steps.map((step) => ({ id: step.id, text: step.text.replace(/^\s*\d+[.)]\s*/, "").trim() })).filter((step) => step.text),
       createdAt: recipe?.createdAt ?? now,

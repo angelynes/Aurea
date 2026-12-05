@@ -2515,3 +2515,5 @@ p.kitchen-store-sub { cursor: default; }
 .memory-photo-empty { margin: 6px auto 18px; width: min(100%, 320px); height: auto; aspect-ratio: 1; border-radius: 18px; }
 /* Saved crops: zoomed photos stay inside their tiles */
 .life-memory, .kitchen-thumb, .meal-thumb, .kitchen-photo { overflow: hidden; }
+/* Zoomed out past the edges: a dark mat around the photo, like a print */
+.photo-editor-frame, .life-memory.has-photo { background-color: #26222f; }

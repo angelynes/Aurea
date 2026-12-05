@@ -459,7 +459,7 @@ function MonthSheet({ monthKey, onClose }: { monthKey: string; onClose: () => vo
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const line = String(new FormData(event.currentTarget).get("line") || "").trim() || undefined;
-    updateLife((life) => ({ ...life, months: { ...life.months, [monthKey]: { line, photo, photoPosition: photo && position !== PHOTO_CENTER ? position : undefined, photoZoom: photo && zoom > 1 ? zoom : undefined } } }));
+    updateLife((life) => ({ ...life, months: { ...life.months, [monthKey]: { line, photo, photoPosition: photo && position !== PHOTO_CENTER ? position : undefined, photoZoom: photo && zoom !== 1 ? zoom : undefined } } }));
     onClose();
   }
   const index = Number(monthKey.slice(5)) - 1;
