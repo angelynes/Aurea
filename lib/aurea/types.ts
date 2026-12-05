@@ -154,6 +154,8 @@ export type Recipe = {
   photo?: string;
   /** CSS object-position for the photo, e.g. "50% 30%", so it crops where you chose. */
   photoPosition?: string;
+  /** 1 = fit, up to 3 = zoomed in. */
+  photoZoom?: number;
   ingredients: RecipeIngredient[];
   steps: RecipeStep[];
   notes?: string;
@@ -302,7 +304,7 @@ export type ShelfItem = {
 
 export type ImportantDate = { id: string; title: string; month: number; day: number; note?: string; remindDays?: number };
 export type BucketItem = { id: string; title: string; doneOn?: string; createdAt: string };
-export type MonthMemory = { line?: string; photo?: string; photoPosition?: string };
+export type MonthMemory = { line?: string; photo?: string; photoPosition?: string; photoZoom?: number };
 
 export type LifeState = {
   years: Record<string, LifeYear>;
