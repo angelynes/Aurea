@@ -4,7 +4,7 @@ import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { CroppedPhoto, PHOTO_CENTER, PhotoEditor } from "./photo-frame";
 import { useAurea } from "./aurea-provider";
 import { zonedNow } from "@/lib/aurea/date";
-import { AISLES, MEAL_SLOTS, groceryKey, mealSlotLabel, recipeTint, type GroceryLine } from "@/lib/aurea/kitchen";
+import { AISLES, MEAL_SLOTS, groceryKey, mealSlotLabel, recipeTags, recipeTint, tagTint, type GroceryLine } from "@/lib/aurea/kitchen";
 import type { Aisle, MealSlot, PlannedMeal, Recipe, RecipeIngredient } from "@/lib/aurea/types";
 
 const newId = () => crypto.randomUUID();
@@ -137,7 +137,7 @@ function RecipeThumb({ recipe }: { recipe: Recipe }) {
 type IngredientDraft = RecipeIngredient;
 
 export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean; onClose: () => void; recipe?: Recipe | null; onSaved?: (id: string) => void }) {
-  const { updateKitchen } = useAurea();
+  const { state, updateKitchen } = useAurea();
   const [ingredients, setIngredients] = useState<IngredientDraft[]>([]);
   const [steps, setSteps] = useState<{ id: string; text: string }[]>([]);
   const [photo, setPhoto] = useState<string | undefined>();
@@ -147,6 +147,9 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
   const [photoError, setPhotoError] = useState("");
   const [mealType, setMealType] = useState<MealSlot | "">("");
   const [favorite, setFavorite] = useState(false);
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagDraft, setTagDraft] = useState("");
+  const [titleError, setTitleError] = useState(false);
   const [focusId, setFocusId] = useState<string | null>(null);
   useEffect(() => {
     if (!open) return;
@@ -158,6 +161,9 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
     setPhotoError("");
     setMealType(recipe?.mealType ?? "");
     setFavorite(Boolean(recipe?.favorite));
+    setTags(recipe?.tags ?? []);
+    setTagDraft("");
+    setTitleError(false);
     setFocusId(null);
   }, [open, recipe]);
   useEffect(() => {
@@ -207,7 +213,10 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const title = String(data.get("title") || "").trim();
-    if (!title) return;
+    if (!title) { setTitleError(true); document.getElementById("recipe-title")?.focus(); return; }
+    const pendingTag = tagDraft.trim();
+    const allTags = pendingTag && !tags.some((tag) => tag.toLowerCase() === pendingTag.toLowerCase()) ? [...tags, pendingTag] : tags;
+    const description = String(data.get("description") || "").trim();
     const now = new Date().toISOString();
     const minutes = Number(data.get("minutes"));
     const serves = Number(data.get("serves"));
@@ -217,6 +226,8 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
       minutes: minutes > 0 ? minutes : undefined,
       serves: serves > 0 ? serves : undefined,
       mealType: mealType || undefined,
+      description: description || undefined,
+      tags: allTags.length ? allTags : undefined,
       favorite,
       photo,
       photoPosition: photo && photoPosition !== PHOTO_CENTER ? photoPosition : undefined,
@@ -247,20 +258,46 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
     actions={<>{recipe ? <button type="button" className="text-button danger" onClick={remove}>Delete</button> : <span />}<div className="sheet-primary"><button type="button" className="soft-button" onClick={onClose}>Cancel</button><button className="primary-button" type="submit">{recipe ? "Save" : "Add recipe"}</button></div></>}>
     <input ref={fileRef} type="file" accept="image/*" onChange={pickPhoto} className="sr-only" tabIndex={-1} />
     {photo
-      ? <PhotoEditor src={photo} position={photoPosition} zoom={photoZoom} shape="wide" onChange={(position, zoom) => { setPhotoPosition(position); setPhotoZoom(zoom); }} onChangePhoto={() => fileRef.current?.click()} onRemove={() => setPhoto(undefined)} onDrop={dropPhoto} />
+      ? <PhotoEditor src={photo} position={photoPosition} zoom={photoZoom} shape="square" onChange={(position, zoom) => { setPhotoPosition(position); setPhotoZoom(zoom); }} onChangePhoto={() => fileRef.current?.click()} onRemove={() => setPhoto(undefined)} onDrop={dropPhoto} />
       : <label className="recipe-photo-drop" onDragOver={(event) => event.preventDefault()} onDrop={dropPhoto}>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /><circle cx="9" cy="10.5" r="1.6" /><path d="m20.5 15-4.5-4-7 7" /></svg><span>Drop a photo, or click to upload</span>
           <input type="file" accept="image/*" onChange={pickPhoto} className="sr-only" />
         </label>}
     {photoError && <p className="sheet-hint error">{photoError}</p>}
 
-    <label htmlFor="recipe-title" className="sr-only">Recipe name</label>
-    <input id="recipe-title" name="title" className="sheet-title" required autoFocus={!recipe} autoComplete="off" defaultValue={recipe?.title ?? ""} placeholder="Recipe name" />
-    <div className="sheet-chips recipe-meta">
-      <label className="chip-input"><input name="minutes" type="number" min={1} inputMode="numeric" defaultValue={recipe?.minutes ?? ""} placeholder="–" aria-label="Minutes" /> min</label>
-      <label className="chip-input">Serves <input name="serves" type="number" min={1} inputMode="numeric" defaultValue={recipe?.serves ?? ""} placeholder="–" aria-label="Serves" /></label>
-      {MEAL_SLOTS.map((slot) => <button type="button" key={slot.id} className={mealType === slot.id ? "active" : ""} aria-pressed={mealType === slot.id} onClick={() => setMealType(mealType === slot.id ? "" : slot.id)}>{slot.label}</button>)}
-      <button type="button" className={favorite ? "active" : ""} aria-pressed={favorite} onClick={() => setFavorite(!favorite)}>{favorite ? "★" : "☆"} Favorite</button>
+    <div className="recipe-title-row">
+      <label htmlFor="recipe-title" className="sr-only">Recipe name</label>
+      <input id="recipe-title" name="title" className="sheet-title" autoFocus={!recipe} autoComplete="off" defaultValue={recipe?.title ?? ""} placeholder="Recipe name" aria-invalid={titleError} onChange={() => titleError && setTitleError(false)} />
+      <button type="button" className={`recipe-star ${favorite ? "on" : ""}`} aria-pressed={favorite} aria-label={favorite ? "Remove from favorites" : "Add to favorites"} onClick={() => setFavorite(!favorite)}>{favorite ? "★" : "☆"}</button>
+    </div>
+    {titleError && <p className="sheet-hint error">Give your recipe a name.</p>}
+    <input name="description" className="recipe-description-input" defaultValue={recipe?.description ?? ""} placeholder="A short description, like “braised short ribs”" aria-label="Short description" autoComplete="off" />
+    <div className="recipe-quick-meta">
+      <label>◷ <input name="minutes" type="number" min={1} inputMode="numeric" defaultValue={recipe?.minutes ?? ""} placeholder="–" aria-label="Minutes" /> min</label>
+      <label>Serves <input name="serves" type="number" min={1} inputMode="numeric" defaultValue={recipe?.serves ?? ""} placeholder="–" aria-label="Serves" /></label>
+    </div>
+
+    <div className="sheet-section">
+      <span className="eyebrow">MEAL</span>
+      <div className="recipe-meal-segment" role="radiogroup" aria-label="Meal">{MEAL_SLOTS.map((slot) => <button type="button" role="radio" key={slot.id} className={mealType === slot.id ? "on" : ""} aria-checked={mealType === slot.id} onClick={() => setMealType(mealType === slot.id ? "" : slot.id)}>{slot.label}</button>)}</div>
+    </div>
+
+    <div className="sheet-section">
+      <span className="eyebrow">TAGS</span>
+      <div className="recipe-tags">
+        {tags.map((tag) => <span key={tag} className="recipe-tag" style={{ background: `${tagTint(tag)}66` }}>{tag}<button type="button" aria-label={`Remove ${tag}`} onClick={() => setTags(tags.filter((other) => other !== tag))}>×</button></span>)}
+        <label className="recipe-tag-add"><span aria-hidden="true">＋</span><input value={tagDraft} placeholder="Add tag" aria-label="Add a tag" onChange={(event) => setTagDraft(event.target.value)} onKeyDown={(event) => {
+          if (event.key !== "Enter" && event.key !== ",") return;
+          event.preventDefault();
+          const value = tagDraft.trim().replace(/,$/, "");
+          if (value && !tags.some((tag) => tag.toLowerCase() === value.toLowerCase())) setTags([...tags, value]);
+          setTagDraft("");
+        }} /></label>
+      </div>
+      {(() => {
+        const suggestions = recipeTags(state.kitchen?.recipes ?? []).filter((tag) => !tags.some((own) => own.toLowerCase() === tag.toLowerCase()) && (!tagDraft.trim() || tag.toLowerCase().includes(tagDraft.trim().toLowerCase()))).slice(0, 8);
+        return suggestions.length ? <div className="recipe-tag-suggestions"><span>Your tags:</span>{suggestions.map((tag) => <button type="button" key={tag} onClick={() => { setTags([...tags, tag]); setTagDraft(""); }}>＋ {tag}</button>)}</div> : null;
+      })()}
     </div>
 
     <div className="sheet-section">

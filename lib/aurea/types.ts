@@ -149,6 +149,10 @@ export type Recipe = {
   minutes?: number;
   serves?: number;
   mealType?: MealSlot;
+  /** A short line under the name, e.g. "Braised short ribs". */
+  description?: string;
+  /** Your own categories: "Korean", "Comfort food", "Meal prep"… */
+  tags?: string[];
   favorite?: boolean;
   /** Small JPEG data URL, resized before saving. */
   photo?: string;

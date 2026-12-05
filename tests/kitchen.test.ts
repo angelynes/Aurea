@@ -103,3 +103,19 @@ describe("logged meals", () => {
     expect(buildGroceryList(k, "2026-11-29")).toEqual([]);
   });
 });
+
+import { cookTime, recipeTags, tagTint } from "@/lib/aurea/kitchen";
+
+describe("recipe tags and times", () => {
+  it("lists tags by how often they're used, without duplicates", () => {
+    expect(recipeTags([{ tags: ["Korean", "Comfort food"] }, { tags: ["korean"] }, {}])).toEqual(["Korean", "Comfort food"]);
+  });
+  it("gives a tag the same color every time", () => {
+    expect(tagTint("Korean")).toBe(tagTint("korean"));
+  });
+  it("formats cooking time", () => {
+    expect(cookTime(45)).toBe("45 min");
+    expect(cookTime(90)).toBe("1 h 30");
+    expect(cookTime(180)).toBe("3 h");
+  });
+});

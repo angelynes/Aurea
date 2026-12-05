@@ -200,3 +200,33 @@ export function recipeTint(recipe: Pick<Recipe, "id">) {
   for (const char of recipe.id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   return TILE_COLORS[hash % TILE_COLORS.length];
 }
+
+const TAG_TINTS = ["#E9B8A8", "#E6CFA8", "#C9D8E8", "#D6E3CF", "#F0C9DA", "#D8C9F0", "#E8DDB0", "#CFE3E0"];
+
+/** A steady pastel for a recipe tag, picked from its name. */
+export function tagTint(name: string) {
+  let hash = 0;
+  for (const char of name.toLowerCase()) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return TAG_TINTS[hash % TAG_TINTS.length];
+}
+
+/** Every tag used across your recipes, most used first. */
+export function recipeTags(recipes: { tags?: string[] }[]) {
+  const counts = new Map<string, { name: string; count: number }>();
+  for (const recipe of recipes) for (const tag of recipe.tags ?? []) {
+    const key = tag.toLowerCase();
+    const entry = counts.get(key) ?? { name: tag, count: 0 };
+    entry.count += 1;
+    counts.set(key, entry);
+  }
+  return [...counts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).map((entry) => entry.name);
+}
+
+/** "45 min", "1 h 30", "3 h". */
+export function cookTime(minutes?: number) {
+  if (!minutes) return "";
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `${hours} h ${rest}` : `${hours} h`;
+}
