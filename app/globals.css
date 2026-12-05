@@ -2652,3 +2652,9 @@ p.kitchen-store-sub { cursor: default; }
 .recipe-time { display: flex; align-items: center; gap: 6px; }
 .recipe-quick-meta .recipe-time input { width: 44px; }
 @media (max-width: 520px) { .rf-row { flex-wrap: wrap; } .rf-menu-button { max-width: 150px; } }
+
+/* Reorder recipe steps */
+.recipe-steps .step-handle { flex: none; width: 28px; height: 40px; margin-left: -8px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--line-strong); cursor: grab; touch-action: none; }
+.recipe-steps button.step-handle:hover, .recipe-steps button.step-handle:focus-visible { color: var(--secondary); background: var(--very-light); }
+.recipe-steps li.dragging { background: var(--very-light); border-radius: 12px; box-shadow: 0 6px 18px rgba(47, 42, 61, .12); }
+.recipe-steps li.dragging .step-handle { cursor: grabbing; color: var(--primary); }

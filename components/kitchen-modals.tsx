@@ -154,6 +154,8 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
   const [tagDraft, setTagDraft] = useState("");
   const [titleError, setTitleError] = useState(false);
   const [focusId, setFocusId] = useState<string | null>(null);
+  const [dragStepId, setDragStepId] = useState<string | null>(null);
+  const stepListRef = useRef<HTMLOListElement>(null);
   useEffect(() => {
     if (!open) return;
     setIngredients([...(recipe?.ingredients ?? []).map((item) => ({ ...item })), { id: newId(), name: "", amount: "" }]);
@@ -207,6 +209,53 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
       const next = items.map((item) => item.id === id ? { ...item, text } : item);
       return next[next.length - 1].text.trim() ? [...next, { id: newId(), text: "" }] : next;
     });
+  }
+
+  /** Move a step to a new place. The empty "Next step…" line always stays last. */
+  function moveStep(id: string, to: number) {
+    setSteps((items) => {
+      const from = items.findIndex((item) => item.id === id);
+      const target = Math.max(0, Math.min(items.length - 2, to));
+      if (from < 0 || from === target || from === items.length - 1) return items;
+      const next = [...items];
+      const [moved] = next.splice(from, 1);
+      next.splice(target, 0, moved);
+      return next;
+    });
+  }
+
+  function dragStep(event: React.PointerEvent, id: string) {
+    if (dragStepId !== id || !stepListRef.current) return;
+    const rows = [...stepListRef.current.children] as HTMLElement[];
+    const from = steps.findIndex((item) => item.id === id);
+    // The new place = how many other steps sit above the pointer.
+    const target = rows.filter((row, i) => { if (i === from) return false; const box = row.getBoundingClientRect(); return event.clientY > box.top + box.height / 2; }).length;
+    if (target !== from) moveStep(id, target);
+  }
+
+  function stepKey(event: React.KeyboardEvent<HTMLTextAreaElement>, index: number) {
+    const step = steps[index];
+    const isBlankLast = index === steps.length - 1;
+    if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown") && !isBlankLast) {
+      event.preventDefault();
+      moveStep(step.id, index + (event.key === "ArrowUp" ? -1 : 1));
+      setFocusId(`step-${step.id}`);
+      return;
+    }
+    if (event.key === "Backspace" && !step.text && !isBlankLast && index > 0) {
+      event.preventDefault();
+      setSteps((items) => items.filter((item) => item.id !== step.id));
+      setFocusId(`step-${steps[index - 1].id}`);
+      return;
+    }
+    if (event.key !== "Enter" || event.shiftKey) return;
+    event.preventDefault();
+    const next = steps[index + 1];
+    if (!step.text.trim() || !next || !next.text.trim()) { if (next) setFocusId(`step-${next.id}`); return; }
+    // Enter in the middle of the list makes room for a new step right after this one.
+    const fresh = { id: newId(), text: "" };
+    setSteps((items) => { const copy = [...items]; copy.splice(index + 1, 0, fresh); return copy; });
+    setFocusId(`step-${fresh.id}`);
   }
 
   function enterNext(event: React.KeyboardEvent, nextId: string | undefined) {
@@ -342,12 +391,18 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
 
     <div className="sheet-section">
       <span className="eyebrow">STEPS</span>
-      <ol className="sheet-checklist recipe-steps">{steps.map((step, index) => <li key={step.id}>
+      <ol className="sheet-checklist recipe-steps" ref={stepListRef}>{steps.map((step, index) => { const blankLast = index === steps.length - 1; return <li key={step.id} className={dragStepId === step.id ? "dragging" : ""}>
+        {blankLast ? <span className="step-handle" aria-hidden="true" /> : <button type="button" className="step-handle" aria-label={`Move step ${index + 1}. Use the arrow keys, or drag`}
+          onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); setDragStepId(step.id); }}
+          onPointerMove={(event) => dragStep(event, step.id)}
+          onPointerUp={() => setDragStepId(null)} onPointerCancel={() => setDragStepId(null)}
+          onKeyDown={(event) => { if (event.key === "ArrowUp" || event.key === "ArrowDown") { event.preventDefault(); moveStep(step.id, index + (event.key === "ArrowUp" ? -1 : 1)); setFocusId(`handle-${step.id}`); } }}
+          id={`handle-${step.id}`}><svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true" fill="currentColor"><circle cx="3" cy="3" r="1.4" /><circle cx="9" cy="3" r="1.4" /><circle cx="3" cy="8" r="1.4" /><circle cx="9" cy="8" r="1.4" /><circle cx="3" cy="13" r="1.4" /><circle cx="9" cy="13" r="1.4" /></svg></button>}
         <span className="step-number">{index + 1}</span>
-        <textarea id={`step-${step.id}`} rows={1} value={step.text} onChange={(event) => setStep(step.id, event.target.value)} onKeyDown={(event) => { if (!event.shiftKey) enterNext(event, steps[index + 1] ? `step-${steps[index + 1].id}` : undefined); }} placeholder={index === steps.length - 1 ? "Next step…" : "Step"} aria-label={`Step ${index + 1}`} />
-        {index < steps.length - 1 && <button type="button" className="sheet-remove" aria-label={`Remove step ${index + 1}`} onClick={() => setSteps((items) => items.filter((other) => other.id !== step.id))}>×</button>}
-      </li>)}</ol>
-      <p className="sheet-hint plain">Enter moves to the next line; numbers fill themselves in.</p>
+        <textarea id={`step-${step.id}`} rows={1} value={step.text} onChange={(event) => setStep(step.id, event.target.value)} onKeyDown={(event) => stepKey(event, index)} placeholder={blankLast ? "Next step…" : "Step"} aria-label={`Step ${index + 1}`} />
+        {!blankLast && <button type="button" className="sheet-remove" aria-label={`Remove step ${index + 1}`} onClick={() => setSteps((items) => items.filter((other) => other.id !== step.id))}>×</button>}
+      </li>; })}</ol>
+      <p className="sheet-hint plain">Drag ⠿ to reorder. Enter adds a step right below; Backspace on an empty step removes it.</p>
     </div>
   </Modal>;
 }
