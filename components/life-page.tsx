@@ -408,7 +408,11 @@ function DatesTab({ life, today }: { life: LifeState; today: string }) {
       <div className="life-memories">{MONTHS.map((label, index) => { const key = `${year}-${pad(index + 1)}`; const memory = life.months[key]; const future = key > today.slice(0, 7); return <button type="button" key={key} disabled={future} className={`life-memory ${memory?.photo ? "has-photo" : ""}`} style={{ background: memory?.photo ? undefined : future ? "transparent" : recipeTint({ id: key }) }} onClick={() => setMonth(key)} aria-label={`${MONTHS_LONG[index]}${memory?.line ? `: ${memory.line}` : ""}`}>
         {memory?.photo && <img src={memory.photo} alt="" style={photoStyle(memory.photoPosition, memory.photoZoom)} />}<span>{label.toUpperCase()}</span>
       </button>; })}</div>
-      {(() => { const latest = Object.entries(life.months).filter(([key, value]) => key.startsWith(year) && value.line).sort().pop(); return latest ? <p className="life-line serif"><span className="life-kind">{MONTHS[Number(latest[0].slice(5)) - 1].toUpperCase()} · </span>{latest[1].line}</p> : <p className="life-muted">Tap a month to add a photo and a line.</p>; })()}
+      {(() => {
+        // Every month's line, newest first.
+        const lines = Object.entries(life.months).filter(([key, value]) => key.startsWith(year) && value.line).sort(([a], [b]) => b.localeCompare(a));
+        return lines.length ? <div className="life-month-lines">{lines.map(([key, value]) => <button type="button" key={key} className="life-line serif" onClick={() => setMonth(key)}><span className="life-kind">{MONTHS[Number(key.slice(5)) - 1].toUpperCase()} · </span>{value.line}</button>)}</div> : <p className="life-muted">Tap a month to add a photo and a line.</p>;
+      })()}
     </section>
     {editing && <DateSheet item={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
     {month && <MonthSheet monthKey={month} onClose={() => setMonth(null)} />}

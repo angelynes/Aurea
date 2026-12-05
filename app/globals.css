@@ -2517,3 +2517,6 @@ p.kitchen-store-sub { cursor: default; }
 .life-memory, .kitchen-thumb, .meal-thumb, .kitchen-photo { overflow: hidden; }
 /* Zoomed out past the edges: a dark mat around the photo, like a print */
 .photo-editor-frame, .life-memory.has-photo { background-color: #26222f; }
+.life-month-lines { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.life-month-lines .life-line { margin: 0; padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; }
+.life-month-lines .life-line:hover { color: var(--primary); }
