@@ -8,6 +8,7 @@ import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-detai
 import { Placeholder } from "@tiptap/extensions";
 import { noteBodyHtml } from "@/lib/aurea/notebook";
 import { JoinAdjacentLists } from "@/lib/aurea/list-join";
+import { NoteIndent } from "@/lib/aurea/note-indent";
 
 type Props = { content: string; onChange: (html: string) => void };
 
@@ -31,6 +32,7 @@ export function NoteEditor({ content, onChange }: Props) {
       DetailsSummary,
       DetailsContent,
       JoinAdjacentLists,
+      NoteIndent,
       Placeholder.configure({
         includeChildren: true,
         placeholder: ({ node }) => node.type.name === "detailsSummary" ? "Toggle title" : node.type.name === "heading" ? "Heading" : "Start writing…  Try # heading, - bullets, [] checklist",
@@ -70,9 +72,11 @@ export function NoteEditor({ content, onChange }: Props) {
       {tool("B", active?.bold, () => chain().toggleBold().run(), "Bold")}
       {tool("I", active?.italic, () => chain().toggleItalic().run(), "Italic")}
       <span className="note-toolbar-gap" aria-hidden="true" />
-      {tool("•", active?.bullet, () => chain().toggleBulletList().run(), "Bullet list")}
-      {tool("1.", active?.ordered, () => chain().toggleOrderedList().run(), "Numbered list")}
-      {tool("☐", active?.task, () => chain().toggleTaskList().run(), "Checklist")}
+      {tool("•", active?.bullet, () => { if (!editor.commands.nestList("bulletList")) chain().toggleBulletList().run(); }, "Bullet list")}
+      {tool("1.", active?.ordered, () => { if (!editor.commands.nestList("orderedList")) chain().toggleOrderedList().run(); }, "Numbered list")}
+      {tool("☐", active?.task, () => { if (!editor.commands.nestList("taskList")) chain().toggleTaskList().run(); }, "Checklist")}
+      {tool("⇤", false, () => chain().outdent().run(), "Outdent (Shift-Tab)")}
+      {tool("⇥", false, () => chain().indent().run(), "Indent (Tab)")}
       {tool("▸", active?.toggle, () => active?.toggle ? chain().unsetDetails().run() : chain().setDetails().run(), "Toggle (fold-open section)")}
       {tool("▦", active?.table, () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(), "Table")}
     </div>
