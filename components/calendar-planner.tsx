@@ -5,7 +5,7 @@ import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import { addDays, dateKey, getMonthGrid, habitOccursOn, minutesFromTime, parseDateKey, resolvedTimeZone, sameMonth, taskIsCompletedOn, taskOccursOn, zonedNow } from "@/lib/aurea/date";
 import { parseIcs } from "@/lib/aurea/ics";
 import type { ExternalCalendarEvent, Habit, PlannedMeal, Task } from "@/lib/aurea/types";
-import { MEAL_SLOTS, mealTitle } from "@/lib/aurea/kitchen";
+import { mealSlots, mealTitle } from "@/lib/aurea/kitchen";
 import { MealModal } from "./kitchen-modals";
 import { nextOccurrence, normalizeLife } from "@/lib/aurea/life";
 import { useAurea } from "./aurea-provider";
@@ -115,7 +115,7 @@ export function CalendarPlanner() {
     }
     for (const meal of state.kitchen?.meals ?? []) {
       if (meal.date !== key || !meal.time) continue;
-      const slot = MEAL_SLOTS.find((item) => item.id === meal.slot)?.label ?? "Meal";
+      const slot = mealSlots(state.kitchen).find((item) => item.id === meal.slot)?.label ?? "Meal";
       entries.push({ key: `meal-${meal.id}`, title: `${slot} · ${mealTitle(meal, state.kitchen?.recipes ?? [])}`, start: minutesFromTime(meal.time) ?? 0, color: "#f1dcd6", legend: "Meals", done: false, meal });
     }
     for (const item of normalizeLife(state.life).dates) {

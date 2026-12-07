@@ -20,7 +20,7 @@ import {
 } from "@/lib/aurea/date";
 import Link from "next/link";
 import type { Habit, PlannedMeal, Task } from "@/lib/aurea/types";
-import { MEAL_SLOTS, cookTime, mealTitle } from "@/lib/aurea/kitchen";
+import { cookTime, mealSlots, mealTitle } from "@/lib/aurea/kitchen";
 import { MealModal } from "./kitchen-modals";
 import { TodayCheckIn } from "./check-in";
 import { nextOccurrence, normalizeLife } from "@/lib/aurea/life";
@@ -284,7 +284,7 @@ export function TodayPlanner() {
     ...dayMeals.filter((meal) => meal.time).map((meal) => {
       const start = minutesFromTime(meal.time) ?? 0;
       const recipe = meal.recipeId ? recipesById.get(meal.recipeId) : undefined;
-      const slotLabel = MEAL_SLOTS.find((slot) => slot.id === meal.slot)?.label ?? "Meal";
+      const slotLabel = mealSlots(state.kitchen).find((slot) => slot.id === meal.slot)?.label ?? "Meal";
       return { key: `meal-${meal.id}`, start, end: start + (recipe?.minutes ?? 30), title: `${slotLabel} · ${mealTitle(meal, recipesById)}`, done: isPast(meal.time, recipe?.minutes ?? 30, selectedDate), open: () => setMealModal({ open: true, meal }) };
     }),
   ].sort((a, b) => a.start - b.start || a.title.localeCompare(b.title));
@@ -423,7 +423,7 @@ export function TodayPlanner() {
 
           <div className="panel today-menu">
             <div className="panel-heading"><div><h2>{isToday ? "Today’s menu" : "Menu"}</h2></div><Link href="/kitchen">Open Kitchen →</Link></div>
-            {MEAL_SLOTS.map((slot) => {
+            {mealSlots(state.kitchen).map((slot) => {
               const meals = dayMeals.filter((meal) => meal.slot === slot.id);
               return <div className="today-menu-row" key={slot.id}>
                 <span>{slot.label}</span>

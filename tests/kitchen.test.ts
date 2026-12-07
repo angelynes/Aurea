@@ -131,3 +131,35 @@ describe("custom meal types", () => {
     expect(mealTypeLabel("Dessert")).toBe("Dessert");
   });
 });
+
+import { mealSlots, removeMealType, renameMealType } from "@/lib/aurea/kitchen";
+
+describe("editing meal types", () => {
+  const recipe = (id: string, mealType?: string) => ({ id, title: id, mealType, ingredients: [], steps: [], createdAt: "", updatedAt: "" });
+  const base = () => ({ ...emptyKitchen(), mealTypes: ["Sauce", "Dessert"], recipes: [recipe("a", "Sauce"), recipe("b", "dinner")] });
+
+  it("renames your own meal type on every recipe", () => {
+    const next = renameMealType(base(), "Sauce", "Sauces & dips");
+    expect(next.mealTypes).toEqual(["Sauces & dips", "Dessert"]);
+    expect(next.recipes[0].mealType).toBe("Sauces & dips");
+  });
+  it("renaming onto a built-in name merges into it", () => {
+    const next = renameMealType(base(), "Sauce", "Dinner");
+    expect(next.mealTypes).toEqual(["Dessert"]);
+    expect(next.recipes[0].mealType).toBe("dinner");
+  });
+  it("renames a built-in meal by label, and resets when cleared", () => {
+    const renamed = renameMealType(base(), "dinner", "Supper");
+    expect(mealSlots(renamed).find((slot) => slot.id === "dinner")?.label).toBe("Supper");
+    expect(renamed.recipes[1].mealType).toBe("dinner");
+    expect(mealSlots(renameMealType(renamed, "dinner", "")).find((slot) => slot.id === "dinner")?.label).toBe("Dinner");
+  });
+  it("removes your own type from recipes, and hides or shows a built-in", () => {
+    const removed = removeMealType(base(), "Sauce");
+    expect(removed.mealTypes).toEqual(["Dessert"]);
+    expect(removed.recipes[0].mealType).toBeUndefined();
+    const hidden = removeMealType(base(), "snack");
+    expect(mealSlots(hidden).find((slot) => slot.id === "snack")?.hidden).toBe(true);
+    expect(mealSlots(removeMealType(hidden, "snack")).find((slot) => slot.id === "snack")?.hidden).toBe(false);
+  });
+});

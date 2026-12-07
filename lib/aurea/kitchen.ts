@@ -12,12 +12,19 @@ export const mealSlotLabel = (slot: MealSlot) => MEAL_SLOTS.find((item) => item.
 
 export const isMealSlot = (value: unknown): value is MealSlot => MEAL_SLOTS.some((item) => item.id === value);
 
-/** "Dinner" for a built-in meal, or the name you gave your own. */
-export const mealTypeLabel = (value: string) => MEAL_SLOTS.find((item) => item.id === value)?.label ?? value;
+type MealSettings = { mealTypes?: string[]; mealLabels?: Partial<Record<MealSlot, string>>; hiddenMeals?: MealSlot[] };
+
+/** The four built-in meals with your names for them. */
+export function mealSlots(kitchen?: MealSettings) {
+  return MEAL_SLOTS.map((slot) => ({ id: slot.id, label: kitchen?.mealLabels?.[slot.id]?.trim() || slot.label, hidden: Boolean(kitchen?.hiddenMeals?.includes(slot.id)) }));
+}
+
+/** "Dinner" (or your name for it) for a built-in meal, or the name you gave your own. */
+export const mealTypeLabel = (value: string, kitchen?: MealSettings) => mealSlots(kitchen).find((item) => item.id === value)?.label ?? value;
 
 /** The meal types you added, without repeats or clashes with the built-in four. */
-export function customMealTypes(kitchen: { mealTypes?: string[] }, extra: (string | undefined)[] = []) {
-  const seen = new Set(MEAL_SLOTS.flatMap((slot) => [slot.id, slot.label.toLowerCase()]));
+export function customMealTypes(kitchen: MealSettings, extra: (string | undefined)[] = []) {
+  const seen = new Set(mealSlots(kitchen).flatMap((slot) => [slot.id, slot.label.toLowerCase(), MEAL_SLOTS.find((item) => item.id === slot.id)!.label.toLowerCase()]));
   const out: string[] = [];
   for (const raw of [...(kitchen.mealTypes ?? []), ...extra]) {
     const name = raw?.trim();
@@ -26,6 +33,48 @@ export function customMealTypes(kitchen: { mealTypes?: string[] }, extra: (strin
     out.push(name);
   }
   return out;
+}
+
+/** Find the meal a typed name means: a built-in (by either name) or one of yours. */
+export function matchMealType(kitchen: MealSettings, name: string) {
+  const key = name.trim().toLowerCase();
+  const slot = mealSlots(kitchen).find((item) => item.id === key || item.label.toLowerCase() === key || MEAL_SLOTS.find((base) => base.id === item.id)!.label.toLowerCase() === key);
+  if (slot) return slot.id as string;
+  return customMealTypes(kitchen).find((item) => item.toLowerCase() === key);
+}
+
+/** Rename a meal type. Built-ins keep their place on the week plan; your own are renamed on every recipe. */
+export function renameMealType(kitchen: KitchenState, from: string, to: string): KitchenState {
+  const name = to.trim();
+  if (isMealSlot(from)) {
+    const labels = { ...(kitchen.mealLabels ?? {}) };
+    const base = MEAL_SLOTS.find((slot) => slot.id === from)!.label;
+    if (!name || name === base) delete labels[from]; else labels[from] = name;
+    return { ...kitchen, mealLabels: labels };
+  }
+  if (!name || name === from) return kitchen;
+  const target = matchMealType({ ...kitchen, mealTypes: (kitchen.mealTypes ?? []).filter((item) => item.toLowerCase() !== from.toLowerCase()) }, name) ?? name;
+  const same = (value?: string) => value?.toLowerCase() === from.toLowerCase();
+  return {
+    ...kitchen,
+    mealTypes: customMealTypes({ ...kitchen, mealTypes: (kitchen.mealTypes ?? []).map((item) => same(item) ? target : item) }).filter((item) => !isMealSlot(target) || item !== target),
+    recipes: kitchen.recipes.map((recipe) => same(recipe.mealType) ? { ...recipe, mealType: target } : recipe),
+  };
+}
+
+/** Remove one of your meal types (recipes that used it go back to no meal), or hide/show a built-in one. */
+export function removeMealType(kitchen: KitchenState, name: string): KitchenState {
+  if (isMealSlot(name)) {
+    const hidden = new Set(kitchen.hiddenMeals ?? []);
+    if (hidden.has(name)) hidden.delete(name); else hidden.add(name);
+    return { ...kitchen, hiddenMeals: [...hidden] };
+  }
+  const same = (value?: string) => value?.toLowerCase() === name.toLowerCase();
+  return {
+    ...kitchen,
+    mealTypes: (kitchen.mealTypes ?? []).filter((item) => !same(item)),
+    recipes: kitchen.recipes.map((recipe) => same(recipe.mealType) ? { ...recipe, mealType: undefined } : recipe),
+  };
 }
 
 export const AISLES: { id: Aisle; label: string; color: string }[] = [
@@ -62,6 +111,8 @@ export function normalizeKitchen(input: Partial<KitchenState> | undefined): Kitc
     itemStores: input.itemStores ?? {},
     itemAisles: input.itemAisles ?? {},
     mealTypes: Array.isArray(input.mealTypes) ? input.mealTypes : [],
+    mealLabels: input.mealLabels && typeof input.mealLabels === "object" ? input.mealLabels : {},
+    hiddenMeals: Array.isArray(input.hiddenMeals) ? input.hiddenMeals : [],
   };
 }
 

@@ -222,6 +222,10 @@ export type KitchenState = {
   itemAisles: Record<string, Aisle>;
   /** Meal types you added besides Breakfast, Lunch, Dinner and Snack. */
   mealTypes?: string[];
+  /** Your own names for Breakfast, Lunch, Dinner and Snack. */
+  mealLabels?: Partial<Record<MealSlot, string>>;
+  /** Built-in meals left out of the recipe meal choices. */
+  hiddenMeals?: MealSlot[];
 };
 
 export type NoteFolder = {

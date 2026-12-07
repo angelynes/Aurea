@@ -2658,3 +2658,18 @@ p.kitchen-store-sub { cursor: default; }
 .recipe-steps button.step-handle:hover, .recipe-steps button.step-handle:focus-visible { color: var(--secondary); background: var(--very-light); }
 .recipe-steps li.dragging { background: var(--very-light); border-radius: 12px; box-shadow: 0 6px 18px rgba(47, 42, 61, .12); }
 .recipe-steps li.dragging .step-handle { cursor: grabbing; color: var(--primary); }
+
+/* Edit meal types */
+.recipe-section-head { display: flex; justify-content: space-between; align-items: center; }
+.recipe-section-head .text-button { font-size: 13px; min-height: 32px; }
+.meal-edit-list { display: grid; margin-top: 6px; }
+.meal-edit-row { display: flex; align-items: center; gap: 10px; min-height: 46px; border-bottom: 1px solid var(--line); }
+.meal-edit-row input { flex: 1; min-width: 0; padding: 8px 0; border: 0; background: transparent; font: inherit; font-size: 15px; color: var(--ink); }
+.meal-edit-row input:focus { outline: none; }
+.meal-edit-row:focus-within { border-bottom-color: var(--primary); }
+.meal-edit-row small { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.meal-edit-row .text-button { font-size: 13px; min-width: 44px; }
+.meal-edit-row.hidden input { color: var(--muted); text-decoration: line-through; }
+.meal-edit-add { padding: 8px 0 4px; }
+.meal-edit-add .recipe-meal-add { min-height: 40px; padding: 0; border: 0; background: transparent; font: inherit; font-size: 14px; color: var(--secondary); cursor: pointer; }
+.meal-edit-add .recipe-meal-input { width: 100%; box-sizing: border-box; }

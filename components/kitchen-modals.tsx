@@ -4,7 +4,7 @@ import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { CroppedPhoto, PHOTO_CENTER, PhotoEditor } from "./photo-frame";
 import { useAurea } from "./aurea-provider";
 import { zonedNow } from "@/lib/aurea/date";
-import { AISLES, MEAL_SLOTS, cookTime, customMealTypes, groceryKey, isMealSlot, mealSlotLabel, mealTypeLabel, recipeTags, recipeTint, tagTint, type GroceryLine } from "@/lib/aurea/kitchen";
+import { AISLES, MEAL_SLOTS, cookTime, customMealTypes, groceryKey, isMealSlot, matchMealType, mealSlotLabel, mealSlots, mealTypeLabel, removeMealType, renameMealType, recipeTags, recipeTint, tagTint, type GroceryLine } from "@/lib/aurea/kitchen";
 import type { Aisle, MealSlot, PlannedMeal, Recipe, RecipeIngredient } from "@/lib/aurea/types";
 
 const newId = () => crypto.randomUUID();
@@ -114,13 +114,13 @@ export function MealModal({ open, onClose, meal, defaultDate, defaultSlot = "din
     <input id="meal-query" className="sheet-title" autoFocus={!meal} autoComplete="off" value={query} onChange={(event) => { setQuery(event.target.value); if (chosen && event.target.value !== chosen.title) setRecipeId(""); }} placeholder="Search recipes or type a meal" />
     {chosen ? <div className="meal-picked"><RecipeThumb recipe={chosen} /><span><strong>{chosen.title}</strong><small>{[chosen.minutes ? cookTime(chosen.minutes) : null, `${chosen.ingredients.length} ingredients`].filter(Boolean).join(" · ")}</small></span><button type="button" className="text-button" onClick={() => { setRecipeId(""); setQuery(""); }}>Change</button></div>
       : <div className="meal-options">
-        {matches.map((recipe) => <button type="button" key={recipe.id} className="meal-option" onClick={() => choose(recipe)}><RecipeThumb recipe={recipe} /><span><strong>{recipe.title}</strong><small>{[recipe.minutes ? cookTime(recipe.minutes) : null, recipe.mealType ? mealTypeLabel(recipe.mealType) : null, recipe.favorite ? "★ Favorite" : null].filter(Boolean).join(" · ")}</small></span></button>)}
+        {matches.map((recipe) => <button type="button" key={recipe.id} className="meal-option" onClick={() => choose(recipe)}><RecipeThumb recipe={recipe} /><span><strong>{recipe.title}</strong><small>{[recipe.minutes ? cookTime(recipe.minutes) : null, recipe.mealType ? mealTypeLabel(recipe.mealType, state.kitchen) : null, recipe.favorite ? "★ Favorite" : null].filter(Boolean).join(" · ")}</small></span></button>)}
         {text && <div className="meal-option plain"><span className="meal-thumb add" aria-hidden="true">＋</span><span><strong>Just call it “{text}”</strong><small>For meals without a recipe, like Leftovers or Eat out</small></span></div>}
         {!recipes.length && !text && <p className="sheet-hint">No recipes yet. Type a name like Tacos or Eat out, or add recipes in Kitchen.</p>}
       </div>}
     <div className="sheet-rows" style={{ marginTop: 18 }}>
       <label className="sheet-row"><span>Day</span><input name="date" type="date" required defaultValue={meal?.date ?? defaultDate} /></label>
-      <div className="sheet-row"><span>Meal</span><div className="sheet-pills" role="radiogroup" aria-label="Meal">{MEAL_SLOTS.map((item) => <button type="button" role="radio" aria-checked={slot === item.id} key={item.id} className={slot === item.id ? "active" : ""} onClick={() => setSlot(item.id)}>{item.label}</button>)}</div></div>
+      <div className="sheet-row"><span>Meal</span><div className="sheet-pills" role="radiogroup" aria-label="Meal">{mealSlots(state.kitchen).map((item) => <button type="button" role="radio" aria-checked={slot === item.id} key={item.id} className={slot === item.id ? "active" : ""} onClick={() => setSlot(item.id)}>{item.label}</button>)}</div></div>
       <label className="sheet-row"><span>Time</span><input name="time" type="time" defaultValue={meal?.time ?? ""} /></label>
       {chosen && <div className="sheet-row"><span>Servings</span><div className="cal-segment kitchen-servings"><button type="button" aria-label="Fewer servings" onClick={() => setServings(Math.max(1, (servings || chosen.serves || 1) - 1))}>−</button><span>{servings || chosen.serves || 1}</span><button type="button" aria-label="More servings" onClick={() => setServings((servings || chosen.serves || 1) + 1)}>＋</button></div></div>}
     </div>
@@ -146,8 +146,7 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
   const fileRef = useRef<HTMLInputElement>(null);
   const [photoError, setPhotoError] = useState("");
   const [mealType, setMealType] = useState("");
-  const [newMeals, setNewMeals] = useState<string[]>([]);
-  const [removedMeals, setRemovedMeals] = useState<string[]>([]);
+  const [editingMeals, setEditingMeals] = useState(false);
   const [mealDraft, setMealDraft] = useState<string | null>(null);
   const [favorite, setFavorite] = useState(false);
   const [tags, setTags] = useState<string[]>([]);
@@ -165,8 +164,7 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
     setPhotoZoom(recipe?.photoZoom ?? 1);
     setPhotoError("");
     setMealType(recipe?.mealType ?? "");
-    setNewMeals([]);
-    setRemovedMeals([]);
+    setEditingMeals(false);
     setMealDraft(null);
     setFavorite(Boolean(recipe?.favorite));
     setTags(recipe?.tags ?? []);
@@ -295,7 +293,7 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
     updateKitchen((kitchen) => ({
       ...kitchen,
       recipes: recipe ? kitchen.recipes.map((item) => item.id === recipe.id ? next : item) : [...kitchen.recipes, next],
-      mealTypes: customMealTypes({ mealTypes: [...(kitchen.mealTypes ?? []), ...newMeals].filter((name) => !removedMeals.includes(name.toLowerCase())) }, isMealSlot(mealType) ? [] : [mealType]),
+      mealTypes: customMealTypes(kitchen, isMealSlot(mealType) ? [] : [mealType]),
     }));
     onSaved?.(next.id);
     onClose();
@@ -332,32 +330,56 @@ export function RecipeModal({ open, onClose, recipe, onSaved }: { open: boolean;
     {titleError && <p className="sheet-hint error">Give your recipe a name.</p>}
     <input name="description" className="recipe-description-input" defaultValue={recipe?.description ?? ""} placeholder="A short description, like “braised short ribs”" aria-label="Short description" autoComplete="off" />
     <div className="recipe-quick-meta">
-      <span className="recipe-time">◷ <input name="hours" type="number" min={0} inputMode="numeric" defaultValue={recipe?.minutes && recipe.minutes >= 60 ? Math.floor(recipe.minutes / 60) : ""} placeholder="0" aria-label="Hours" /> h <input name="minutes" type="number" min={0} max={59} inputMode="numeric" defaultValue={recipe?.minutes ? recipe.minutes % 60 || "" : ""} placeholder="0" aria-label="Minutes" /> min</span>
+      <span className="recipe-time">◷ <input name="hours" type="number" min={0} inputMode="numeric" defaultValue={recipe?.minutes && recipe.minutes >= 60 ? Math.floor(recipe.minutes / 60) : ""} placeholder="–" aria-label="Hours" /> h <input name="minutes" type="number" min={0} max={59} inputMode="numeric" defaultValue={recipe?.minutes ? recipe.minutes % 60 || "" : ""} placeholder="–" aria-label="Minutes" /> min</span>
       <label>Serves <input name="serves" type="number" min={1} inputMode="numeric" defaultValue={recipe?.serves ?? ""} placeholder="–" aria-label="Serves" /></label>
     </div>
 
     <div className="sheet-section">
-      <span className="eyebrow">MEAL</span>
       {(() => {
-        const custom = customMealTypes({ mealTypes: [...(state.kitchen?.mealTypes ?? []), ...newMeals].filter((name) => !removedMeals.includes(name.toLowerCase())) }, isMealSlot(mealType) ? [] : [mealType]);
-        const options = [...MEAL_SLOTS, ...custom.map((name) => ({ id: name, label: name }))];
+        const kitchen = state.kitchen ?? { mealTypes: [] };
+        const slots = mealSlots(kitchen);
+        const custom = customMealTypes(kitchen, isMealSlot(mealType) ? [] : [mealType]);
+        const usedBy = (id: string) => (state.kitchen?.recipes ?? []).filter((item) => item.id !== recipe?.id && item.mealType?.toLowerCase() === id.toLowerCase()).length + (mealType.toLowerCase() === id.toLowerCase() ? 1 : 0);
         const addMeal = () => {
           const name = (mealDraft ?? "").trim();
           setMealDraft(null);
           if (!name) return;
-          const builtIn = MEAL_SLOTS.find((slot) => slot.label.toLowerCase() === name.toLowerCase() || slot.id === name.toLowerCase());
-          const existing = custom.find((other) => other.toLowerCase() === name.toLowerCase());
-          if (!builtIn && !existing) { setNewMeals([...newMeals, name]); setRemovedMeals(removedMeals.filter((other) => other !== name.toLowerCase())); }
-          setMealType(builtIn?.id ?? existing ?? name);
+          const existing = matchMealType(kitchen, name);
+          if (!existing) updateKitchen((current) => ({ ...current, mealTypes: [...(current.mealTypes ?? []), name] }));
+          if (!editingMeals) setMealType(existing ?? name);
         };
+        const rename = (from: string, to: string) => {
+          if (!isMealSlot(from) && !to.trim()) return;
+          const target = !isMealSlot(from) ? matchMealType({ ...kitchen, mealTypes: custom.filter((item) => item !== from) }, to) ?? to.trim() : from;
+          updateKitchen((current) => renameMealType(current, from, to));
+          if (mealType.toLowerCase() === from.toLowerCase() && !isMealSlot(from)) setMealType(target);
+        };
+        const remove = (id: string) => {
+          updateKitchen((current) => removeMealType(current, id));
+          if (!isMealSlot(id) && mealType.toLowerCase() === id.toLowerCase()) setMealType("");
+        };
+        const addField = mealDraft === null
+          ? <button type="button" className="recipe-meal-add" onClick={() => setMealDraft("")}>＋ Add</button>
+          : <input className="recipe-meal-input" autoFocus value={mealDraft} placeholder="e.g. Dessert" aria-label="New meal type" onChange={(event) => setMealDraft(event.target.value)} onBlur={addMeal} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addMeal(); } if (event.key === "Escape") { event.preventDefault(); setMealDraft(null); } }} />;
         return <>
-          <div className="recipe-meal-segment" role="radiogroup" aria-label="Meal">
-            {options.map((slot) => <button type="button" role="radio" key={slot.id} className={mealType === slot.id ? "on" : ""} aria-checked={mealType === slot.id} onClick={() => setMealType(mealType === slot.id ? "" : slot.id)}>{slot.label}</button>)}
-            {mealDraft === null
-              ? <button type="button" className="recipe-meal-add" onClick={() => setMealDraft("")}>＋ Add</button>
-              : <input className="recipe-meal-input" autoFocus value={mealDraft} placeholder="e.g. Dessert" aria-label="New meal type" onChange={(event) => setMealDraft(event.target.value)} onBlur={addMeal} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addMeal(); } if (event.key === "Escape") { event.preventDefault(); setMealDraft(null); } }} />}
-          </div>
-          {mealType && !isMealSlot(mealType) && <button type="button" className="recipe-meal-remove" onClick={() => { setRemovedMeals([...removedMeals, mealType.toLowerCase()]); setNewMeals(newMeals.filter((name) => name !== mealType)); setMealType(""); }}>Remove “{mealType}” from meal types</button>}
+          <div className="recipe-section-head"><span className="eyebrow">MEAL</span><button type="button" className="text-button" onClick={() => { setEditingMeals(!editingMeals); setMealDraft(null); }}>{editingMeals ? "Done" : "Edit"}</button></div>
+          {editingMeals ? <div className="meal-edit-list">
+            {[...slots.map((slot) => ({ id: slot.id as string, label: slot.label, hidden: slot.hidden, builtIn: true })), ...custom.map((name) => ({ id: name, label: name, hidden: false, builtIn: false }))].map((item) => {
+              const uses = usedBy(item.id);
+              return <div key={item.id} className={`meal-edit-row ${item.hidden ? "hidden" : ""}`}>
+                <input defaultValue={item.label} aria-label={`Rename ${item.label}`} placeholder={item.builtIn ? MEAL_SLOTS.find((slot) => slot.id === item.id)?.label : "Name"} onBlur={(event) => { if (event.target.value.trim() !== item.label) rename(item.id, event.target.value); }} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }} />
+                <small>{item.hidden ? "Hidden" : uses ? `${uses} ${uses === 1 ? "recipe" : "recipes"}` : ""}</small>
+                {item.builtIn
+                  ? <button type="button" className="text-button" onClick={() => remove(item.id)} aria-label={item.hidden ? `Show ${item.label}` : `Hide ${item.label}`}>{item.hidden ? "Show" : "Hide"}</button>
+                  : <button type="button" className="sheet-remove" onClick={() => remove(item.id)} aria-label={`Delete ${item.label}${uses ? `, used by ${uses} ${uses === 1 ? "recipe" : "recipes"}` : ""}`}>×</button>}
+              </div>;
+            })}
+            <div className="meal-edit-add">{addField}</div>
+            <p className="sheet-hint plain">Renaming Breakfast, Lunch, Dinner or Snack renames them on your week plan too. Hiding one only takes it out of recipe choices. Deleting your own type clears it from its recipes.</p>
+          </div> : <div className="recipe-meal-segment" role="radiogroup" aria-label="Meal">
+            {[...slots.filter((slot) => !slot.hidden || slot.id === mealType), ...custom.map((name) => ({ id: name, label: name }))].map((slot) => <button type="button" role="radio" key={slot.id} className={mealType === slot.id ? "on" : ""} aria-checked={mealType === slot.id} onClick={() => setMealType(mealType === slot.id ? "" : slot.id)}>{slot.label}</button>)}
+            {addField}
+          </div>}
         </>;
       })()}
     </div>
