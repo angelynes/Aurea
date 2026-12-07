@@ -7,6 +7,7 @@ import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table
 import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-details";
 import { Placeholder } from "@tiptap/extensions";
 import { noteBodyHtml } from "@/lib/aurea/notebook";
+import { JoinAdjacentLists } from "@/lib/aurea/list-join";
 
 type Props = { content: string; onChange: (html: string) => void };
 
@@ -29,6 +30,7 @@ export function NoteEditor({ content, onChange }: Props) {
       Details.configure({ persist: true, HTMLAttributes: { class: "note-toggle" } }),
       DetailsSummary,
       DetailsContent,
+      JoinAdjacentLists,
       Placeholder.configure({
         includeChildren: true,
         placeholder: ({ node }) => node.type.name === "detailsSummary" ? "Toggle title" : node.type.name === "heading" ? "Heading" : "Start writing…  Try # heading, - bullets, [] checklist",
