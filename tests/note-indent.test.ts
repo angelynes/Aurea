@@ -50,3 +50,21 @@ describe("indent", () => {
     expect(state.doc.firstChild!.attrs.indent).toBe(2);
   });
 });
+
+describe("Tab under a list", () => {
+  const ol = (...items: object[]) => ({ type: "orderedList", content: items });
+  it("tucks a bullet list that sits between two numbered lists under the item above", () => {
+    const doc = { type: "doc", content: [ol(li(p("Watchlist"))), { type: "bulletList", content: [li(p("All stocks"))] }, ol(li(p("Price Chart")))] };
+    const next = run(stateAt(doc, (text) => text === "All stocks"), indentCommand);
+    const watch = next.doc.firstChild!.firstChild!;
+    expect(watch.child(1).type.name).toBe("bulletList");
+    expect(watch.child(1).textContent).toBe("All stocks");
+    expect(next.selection.$from.parent.textContent).toBe("All stocks");
+  });
+  it("tucks a plain line right after a list into its last item", () => {
+    const doc = { type: "doc", content: [ol(li(p("Watchlist"))), p("note")] };
+    const next = run(stateAt(doc, (text) => text === "note"), indentCommand);
+    expect(next.doc.childCount).toBe(1);
+    expect(next.doc.firstChild!.firstChild!.child(1).textContent).toBe("note");
+  });
+});
