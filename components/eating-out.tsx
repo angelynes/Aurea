@@ -46,7 +46,7 @@ export function EatingOut({ kitchen, today, selectedId, onSelect, onVisit, onEdi
     <button className="primary-button" onClick={() => onVisit({ date: today })}>＋ Add a restaurant</button>
   </section>;
 
-  return <div className="kitchen-recipes-layout">
+  return <div className="kitchen-recipes-layout eo-layout">
     <section className="kitchen-recipe-list">
       <div className="rf" ref={menuRef}>
         <label className="rf-search">

@@ -2742,3 +2742,17 @@ p.kitchen-store-sub { cursor: default; }
 .eo-min > span { padding: 0 8px 0 6px; color: var(--muted); white-space: nowrap; }
 .eo-min button { flex: 1; min-height: 34px; border: 0; border-radius: 9px; background: transparent; font: inherit; color: var(--secondary); cursor: pointer; white-space: nowrap; }
 .eo-min button.on { background: var(--card); color: var(--primary); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
+
+/* Keep the filter controls inside the list column (they wrapped into the page beside them) */
+.kitchen-recipes-layout.eo-layout { grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); }
+.kitchen-recipe-list, .rf { min-width: 0; }
+.rf-row { flex-wrap: wrap; row-gap: 8px; }
+.rf-menu-wrap { min-width: 0; max-width: 100%; }
+.rf-menu-button { min-width: 0; max-width: 100%; }
+.rf-menu-button b { min-width: 0; white-space: nowrap; }
+.eo-min { min-width: 0; }
+.eo-min button { min-width: 0; padding: 0 4px; }
+.eo-min > span { padding: 0 4px; }
+.kitchen-recipe-item > span:last-child small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1100px) { .kitchen-recipes-layout.eo-layout { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: 32px; } }
+@media (max-width: 860px) { .kitchen-recipes-layout.eo-layout { grid-template-columns: 1fr; gap: 28px; } }
