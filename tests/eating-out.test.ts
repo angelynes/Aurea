@@ -47,3 +47,10 @@ describe("restaurant ratings", () => {
     expect(sortRestaurants({ restaurants, visits }, "2026-12-08", "rating").map((item) => item.restaurant.id)).toEqual(["b", "a", "c"]);
   });
 });
+
+describe("half stars", () => {
+  it("averages half-star ratings", () => {
+    const v = (id: string, rating: number): RestaurantVisit => ({ id, restaurantId: "a", date: "2026-12-01", rating, dishes: [], createdAt: "", updatedAt: "" });
+    expect(summarizeRestaurant({ visits: [v("1", 4.5), v("2", 0.5)] }, place("a", "Tsujita"), "2026-12-08")).toMatchObject({ average: 2.5, rated: 2 });
+  });
+});

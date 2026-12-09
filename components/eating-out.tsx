@@ -215,8 +215,17 @@ export function VisitModal({ draft, onClose, onSaved }: { draft: VisitDraft | nu
 
     {!planned && <div className="sheet-section">
       <span className="eyebrow">HOW WAS IT?</span>
-      <div className="eo-star-input" role="radiogroup" aria-label="Rating">{[1, 2, 3, 4, 5].map((value) => <button type="button" role="radio" key={value} aria-checked={rating === value} aria-label={`${value} ${value === 1 ? "star" : "stars"}`} className={value <= rating ? "on" : ""} onClick={() => setRating(rating === value ? 0 : value)}>★</button>)}</div>
-      <p className="sheet-hint plain">{rating ? `${rating} of 5 · tap the same star again to clear` : "Tap a star to rate this meal."}</p>
+      <div className="eo-star-input" role="radiogroup" aria-label="Rating" onKeyDown={(event) => {
+        if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+        event.preventDefault();
+        const next = Math.max(0.5, Math.min(5, (rating || 0) + (event.key === "ArrowRight" ? 0.5 : -0.5)));
+        setRating(next);
+        (event.currentTarget.querySelector(`[data-value="${next}"]`) as HTMLButtonElement | null)?.focus();
+      }}>{[1, 2, 3, 4, 5].map((star) => <span key={star} className="eo-star-slot" style={{ ["--fill" as string]: `${Math.max(0, Math.min(1, rating - star + 1)) * 100}%` }}>
+        <span className="eo-star-glyph" aria-hidden="true">★</span>
+        {[star - 0.5, star].map((value) => <button type="button" role="radio" key={value} data-value={value} className={value % 1 ? "half left" : "half right"} aria-checked={rating === value} tabIndex={rating === value || (!rating && value === 0.5) ? 0 : -1} aria-label={`${value} ${value === 1 ? "star" : "stars"}`} onClick={() => setRating(rating === value ? 0 : value)} />)}
+      </span>)}</div>
+      <p className="sheet-hint plain">{rating ? `${rating} of 5 · tap the left or right half of a star for halves · tap the same spot again to clear` : "Tap the left half of a star for a half, the right half for a whole."}</p>
     </div>}
 
     <div className="sheet-section">
@@ -240,7 +249,7 @@ export function VisitModal({ draft, onClose, onSaved }: { draft: VisitDraft | nu
 
 /** Five stars, filled to `value` (halves shown by a partly filled star). */
 function Stars({ value, small }: { value: number; small?: boolean }) {
-  return <span className={`eo-stars ${small ? "small" : ""}`} role="img" aria-label={`${value.toFixed(value % 1 ? 1 : 0)} out of 5 stars`}>
+  return <span className={`eo-stars ${small ? "small" : ""}`} role="img" aria-label={`${value % 1 ? value.toFixed(1) : value} out of 5 stars`}>
     {[1, 2, 3, 4, 5].map((index) => <span key={index} aria-hidden="true" style={{ ["--fill" as string]: `${Math.max(0, Math.min(1, value - index + 1)) * 100}%` }}>★</span>)}
   </span>;
 }

@@ -39,7 +39,7 @@ export function summarizeRestaurant(kitchen: Pick<KitchenState, "visits">, resta
     dishes.set(key, entry);
   }
   const usual = [...dishes.values()].sort((a, b) => b.count - a.count || Number(b.loved) - Number(a.loved) || a.name.localeCompare(b.name));
-  const ratings = eaten.map((visit) => visit.rating).filter((value): value is number => typeof value === "number" && value >= 1 && value <= 5);
+  const ratings = eaten.map((visit) => visit.rating).filter((value): value is number => typeof value === "number" && value >= 0.5 && value <= 5);
   const average = ratings.length ? Math.round((ratings.reduce((sum, value) => sum + value, 0) / ratings.length) * 10) / 10 : undefined;
   return { restaurant, eaten, planned, lastVisit: eaten[0], nextVisit: planned[0], usual, average, rated: ratings.length };
 }
