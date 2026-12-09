@@ -230,6 +230,8 @@ export type RestaurantVisit = {
   time?: string;
   dishes: DishOrder[];
   note?: string;
+  /** 1–5 stars, for a meal you had. */
+  rating?: number;
   createdAt: string;
   updatedAt: string;
 };

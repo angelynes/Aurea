@@ -17,6 +17,9 @@ export type RestaurantSummary = {
   nextVisit?: RestaurantVisit;
   /** Dishes you've ordered here, most often first; loved ones first on a tie. */
   usual: { name: string; count: number; loved: boolean; price?: string }[];
+  /** Average stars over the visits you rated, to one decimal. */
+  average?: number;
+  rated: number;
 };
 
 export function summarizeRestaurant(kitchen: Pick<KitchenState, "visits">, restaurant: Restaurant, today: string): RestaurantSummary {
@@ -36,12 +39,16 @@ export function summarizeRestaurant(kitchen: Pick<KitchenState, "visits">, resta
     dishes.set(key, entry);
   }
   const usual = [...dishes.values()].sort((a, b) => b.count - a.count || Number(b.loved) - Number(a.loved) || a.name.localeCompare(b.name));
-  return { restaurant, eaten, planned, lastVisit: eaten[0], nextVisit: planned[0], usual };
+  const ratings = eaten.map((visit) => visit.rating).filter((value): value is number => typeof value === "number" && value >= 1 && value <= 5);
+  const average = ratings.length ? Math.round((ratings.reduce((sum, value) => sum + value, 0) / ratings.length) * 10) / 10 : undefined;
+  return { restaurant, eaten, planned, lastVisit: eaten[0], nextVisit: planned[0], usual, average, rated: ratings.length };
 }
 
 /** Restaurants for the list: upcoming plans first, then most recently visited, then by name. */
-export function sortRestaurants(kitchen: Pick<KitchenState, "visits" | "restaurants">, today: string) {
-  return (kitchen.restaurants ?? []).map((restaurant) => summarizeRestaurant(kitchen, restaurant, today)).sort((a, b) =>
+export function sortRestaurants(kitchen: Pick<KitchenState, "visits" | "restaurants">, today: string, by: "recent" | "rating" = "recent") {
+  const all = (kitchen.restaurants ?? []).map((restaurant) => summarizeRestaurant(kitchen, restaurant, today));
+  if (by === "rating") return all.sort((a, b) => (b.average ?? 0) - (a.average ?? 0) || b.rated - a.rated || a.restaurant.name.localeCompare(b.restaurant.name));
+  return all.sort((a, b) =>
     Number(Boolean(b.nextVisit)) - Number(Boolean(a.nextVisit))
     || (a.nextVisit && b.nextVisit ? a.nextVisit.date.localeCompare(b.nextVisit.date) : 0)
     || (b.lastVisit?.date ?? "").localeCompare(a.lastVisit?.date ?? "")

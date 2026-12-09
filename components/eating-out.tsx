@@ -21,7 +21,8 @@ export function EatingOut({ kitchen, today, selectedId, onSelect, onVisit, onEdi
 }) {
   const { updateKitchen } = useAurea();
   const [query, setQuery] = useState("");
-  const all = sortRestaurants(kitchen, today);
+  const [sortBy, setSortBy] = useState<"recent" | "rating">("recent");
+  const all = sortRestaurants(kitchen, today, sortBy);
   const text = query.trim().toLowerCase();
   const list = all.filter(({ restaurant, usual }) => !text || [restaurant.name, restaurant.cuisine ?? "", restaurant.area ?? "", ...usual.map((dish) => dish.name)].some((value) => value.toLowerCase().includes(text)));
   const selected = all.find((item) => item.restaurant.id === selectedId) ?? list[0] ?? all[0];
@@ -40,11 +41,15 @@ export function EatingOut({ kitchen, today, selectedId, onSelect, onVisit, onEdi
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search places, cuisines or dishes" aria-label="Search restaurants" />
         </label>
+        <div className="rf-row" role="radiogroup" aria-label="Sort places">
+          <button type="button" role="radio" aria-checked={sortBy === "recent"} className={`rf-menu-button ${sortBy === "recent" ? "on" : ""}`} onClick={() => setSortBy("recent")}>Recent</button>
+          <button type="button" role="radio" aria-checked={sortBy === "rating"} className={`rf-menu-button ${sortBy === "rating" ? "on" : ""}`} onClick={() => setSortBy("rating")}>★ Best rated</button>
+        </div>
       </div>
       {list.length === 0 && <p className="kitchen-empty">No places match.</p>}
-      {list.map(({ restaurant, lastVisit, nextVisit, eaten }) => <button type="button" key={restaurant.id} className={`kitchen-recipe-item ${selected?.restaurant.id === restaurant.id ? "active" : ""}`} onClick={() => onSelect(restaurant.id)}>
+      {list.map(({ restaurant, lastVisit, nextVisit, eaten, average }) => <button type="button" key={restaurant.id} className={`kitchen-recipe-item ${selected?.restaurant.id === restaurant.id ? "active" : ""}`} onClick={() => onSelect(restaurant.id)}>
         <span className="eo-badge" aria-hidden="true">{restaurant.name.trim().charAt(0).toUpperCase()}</span>
-        <span><strong>{restaurant.favorite ? "★ " : ""}{restaurant.name}</strong><small>{[
+        <span><strong>{restaurant.favorite ? "★ " : ""}{restaurant.name}</strong><small>{average !== undefined && <b className="eo-avg">★ {average.toFixed(1)}</b>}{average !== undefined && " · "}{[
           nextVisit ? `Planned ${longDate(nextVisit.date)}` : lastVisit ? `Last ${formatShortDate(lastVisit.date)}` : "Not been yet",
           eaten.length > 1 ? `${eaten.length} visits` : null,
           restaurant.cuisine,
@@ -63,6 +68,7 @@ export function EatingOut({ kitchen, today, selectedId, onSelect, onVisit, onEdi
             selected.lastVisit ? `last on ${longDate(selected.lastVisit.date)}` : null,
             selected.nextVisit ? `next on ${longDate(selected.nextVisit.date)}` : null,
           ].filter(Boolean).join("   ·   ")}</p>
+          {selected.average !== undefined && <p className="eo-rating"><Stars value={selected.average} /><b>{selected.average.toFixed(1)}</b><span>{selected.rated === 1 ? "from 1 visit" : `average of ${selected.rated} visits`}</span></p>}
           {selected.restaurant.notes && <p className="eo-notes">{selected.restaurant.notes}</p>}
         </div>
         <div className="rp-actions">
@@ -94,6 +100,7 @@ export function EatingOut({ kitchen, today, selectedId, onSelect, onVisit, onEdi
             ? <p className="eo-muted">Meals you log here show up with what you ordered.</p>
             : <ul className="eo-visits">{selected.eaten.map((visit) => <li key={visit.id}><button type="button" onClick={() => onVisit({ visit })}>
               <span className="eo-date">{longDate(visit.date)}{visit.slot ? ` · ${slotLabel(visit.slot)}` : ""}</span>
+              {visit.rating ? <Stars value={visit.rating} small /> : <span className="eo-unrated">Rate it</span>}
               {visit.dishes.length > 0 ? <span className="eo-chips">{visit.dishes.map((dish) => <i key={dish.id} className={dish.loved ? "loved" : ""}>{dish.loved ? "♥ " : ""}{dish.name}</i>)}</span> : <span className="eo-muted">Add what you had</span>}
               {visit.note && <span className="eo-note">{visit.note}</span>}
             </button></li>)}</ul>}
@@ -118,6 +125,7 @@ export function VisitModal({ draft, onClose, onSaved }: { draft: VisitDraft | nu
   const [dishes, setDishes] = useState<DishDraft[]>([]);
   const [showNew, setShowNew] = useState(false);
   const [error, setError] = useState("");
+  const [rating, setRating] = useState(0);
   const visit = draft?.visit ?? null;
 
   useEffect(() => {
@@ -129,6 +137,7 @@ export function VisitModal({ draft, onClose, onSaved }: { draft: VisitDraft | nu
     setDishes([...(draft.visit?.dishes ?? []).map((dish) => ({ id: dish.id, name: dish.name, loved: Boolean(dish.loved), price: dish.price ?? "" })), blankDish()]);
     setShowNew(false);
     setError("");
+    setRating(draft.visit?.rating ?? 0);
   }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!draft) return null;
 
@@ -168,6 +177,7 @@ export function VisitModal({ draft, onClose, onSaved }: { draft: VisitDraft | nu
       time: String(data.get("time") || "") || undefined,
       dishes: ordered,
       note: String(data.get("note") || "").trim() || undefined,
+      rating: !planned && rating ? rating : undefined,
       createdAt: visit?.createdAt ?? now,
       updatedAt: now,
     };
@@ -203,6 +213,12 @@ export function VisitModal({ draft, onClose, onSaved }: { draft: VisitDraft | nu
       <label className="sheet-row"><span>Time</span><input name="time" type="time" defaultValue={visit?.time ?? ""} /></label>
     </div>
 
+    {!planned && <div className="sheet-section">
+      <span className="eyebrow">HOW WAS IT?</span>
+      <div className="eo-star-input" role="radiogroup" aria-label="Rating">{[1, 2, 3, 4, 5].map((value) => <button type="button" role="radio" key={value} aria-checked={rating === value} aria-label={`${value} ${value === 1 ? "star" : "stars"}`} className={value <= rating ? "on" : ""} onClick={() => setRating(rating === value ? 0 : value)}>★</button>)}</div>
+      <p className="sheet-hint plain">{rating ? `${rating} of 5 · tap the same star again to clear` : "Tap a star to rate this meal."}</p>
+    </div>}
+
     <div className="sheet-section">
       <span className="eyebrow">{planned ? "WANT TO ORDER" : "WHAT YOU HAD"}</span>
       <ul className="eo-dish-list">{dishes.map((dish, index) => { const last = index === dishes.length - 1; return <li key={dish.id}>
@@ -220,6 +236,13 @@ export function VisitModal({ draft, onClose, onSaved }: { draft: VisitDraft | nu
     </div>
     <p className="sheet-hint plain">{planned ? "A day still ahead is saved as a plan; it shows on your week and on Today." : "Logged as eaten. ♥ the dishes you'd order again."}</p>
   </Modal>;
+}
+
+/** Five stars, filled to `value` (halves shown by a partly filled star). */
+function Stars({ value, small }: { value: number; small?: boolean }) {
+  return <span className={`eo-stars ${small ? "small" : ""}`} role="img" aria-label={`${value.toFixed(value % 1 ? 1 : 0)} out of 5 stars`}>
+    {[1, 2, 3, 4, 5].map((index) => <span key={index} aria-hidden="true" style={{ ["--fill" as string]: `${Math.max(0, Math.min(1, value - index + 1)) * 100}%` }}>★</span>)}
+  </span>;
 }
 
 function addDay(date: string) {

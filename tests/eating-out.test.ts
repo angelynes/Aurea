@@ -33,3 +33,17 @@ describe("eating out", () => {
     expect(sortRestaurants({ restaurants, visits }, today).map((item) => item.restaurant.id)).toEqual(["b", "c", "a"]);
   });
 });
+
+describe("restaurant ratings", () => {
+  const rated = (id: string, restaurantId: string, date: string, rating?: number): RestaurantVisit => ({ id, restaurantId, date, rating, dishes: [], createdAt: "", updatedAt: "" });
+  const restaurants = [place("a", "Tsujita"), place("b", "Bestia"), place("c", "Gjelina")];
+  const visits = [rated("1", "a", "2026-12-06", 4), rated("2", "a", "2026-11-14", 5), rated("3", "a", "2026-10-02", 4), rated("4", "b", "2026-12-01", 5), rated("5", "c", "2026-12-01"), rated("6", "b", "2026-12-30", 1)];
+  it("averages the stars of meals you had, ignoring plans and unrated visits", () => {
+    expect(summarizeRestaurant({ visits }, restaurants[0], "2026-12-08")).toMatchObject({ average: 4.3, rated: 3 });
+    expect(summarizeRestaurant({ visits }, restaurants[1], "2026-12-08")).toMatchObject({ average: 5, rated: 1 });
+    expect(summarizeRestaurant({ visits }, restaurants[2], "2026-12-08").average).toBeUndefined();
+  });
+  it("sorts by best rated", () => {
+    expect(sortRestaurants({ restaurants, visits }, "2026-12-08", "rating").map((item) => item.restaurant.id)).toEqual(["b", "a", "c"]);
+  });
+});

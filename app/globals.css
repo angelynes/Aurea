@@ -2717,3 +2717,16 @@ p.kitchen-store-sub { cursor: default; }
 .today-menu-out:hover { text-decoration: underline; }
 .today-menu-meals .today-menu-out + *, .today-menu-meals * + .today-menu-out { margin-left: 10px; }
 @media (max-width: 860px) { .eo-head { grid-template-columns: 1fr; } .eo-head .rp-actions { flex-direction: row; flex-wrap: wrap; } }
+
+/* Restaurant ratings */
+.eo-stars { display: inline-flex; gap: 2px; font-size: 20px; line-height: 1; }
+.eo-stars.small { font-size: 14px; gap: 1px; }
+.eo-stars span { background: linear-gradient(90deg, #d9a441 var(--fill), var(--line-strong) var(--fill)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.eo-rating { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.eo-rating b { font-size: 18px; font-weight: 600; color: var(--ink); }
+.eo-avg { font-weight: 600; color: #8a6418; }
+.eo-unrated { font-size: 12px; color: var(--muted); text-decoration: underline; }
+.eo-star-input { display: flex; gap: 4px; margin-top: 6px; }
+.eo-star-input button { width: 46px; height: 46px; border: 0; border-radius: 12px; background: transparent; color: var(--line-strong); font-size: 30px; cursor: pointer; }
+.eo-star-input button.on { color: #d9a441; }
+.eo-star-input button:hover { background: var(--very-light); }
