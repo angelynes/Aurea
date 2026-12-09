@@ -2756,3 +2756,14 @@ p.kitchen-store-sub { cursor: default; }
 .kitchen-recipe-item > span:last-child small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 1100px) { .kitchen-recipes-layout.eo-layout { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: 32px; } }
 @media (max-width: 860px) { .kitchen-recipes-layout.eo-layout { grid-template-columns: 1fr; gap: 28px; } }
+
+/* Restaurant filters: four even buttons that never grow */
+.eo-filter-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.eo-filter-row .rf-menu-wrap { min-width: 0; }
+.eo-filter-button { width: 100%; min-width: 0; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 6px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--card); font: inherit; font-size: 13px; color: var(--secondary); cursor: pointer; white-space: nowrap; overflow: hidden; }
+.eo-filter-button.on { border: 1.5px solid var(--primary); color: var(--ink); font-weight: 600; }
+.eo-filter-button:disabled { opacity: .5; cursor: default; }
+.eo-caret { color: var(--muted); font-size: 10px; }
+.eo-count-badge { min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 99px; background: var(--primary); color: var(--card); font-size: 11px; font-weight: 600; display: inline-grid; place-items: center; }
+.eo-summary span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eo-summary { gap: 10px; }

@@ -25,7 +25,7 @@ export function EatingOut({ kitchen, today, selectedId, onSelect, onVisit, onEdi
   const [cuisines, setCuisines] = useState<string[]>([]);
   const [areas, setAreas] = useState<string[]>([]);
   const [minRating, setMinRating] = useState(0);
-  const [menu, setMenu] = useState<"cuisine" | "area" | "sort" | null>(null);
+  const [menu, setMenu] = useState<"cuisine" | "area" | "rating" | "sort" | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!menu) return;
@@ -53,24 +53,26 @@ export function EatingOut({ kitchen, today, selectedId, onSelect, onVisit, onEdi
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search places, cuisines or dishes" aria-label="Search restaurants" />
         </label>
-        <div className="rf-row">
+        <div className="eo-filter-row">
           <ChoiceMenu label="Cuisine" open={menu === "cuisine"} onToggle={() => setMenu(menu === "cuisine" ? null : "cuisine")} options={placeValues(kitchen.restaurants ?? [], "cuisine")} chosen={cuisines} onChange={setCuisines} empty="Add a cuisine to a place to filter by it" />
           <ChoiceMenu label="Area" open={menu === "area"} onToggle={() => setMenu(menu === "area" ? null : "area")} options={placeValues(kitchen.restaurants ?? [], "area")} chosen={areas} onChange={setAreas} empty="Add an area to a place to filter by it" />
-          <span className="rf-spacer" />
           <div className="rf-menu-wrap">
-            <button type="button" className={`rf-menu-button ${sortBy !== "recent" ? "on" : ""}`} aria-haspopup="true" aria-expanded={menu === "sort"} onClick={() => setMenu(menu === "sort" ? null : "sort")} aria-label={`Sort: ${PLACE_SORTS.find((item) => item.id === sortBy)?.label}`}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" /></svg><b>{PLACE_SORTS.find((item) => item.id === sortBy)?.label}</b></button>
+            <button type="button" className={`eo-filter-button ${minRating ? "on" : ""}`} aria-haspopup="true" aria-expanded={menu === "rating"} aria-label={`At least: ${minRating ? `${minRating} stars` : "any rating"}`} onClick={() => setMenu(menu === "rating" ? null : "rating")}>★ {minRating ? `${minRating}+` : "Any"}<span className="eo-caret" aria-hidden="true">▾</span></button>
+            {menu === "rating" && <div className="rf-menu right" role="menu">
+              <span className="rf-menu-title">AT LEAST</span>
+              {[0, 3, 4, 4.5].map((value) => <button type="button" role="menuitemradio" key={value} aria-checked={minRating === value} className={minRating === value ? "on" : ""} onClick={() => { setMinRating(value); setMenu(null); }}><span className="rf-menu-label">{value ? `★ ${value} and up` : "Any rating"}</span>{minRating === value && <span aria-hidden="true">✓</span>}</button>)}
+            </div>}
+          </div>
+          <div className="rf-menu-wrap">
+            <button type="button" className={`eo-filter-button ${sortBy !== "recent" ? "on" : ""}`} aria-haspopup="true" aria-expanded={menu === "sort"} aria-label={`Sort: ${PLACE_SORTS.find((item) => item.id === sortBy)?.label}`} onClick={() => setMenu(menu === "sort" ? null : "sort")}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" /></svg>{SHORT_SORT[sortBy]}</button>
             {menu === "sort" && <div className="rf-menu right" role="menu">
               <span className="rf-menu-title">SORT BY</span>
               {PLACE_SORTS.map((item) => <button type="button" role="menuitemradio" key={item.id} aria-checked={sortBy === item.id} className={sortBy === item.id ? "on" : ""} onClick={() => { setSortBy(item.id); setMenu(null); }}><span className="rf-menu-label">{item.label}</span>{sortBy === item.id && <span aria-hidden="true">✓</span>}</button>)}
             </div>}
           </div>
         </div>
-        <div className="eo-min" role="radiogroup" aria-label="At least">
-          <span>At least</span>
-          {[0, 3, 4, 4.5].map((value) => <button type="button" role="radio" key={value} aria-checked={minRating === value} className={minRating === value ? "on" : ""} onClick={() => setMinRating(value)}>{value ? `★ ${value}+` : "Any"}</button>)}
-        </div>
       </div>
-      {filtering && <p className="rf-count"><span>{list.length} {list.length === 1 ? "place" : "places"}</span><button type="button" className="text-button" onClick={() => { setQuery(""); setCuisines([]); setAreas([]); setMinRating(0); }}>Clear</button></p>}
+      {filtering && <p className="rf-count eo-summary"><span>{[`${list.length} ${list.length === 1 ? "place" : "places"}`, cuisines.join(", "), areas.join(", "), minRating ? `★ ${minRating}+` : ""].filter(Boolean).join(" · ")}</span><button type="button" className="text-button" onClick={() => { setQuery(""); setCuisines([]); setAreas([]); setMinRating(0); }}>Clear</button></p>}
       {list.length === 0 && <p className="kitchen-empty">No places match{minRating ? `. Places you haven’t rated don’t count toward “★ ${minRating}+”.` : "."}</p>}
       {list.map(({ restaurant, lastVisit, nextVisit, eaten, average }) => <button type="button" key={restaurant.id} className={`kitchen-recipe-item ${selected?.restaurant.id === restaurant.id ? "active" : ""}`} onClick={() => onSelect(restaurant.id)}>
         <span className="eo-badge" aria-hidden="true">{restaurant.name.trim().charAt(0).toUpperCase()}</span>
@@ -281,12 +283,14 @@ function Stars({ value, small }: { value: number; small?: boolean }) {
   </span>;
 }
 
+const SHORT_SORT: Record<PlaceSort, string> = { recent: "Recent", top: "Top", lowest: "Lowest", visits: "Most", new: "New", az: "A–Z" };
+
 /** A small menu of choices with counts; pick as many as you like. */
 function ChoiceMenu({ label, open, onToggle, options, chosen, onChange, empty }: { label: string; open: boolean; onToggle: () => void; options: { name: string; count: number }[]; chosen: string[]; onChange: (value: string[]) => void; empty: string }) {
   const has = (name: string) => chosen.some((item) => item.toLowerCase() === name.toLowerCase());
   const summary = chosen.length === 0 ? "All" : chosen.length === 1 ? chosen[0] : `${chosen[0]} +${chosen.length - 1}`;
   return <div className="rf-menu-wrap">
-    <button type="button" className={`rf-menu-button ${chosen.length ? "on" : ""}`} aria-haspopup="true" aria-expanded={open} onClick={onToggle} disabled={!options.length} title={options.length ? undefined : empty}>{label}: <b>{summary}</b><span aria-hidden="true">▾</span></button>
+    <button type="button" className={`eo-filter-button ${chosen.length ? "on" : ""}`} aria-haspopup="true" aria-expanded={open} aria-label={`${label}: ${summary}`} onClick={onToggle} disabled={!options.length} title={options.length ? undefined : empty}>{label}{chosen.length > 0 ? <span className="eo-count-badge" aria-hidden="true">{chosen.length}</span> : <span className="eo-caret" aria-hidden="true">▾</span>}</button>
     {open && <div className="rf-menu" role="menu">
       {options.map((option) => <label key={option.name} className={has(option.name) ? "on" : ""}><input type="checkbox" checked={has(option.name)} onChange={() => onChange(has(option.name) ? chosen.filter((item) => item.toLowerCase() !== option.name.toLowerCase()) : [...chosen, option.name])} /><span className="rf-menu-label">{option.name}</span><small>{option.count}</small></label>)}
       {chosen.length > 0 && <button type="button" className="rf-menu-clear" onClick={() => onChange([])}>Clear {label.toLowerCase()}</button>}
