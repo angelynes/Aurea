@@ -425,9 +425,10 @@ export function TodayPlanner() {
             <div className="panel-heading"><div><h2>{isToday ? "Today’s menu" : "Menu"}</h2></div><Link href="/kitchen">Open Kitchen →</Link></div>
             {mealSlots(state.kitchen).map((slot) => {
               const meals = dayMeals.filter((meal) => meal.slot === slot.id);
+              const outings = (state.kitchen?.visits ?? []).filter((visit) => visit.date === selectedDate && (visit.slot ?? "dinner") === slot.id);
               return <div className="today-menu-row" key={slot.id}>
                 <span>{slot.label}</span>
-                {meals.length ? <span className="today-menu-meals">{meals.map((meal) => <button type="button" key={meal.id} className={meal.recipeId ? "recipe" : ""} onClick={() => setMealModal({ open: true, meal })}>{mealTitle(meal, recipesById)}</button>)}</span> : <button type="button" className="add" onClick={() => setMealModal({ open: true, slot: slot.id })}>＋ Plan {slot.id === "snack" ? "a snack" : slot.label.toLowerCase()}</button>}
+                {meals.length || outings.length ? <span className="today-menu-meals">{meals.map((meal) => <button type="button" key={meal.id} className={meal.recipeId ? "recipe" : ""} onClick={() => setMealModal({ open: true, meal })}>{mealTitle(meal, recipesById)}</button>)}{outings.map((visit) => <Link key={visit.id} className="today-menu-out" href={`/kitchen?out=${visit.restaurantId}`}>At {(state.kitchen?.restaurants ?? []).find((place) => place.id === visit.restaurantId)?.name ?? "a restaurant"}</Link>)}</span> : <button type="button" className="add" onClick={() => setMealModal({ open: true, slot: slot.id })}>＋ Plan {slot.id === "snack" ? "a snack" : slot.label.toLowerCase()}</button>}
                 <small>{meals.map((meal) => meal.recipeId ? recipesById.get(meal.recipeId)?.minutes : undefined).filter(Boolean).map((minutes) => cookTime(minutes))[0] ?? ""}</small>
               </div>;
             })}

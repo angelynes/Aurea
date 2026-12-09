@@ -205,6 +205,35 @@ export type GroceryRun = {
   weekStart: string;
 };
 
+/** A place you eat out. */
+export type Restaurant = {
+  id: string;
+  name: string;
+  cuisine?: string;
+  /** Neighborhood, city or address. */
+  area?: string;
+  notes?: string;
+  favorite?: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** One thing you ordered on a visit. */
+export type DishOrder = { id: string; name: string; loved?: boolean; price?: string };
+
+/** A meal at a restaurant: planned when its day is still ahead, eaten once it has come. */
+export type RestaurantVisit = {
+  id: string;
+  restaurantId: string;
+  date: string;
+  slot?: MealSlot;
+  time?: string;
+  dishes: DishOrder[];
+  note?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type KitchenState = {
   recipes: Recipe[];
   meals: PlannedMeal[];
@@ -226,6 +255,8 @@ export type KitchenState = {
   mealLabels?: Partial<Record<MealSlot, string>>;
   /** Built-in meals left out of the recipe meal choices. */
   hiddenMeals?: MealSlot[];
+  restaurants?: Restaurant[];
+  visits?: RestaurantVisit[];
 };
 
 export type NoteFolder = {

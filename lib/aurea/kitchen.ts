@@ -113,6 +113,8 @@ export function normalizeKitchen(input: Partial<KitchenState> | undefined): Kitc
     mealTypes: Array.isArray(input.mealTypes) ? input.mealTypes : [],
     mealLabels: input.mealLabels && typeof input.mealLabels === "object" ? input.mealLabels : {},
     hiddenMeals: Array.isArray(input.hiddenMeals) ? input.hiddenMeals : [],
+    restaurants: Array.isArray(input.restaurants) ? input.restaurants : [],
+    visits: Array.isArray(input.visits) ? input.visits.map((visit) => ({ ...visit, dishes: visit.dishes ?? [] })) : [],
   };
 }
 

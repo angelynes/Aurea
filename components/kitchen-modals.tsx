@@ -35,7 +35,7 @@ export function resizePhoto(file: File, maxSide = 1000) {
   });
 }
 
-function Modal({ eyebrow, title, onClose, onSubmit, children, actions }: { eyebrow: string; title?: string; onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void; children: React.ReactNode; actions: React.ReactNode; wide?: boolean }) {
+export function Modal({ eyebrow, title, onClose, onSubmit, children, actions }: { eyebrow: string; title?: string; onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void; children: React.ReactNode; actions: React.ReactNode; wide?: boolean }) {
   return <div className="sheet-backdrop" role="presentation" onMouseDown={onClose}>
     <form className="task-sheet" onSubmit={onSubmit} onMouseDown={(event) => event.stopPropagation()} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); onClose(); } }} aria-label={title ?? eyebrow}>
       <div className="sheet-top"><span className="eyebrow">{eyebrow}</span><button type="button" className="sheet-close" onClick={onClose} aria-label="Close">×</button></div>
@@ -50,7 +50,7 @@ function Modal({ eyebrow, title, onClose, onSubmit, children, actions }: { eyebr
 
 /* ---------------------------------------------------------------- Meals */
 
-export function MealModal({ open, onClose, meal, defaultDate, defaultSlot = "dinner", defaultRecipeId }: { open: boolean; onClose: () => void; meal?: PlannedMeal | null; defaultDate: string; defaultSlot?: MealSlot; defaultRecipeId?: string }) {
+export function MealModal({ open, onClose, meal, defaultDate, defaultSlot = "dinner", defaultRecipeId, onEatOut }: { open: boolean; onClose: () => void; meal?: PlannedMeal | null; defaultDate: string; defaultSlot?: MealSlot; defaultRecipeId?: string; onEatOut?: (date: string, slot: MealSlot) => void }) {
   const { state, updateKitchen } = useAurea();
   const recipes = state.kitchen?.recipes ?? [];
   const plannerToday = zonedNow(state.settings.timeZone).dateKey;
@@ -119,12 +119,13 @@ export function MealModal({ open, onClose, meal, defaultDate, defaultSlot = "din
         {!recipes.length && !text && <p className="sheet-hint">No recipes yet. Type a name like Tacos or Eat out, or add recipes in Kitchen.</p>}
       </div>}
     <div className="sheet-rows" style={{ marginTop: 18 }}>
-      <label className="sheet-row"><span>Day</span><input name="date" type="date" required defaultValue={meal?.date ?? defaultDate} /></label>
+      <label className="sheet-row"><span>Day</span><input id="meal-date" name="date" type="date" required defaultValue={meal?.date ?? defaultDate} /></label>
       <div className="sheet-row"><span>Meal</span><div className="sheet-pills" role="radiogroup" aria-label="Meal">{mealSlots(state.kitchen).map((item) => <button type="button" role="radio" aria-checked={slot === item.id} key={item.id} className={slot === item.id ? "active" : ""} onClick={() => setSlot(item.id)}>{item.label}</button>)}</div></div>
       <label className="sheet-row"><span>Time</span><input name="time" type="time" defaultValue={meal?.time ?? ""} /></label>
       {chosen && <div className="sheet-row"><span>Servings</span><div className="cal-segment kitchen-servings"><button type="button" aria-label="Fewer servings" onClick={() => setServings(Math.max(1, (servings || chosen.serves || 1) - 1))}>−</button><span>{servings || chosen.serves || 1}</span><button type="button" aria-label="More servings" onClick={() => setServings((servings || chosen.serves || 1) + 1)}>＋</button></div></div>}
     </div>
     <p className="sheet-hint plain">{(meal?.logged || (!meal && defaultDate < plannerToday)) ? "This day has passed, so it’s logged as eaten and adds no groceries. " : chosen ? `Adds ${chosen.ingredients.length} ${chosen.ingredients.length === 1 ? "ingredient" : "ingredients"} to that week’s groceries. ` : ""}With a time it also shows on Today’s schedule.</p>
+    {onEatOut && !meal && <button type="button" className="text-button eo-switch" onClick={() => onEatOut((document.getElementById("meal-date") as HTMLInputElement | null)?.value || defaultDate, slot)}>Eating out instead? Pick the restaurant →</button>}
   </Modal>;
 }
 

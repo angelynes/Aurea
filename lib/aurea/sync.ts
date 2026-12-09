@@ -67,6 +67,8 @@ function firstSyncKitchen(local: AureaState, remote: AureaState) {
     itemStores: { ...mine.itemStores, ...theirs.itemStores },
     itemAisles: { ...mine.itemAisles, ...theirs.itemAisles },
     mealTypes: [...new Set([...(theirs.mealTypes ?? []), ...(mine.mealTypes ?? [])])],
+    restaurants: appendMissing(theirs.restaurants ?? [], mine.restaurants ?? []),
+    visits: appendMissing(theirs.visits ?? [], mine.visits ?? []),
   };
 }
 

@@ -5,14 +5,15 @@ import { DragEvent, FormEvent, useEffect, useMemo, useRef, useState } from "reac
 import { addDays, formatShortDate, formatTime, parseDateKey, zonedNow } from "@/lib/aurea/date";
 import { weekStart as weekStartOf } from "@/lib/aurea/review";
 import { AISLES, MEAL_SLOTS, aisleInfo, buildGroceryList, cookTime, customMealTypes, isMealSlot, mealSlots, mealTypeLabel, recipeTags, tagTint, emptyKitchen, groceryKey, mealTitle, mealsInWeek, normalizeKitchen, recipeTint, scaleAmount, weekDates, type GroceryLine } from "@/lib/aurea/kitchen";
-import type { MealSlot, PlannedMeal, Recipe, Task } from "@/lib/aurea/types";
+import type { MealSlot, PlannedMeal, Recipe, Restaurant, Task } from "@/lib/aurea/types";
 import { AureaLogo } from "./aurea-logo";
 import { CroppedPhoto } from "./photo-frame";
 import { useAurea } from "./aurea-provider";
 import { TaskModal } from "./task-modal";
+import { EatingOut, RestaurantModal, VisitModal, type VisitDraft } from "./eating-out";
 import { GroceryItemModal, GroceryRunModal, MealModal, RecipeModal, StaplesModal, StoresModal } from "./kitchen-modals";
 
-type Tab = "week" | "recipes" | "groceries";
+type Tab = "week" | "recipes" | "groceries" | "out";
 type GroceryView = "aisle" | "store" | "meal";
 
 const weekday = (date: string, style: "short" | "long" = "short") => new Intl.DateTimeFormat(undefined, { weekday: style }).format(parseDateKey(date));
@@ -48,15 +49,24 @@ export function KitchenPlanner() {
   const [gathered, setGathered] = useState<string[]>([]);
   const [cooking, setCooking] = useState(false);
   const [newItem, setNewItem] = useState("");
+  const [visitDraft, setVisitDraft] = useState<VisitDraft | null>(null);
+  const [editingPlace, setEditingPlace] = useState<Restaurant | null>(null);
+  const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   const [addingItem, setAddingItem] = useState(false);
   const [draggedKey, setDraggedKey] = useState<string | null>(null);
 
   // Arriving from the phone's ＋ › Meal.
   useEffect(() => {
     if (!hydrated) return;
-    if (new URLSearchParams(window.location.search).get("plan")) {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("plan")) {
       window.history.replaceState(null, "", "/kitchen");
       setMealModal({ open: true });
+    }
+    if (params.has("out")) {
+      window.history.replaceState(null, "", "/kitchen");
+      setTab("out");
+      if (params.get("out")) setSelectedPlaceId(params.get("out"));
     }
   }, [hydrated]);
 
@@ -150,8 +160,12 @@ export function KitchenPlanner() {
   const runLine = nextRun ? <div className="kitchen-run"><span>{weekday(nextRun.task.dueDate!)}</span><strong>{formatTime(nextRun.task.scheduledTime)} · on Today</strong></div> : null;
 
   /* ------------------------------------------------------------ header */
-  const heading = tab === "recipes" ? "Recipes" : tab === "groceries" ? "Groceries" : weekTitle;
-  const subtitle = tab === "recipes"
+  const heading = tab === "recipes" ? "Recipes" : tab === "groceries" ? "Groceries" : tab === "out" ? "Eating out" : weekTitle;
+  const places = kitchen.restaurants ?? [];
+  const pastVisits = (kitchen.visits ?? []).filter((visit) => visit.date <= today).length;
+  const subtitle = tab === "out"
+    ? `${places.length} ${places.length === 1 ? "place" : "places"} · ${pastVisits} ${pastVisits === 1 ? "meal" : "meals"} logged`
+    : tab === "recipes"
     ? `${kitchen.recipes.length} ${kitchen.recipes.length === 1 ? "recipe" : "recipes"} · ${favorites} ${favorites === 1 ? "favorite" : "favorites"}`
     : tab === "groceries"
       ? groceryView === "store" ? `${toBuy.length} to buy across ${storesUsed} ${storesUsed === 1 ? "store" : "stores"} · for ${rangeLabel(start)}` : `${toBuy.length} to buy · ${inCart} in the cart · for ${rangeLabel(start)}`
@@ -187,6 +201,7 @@ export function KitchenPlanner() {
         {tab !== "recipes" && weekPill}
         {tab === "week" && <button className="primary-button" onClick={() => setMealModal({ open: true, date: defaultPlanDate })}>＋ Plan a meal</button>}
         {tab === "recipes" && <button className="primary-button" onClick={() => setRecipeModal({ open: true })}>＋ New recipe</button>}
+        {tab === "out" && <button className="primary-button" onClick={() => setVisitDraft({ date: today })}>＋ Log or plan a meal out</button>}
         {tab === "groceries" && <>{groceryView === "store" ? <button className="soft-button" onClick={() => setStoresOpen(true)}>Manage stores</button> : <button className="soft-button" onClick={clearChecked} disabled={!inCart}>Clear checked</button>}<button className="primary-button" onClick={() => setRunModal({ open: true })}>Plan a grocery run</button></>}
       </div>
     </header>
@@ -195,6 +210,7 @@ export function KitchenPlanner() {
       <button className={tab === "week" ? "active" : ""} onClick={() => setTab("week")}>This week</button>
       <button className={tab === "recipes" ? "active" : ""} onClick={() => setTab("recipes")}>Recipes · {kitchen.recipes.length}</button>
       <button className={tab === "groceries" ? "active" : ""} onClick={() => setTab("groceries")}>Groceries · {toBuy.length}</button>
+      <button className={tab === "out" ? "active" : ""} onClick={() => setTab("out")}>Eating out{places.length ? ` · ${places.length}` : ""}</button>
     </nav>
 
     {tab === "week" && <div className="kitchen-week-layout">
@@ -208,9 +224,11 @@ export function KitchenPlanner() {
               <span role="rowheader" className="kitchen-plan-day">{weekday(date)} {parseDateKey(date).getDate()}{isToday ? " · today" : ""}</span>
               {MEAL_SLOTS.map((slot) => {
                 const meals = weekMeals.filter((meal) => meal.date === date && meal.slot === slot.id);
+                const outings = (kitchen.visits ?? []).filter((visit) => visit.date === date && (visit.slot ?? "dinner") === slot.id);
                 return <span role="cell" key={slot.id} className="kitchen-plan-cell">
+                  {outings.map((visit) => <button type="button" key={visit.id} className="kitchen-meal out" onClick={() => setVisitDraft({ visit })}>{places.find((place) => place.id === visit.restaurantId)?.name ?? "Eating out"}{visit.time ? <small>{formatTime(visit.time)}</small> : null}</button>)}
                   {meals.map((meal) => <button type="button" key={meal.id} className={`kitchen-meal ${meal.recipeId ? "recipe" : ""}`} onClick={() => setMealModal({ open: true, meal })}>{mealTitle(meal, recipesById)}{meal.time ? <small>{formatTime(meal.time)}</small> : null}</button>)}
-                  {!meals.length && <button type="button" className="kitchen-plan-add" onClick={() => setMealModal({ open: true, date, slot: slot.id })}>{past ? "＋ Log" : "＋ Add"}</button>}
+                  {!meals.length && !outings.length && <button type="button" className="kitchen-plan-add" onClick={() => setMealModal({ open: true, date, slot: slot.id })}>{past ? "＋ Log" : "＋ Add"}</button>}
                 </span>;
               })}
             </div>;
@@ -286,6 +304,7 @@ export function KitchenPlanner() {
       </article>}
     </div>)}
 
+    {tab === "out" && <EatingOut kitchen={kitchen} today={today} selectedId={selectedPlaceId} onSelect={setSelectedPlaceId} onVisit={setVisitDraft} onEditRestaurant={setEditingPlace} />}
     {tab === "groceries" && <div className={`kitchen-groceries-layout ${groceryView === "store" ? "full" : ""}`}>
       <section>
         <div className="kitchen-grocery-toolbar">
@@ -338,7 +357,9 @@ export function KitchenPlanner() {
       </aside>}
     </div>}
 
-    <MealModal open={mealModal.open} onClose={() => setMealModal({ open: false })} meal={mealModal.meal} defaultDate={mealModal.date ?? defaultPlanDate} defaultSlot={mealModal.slot} defaultRecipeId={mealModal.recipeId} />
+    <MealModal open={mealModal.open} onClose={() => setMealModal({ open: false })} meal={mealModal.meal} defaultDate={mealModal.date ?? defaultPlanDate} defaultSlot={mealModal.slot} defaultRecipeId={mealModal.recipeId} onEatOut={(date, slot) => { setMealModal({ open: false }); setVisitDraft({ date, slot }); }} />
+    <VisitModal draft={visitDraft} onClose={() => setVisitDraft(null)} onSaved={(id) => setSelectedPlaceId(id)} />
+    <RestaurantModal restaurant={editingPlace} onClose={() => setEditingPlace(null)} />
     <RecipeModal open={recipeModal.open} onClose={() => setRecipeModal({ open: false })} recipe={recipeModal.recipe} onSaved={(id) => { setSelectedRecipeId(id); setServings(null); }} />
     <GroceryItemModal line={groceryLine} onClose={() => setGroceryLine(null)} weekStart={start} />
     <StoresModal open={storesOpen} onClose={() => setStoresOpen(false)} />

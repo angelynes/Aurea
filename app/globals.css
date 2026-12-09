@@ -2673,3 +2673,47 @@ p.kitchen-store-sub { cursor: default; }
 .meal-edit-add { padding: 8px 0 4px; }
 .meal-edit-add .recipe-meal-add { min-height: 40px; padding: 0; border: 0; background: transparent; font: inherit; font-size: 14px; color: var(--secondary); cursor: pointer; }
 .meal-edit-add .recipe-meal-input { width: 100%; box-sizing: border-box; }
+
+/* ---------- Eating out ---------- */
+.eo-badge { width: 52px; height: 52px; flex: none; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent, #d9a441) 22%, var(--card)); color: var(--primary); font-family: var(--font-serif), Georgia, serif; font-size: 24px; }
+.eo-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px; align-items: start; }
+.eo-copy { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.eo-notes { margin: 6px 0 0; max-width: 560px; color: var(--secondary); font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
+.eo-body { margin-top: 34px; }
+.eo-usual { list-style: none; margin: 6px 0 0; padding: 0; }
+.eo-usual li { display: flex; align-items: center; gap: 10px; min-height: 46px; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--ink); }
+.eo-usual small { color: var(--muted); font-size: 13px; }
+.eo-usual .eo-count { min-width: 28px; text-align: right; }
+.eo-dish { flex: 1; min-width: 0; }
+.eo-heart { width: 16px; flex: none; color: #c4566e; font-size: 14px; }
+.eo-visits { list-style: none; margin: 6px 0 22px; padding: 0; }
+.eo-visits li button { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 12px 8px; margin: 0 -8px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.eo-visits li button:hover { background: var(--hover-soft); border-radius: 10px; }
+.eo-date { font-size: 14px; font-weight: 600; color: var(--ink); }
+.eo-plan-tag { padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--primary) 10%, transparent); font-size: 12px; color: var(--primary); }
+.eo-chips { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.eo-chips i { padding: 3px 10px; border-radius: 99px; background: var(--very-light); font-style: normal; font-size: 13px; color: var(--ink); }
+.eo-chips i.loved { background: color-mix(in srgb, #c4566e 14%, var(--card)); }
+.eo-note { flex-basis: 100%; font-family: var(--font-serif), Georgia, serif; font-style: italic; font-size: 15px; color: var(--secondary); }
+.eo-muted { margin: 8px 0; color: var(--muted); font-size: 14px; }
+.eo-new-place { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.eo-new-place .text-button { font-size: 13px; min-height: 30px; }
+.eo-new-fields { flex-basis: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.eo-new-fields input { min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font: inherit; font-size: 14px; color: var(--ink); }
+.eo-dish-list { list-style: none; margin: 6px 0 0; padding: 0; }
+.eo-dish-list li { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+.eo-dish-list input { min-width: 0; min-height: 44px; border: 0; background: transparent; font: inherit; font-size: 15px; color: var(--ink); }
+.eo-dish-list input:focus { outline: none; }
+.eo-dish-list input:first-of-type { flex: 1; }
+.eo-dish-list .eo-price { width: 72px; flex: none; text-align: right; font-size: 14px; color: var(--secondary); }
+.eo-love { width: 32px; height: 32px; flex: none; border: 0; border-radius: 50%; background: transparent; color: var(--line-strong); font-size: 17px; cursor: pointer; }
+.eo-love.on { color: #c4566e; }
+.eo-love:disabled { opacity: .4; cursor: default; }
+.eo-note-input { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font: inherit; font-size: 15px; color: var(--ink); resize: vertical; }
+.eo-switch { margin-top: 10px; font-size: 14px; }
+.kitchen-meal.out { padding: 4px 8px; border-radius: 8px; background: color-mix(in srgb, var(--accent, #d9a441) 16%, var(--card)); }
+.kitchen-meal.out::before { content: "At "; color: var(--muted); }
+.today-menu-out { color: var(--ink); font-size: 16px; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.today-menu-out:hover { text-decoration: underline; }
+.today-menu-meals .today-menu-out + *, .today-menu-meals * + .today-menu-out { margin-left: 10px; }
+@media (max-width: 860px) { .eo-head { grid-template-columns: 1fr; } .eo-head .rp-actions { flex-direction: row; flex-wrap: wrap; } }
