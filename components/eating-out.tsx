@@ -1,10 +1,10 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useAurea } from "./aurea-provider";
 import { Modal } from "./kitchen-modals";
 import { formatShortDate, formatTime, parseDateKey, zonedNow } from "@/lib/aurea/date";
-import { findRestaurant, isPlanned, sortRestaurants, summarizeRestaurant } from "@/lib/aurea/eating-out";
+import { PLACE_SORTS, filterPlaces, findRestaurant, isPlanned, placeValues, sortRestaurants, summarizeRestaurant, type PlaceSort } from "@/lib/aurea/eating-out";
 import { mealSlots } from "@/lib/aurea/kitchen";
 import type { DishOrder, KitchenState, MealSlot, Restaurant, RestaurantVisit } from "@/lib/aurea/types";
 
@@ -21,10 +21,22 @@ export function EatingOut({ kitchen, today, selectedId, onSelect, onVisit, onEdi
 }) {
   const { updateKitchen } = useAurea();
   const [query, setQuery] = useState("");
-  const [sortBy, setSortBy] = useState<"recent" | "rating">("recent");
+  const [sortBy, setSortBy] = useState<PlaceSort>("recent");
+  const [cuisines, setCuisines] = useState<string[]>([]);
+  const [areas, setAreas] = useState<string[]>([]);
+  const [minRating, setMinRating] = useState(0);
+  const [menu, setMenu] = useState<"cuisine" | "area" | "sort" | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const onDown = (event: MouseEvent | TouchEvent) => { if (!menuRef.current?.contains(event.target as Node)) setMenu(null); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setMenu(null); };
+    document.addEventListener("mousedown", onDown); document.addEventListener("touchstart", onDown); document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("touchstart", onDown); document.removeEventListener("keydown", onKey); };
+  }, [menu]);
   const all = sortRestaurants(kitchen, today, sortBy);
-  const text = query.trim().toLowerCase();
-  const list = all.filter(({ restaurant, usual }) => !text || [restaurant.name, restaurant.cuisine ?? "", restaurant.area ?? "", ...usual.map((dish) => dish.name)].some((value) => value.toLowerCase().includes(text)));
+  const filtering = Boolean(query.trim() || cuisines.length || areas.length || minRating);
+  const list = filterPlaces(all, { query, cuisines, areas, minRating });
   const selected = all.find((item) => item.restaurant.id === selectedId) ?? list[0] ?? all[0];
   const slotLabel = (slot?: MealSlot) => slot ? mealSlots(kitchen).find((item) => item.id === slot)?.label : undefined;
 
@@ -36,23 +48,37 @@ export function EatingOut({ kitchen, today, selectedId, onSelect, onVisit, onEdi
 
   return <div className="kitchen-recipes-layout">
     <section className="kitchen-recipe-list">
-      <div className="rf">
+      <div className="rf" ref={menuRef}>
         <label className="rf-search">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search places, cuisines or dishes" aria-label="Search restaurants" />
         </label>
-        <div className="rf-row" role="radiogroup" aria-label="Sort places">
-          <button type="button" role="radio" aria-checked={sortBy === "recent"} className={`rf-menu-button ${sortBy === "recent" ? "on" : ""}`} onClick={() => setSortBy("recent")}>Recent</button>
-          <button type="button" role="radio" aria-checked={sortBy === "rating"} className={`rf-menu-button ${sortBy === "rating" ? "on" : ""}`} onClick={() => setSortBy("rating")}>★ Best rated</button>
+        <div className="rf-row">
+          <ChoiceMenu label="Cuisine" open={menu === "cuisine"} onToggle={() => setMenu(menu === "cuisine" ? null : "cuisine")} options={placeValues(kitchen.restaurants ?? [], "cuisine")} chosen={cuisines} onChange={setCuisines} empty="Add a cuisine to a place to filter by it" />
+          <ChoiceMenu label="Area" open={menu === "area"} onToggle={() => setMenu(menu === "area" ? null : "area")} options={placeValues(kitchen.restaurants ?? [], "area")} chosen={areas} onChange={setAreas} empty="Add an area to a place to filter by it" />
+          <span className="rf-spacer" />
+          <div className="rf-menu-wrap">
+            <button type="button" className={`rf-menu-button ${sortBy !== "recent" ? "on" : ""}`} aria-haspopup="true" aria-expanded={menu === "sort"} onClick={() => setMenu(menu === "sort" ? null : "sort")} aria-label={`Sort: ${PLACE_SORTS.find((item) => item.id === sortBy)?.label}`}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" /></svg><b>{PLACE_SORTS.find((item) => item.id === sortBy)?.label}</b></button>
+            {menu === "sort" && <div className="rf-menu right" role="menu">
+              <span className="rf-menu-title">SORT BY</span>
+              {PLACE_SORTS.map((item) => <button type="button" role="menuitemradio" key={item.id} aria-checked={sortBy === item.id} className={sortBy === item.id ? "on" : ""} onClick={() => { setSortBy(item.id); setMenu(null); }}><span className="rf-menu-label">{item.label}</span>{sortBy === item.id && <span aria-hidden="true">✓</span>}</button>)}
+            </div>}
+          </div>
+        </div>
+        <div className="eo-min" role="radiogroup" aria-label="At least">
+          <span>At least</span>
+          {[0, 3, 4, 4.5].map((value) => <button type="button" role="radio" key={value} aria-checked={minRating === value} className={minRating === value ? "on" : ""} onClick={() => setMinRating(value)}>{value ? `★ ${value}+` : "Any"}</button>)}
         </div>
       </div>
-      {list.length === 0 && <p className="kitchen-empty">No places match.</p>}
+      {filtering && <p className="rf-count"><span>{list.length} {list.length === 1 ? "place" : "places"}</span><button type="button" className="text-button" onClick={() => { setQuery(""); setCuisines([]); setAreas([]); setMinRating(0); }}>Clear</button></p>}
+      {list.length === 0 && <p className="kitchen-empty">No places match{minRating ? `. Places you haven’t rated don’t count toward “★ ${minRating}+”.` : "."}</p>}
       {list.map(({ restaurant, lastVisit, nextVisit, eaten, average }) => <button type="button" key={restaurant.id} className={`kitchen-recipe-item ${selected?.restaurant.id === restaurant.id ? "active" : ""}`} onClick={() => onSelect(restaurant.id)}>
         <span className="eo-badge" aria-hidden="true">{restaurant.name.trim().charAt(0).toUpperCase()}</span>
         <span><strong>{restaurant.favorite ? "★ " : ""}{restaurant.name}</strong><small>{average !== undefined && <b className="eo-avg">★ {average.toFixed(1)}</b>}{average !== undefined && " · "}{[
           nextVisit ? `Planned ${longDate(nextVisit.date)}` : lastVisit ? `Last ${formatShortDate(lastVisit.date)}` : "Not been yet",
           eaten.length > 1 ? `${eaten.length} visits` : null,
           restaurant.cuisine,
+          restaurant.area,
         ].filter(Boolean).join(" · ")}</small></span>
       </button>)}
     </section>
@@ -204,7 +230,8 @@ export function VisitModal({ draft, onClose, onSaved }: { draft: VisitDraft | nu
     {placeMatches.length > 0 && <div className="recipe-tag-suggestions">{placeMatches.map((item) => <button type="button" key={item.id} onClick={() => setName(item.name)}>{item.name}</button>)}</div>}
     {name.trim() && !match && <div className="eo-new-place">
       <span>New place.</span>{showNew ? null : <button type="button" className="text-button" onClick={() => setShowNew(true)}>Add cuisine or area</button>}
-      {showNew && <div className="eo-new-fields"><input name="cuisine" placeholder="Cuisine, e.g. Ramen" aria-label="Cuisine" /><input name="area" placeholder="Area, e.g. Sawtelle" aria-label="Area" /></div>}
+      {showNew && <div className="eo-new-fields"><input name="cuisine" list="eo-cuisines" placeholder="Cuisine, e.g. Ramen" aria-label="Cuisine" /><input name="area" list="eo-areas" placeholder="Area, e.g. Sawtelle" aria-label="Area" /></div>}
+      <PlaceLists restaurants={restaurants} />
     </div>}
 
     <div className="sheet-rows" style={{ marginTop: 14 }}>
@@ -254,6 +281,19 @@ function Stars({ value, small }: { value: number; small?: boolean }) {
   </span>;
 }
 
+/** A small menu of choices with counts; pick as many as you like. */
+function ChoiceMenu({ label, open, onToggle, options, chosen, onChange, empty }: { label: string; open: boolean; onToggle: () => void; options: { name: string; count: number }[]; chosen: string[]; onChange: (value: string[]) => void; empty: string }) {
+  const has = (name: string) => chosen.some((item) => item.toLowerCase() === name.toLowerCase());
+  const summary = chosen.length === 0 ? "All" : chosen.length === 1 ? chosen[0] : `${chosen[0]} +${chosen.length - 1}`;
+  return <div className="rf-menu-wrap">
+    <button type="button" className={`rf-menu-button ${chosen.length ? "on" : ""}`} aria-haspopup="true" aria-expanded={open} onClick={onToggle} disabled={!options.length} title={options.length ? undefined : empty}>{label}: <b>{summary}</b><span aria-hidden="true">▾</span></button>
+    {open && <div className="rf-menu" role="menu">
+      {options.map((option) => <label key={option.name} className={has(option.name) ? "on" : ""}><input type="checkbox" checked={has(option.name)} onChange={() => onChange(has(option.name) ? chosen.filter((item) => item.toLowerCase() !== option.name.toLowerCase()) : [...chosen, option.name])} /><span className="rf-menu-label">{option.name}</span><small>{option.count}</small></label>)}
+      {chosen.length > 0 && <button type="button" className="rf-menu-clear" onClick={() => onChange([])}>Clear {label.toLowerCase()}</button>}
+    </div>}
+  </div>;
+}
+
 function addDay(date: string) {
   const next = parseDateKey(date);
   next.setDate(next.getDate() + 1);
@@ -292,8 +332,9 @@ export function RestaurantModal({ restaurant, onClose }: { restaurant: Restauran
     <label htmlFor="place-name" className="sr-only">Name</label>
     <input id="place-name" name="name" className="sheet-title" required defaultValue={restaurant.name} placeholder="Restaurant name" />
     <div className="sheet-rows" style={{ marginTop: 14 }}>
-      <label className="sheet-row"><span>Cuisine</span><input name="cuisine" defaultValue={restaurant.cuisine ?? ""} placeholder="e.g. Ramen" /></label>
-      <label className="sheet-row"><span>Area</span><input name="area" defaultValue={restaurant.area ?? ""} placeholder="Neighborhood or address" /></label>
+      <label className="sheet-row"><span>Cuisine</span><input name="cuisine" list="eo-cuisines" defaultValue={restaurant.cuisine ?? ""} placeholder="e.g. Ramen" /></label>
+      <label className="sheet-row"><span>Area</span><input name="area" list="eo-areas" defaultValue={restaurant.area ?? ""} placeholder="Neighborhood or address" /></label>
+      <PlaceLists restaurants={state.kitchen?.restaurants ?? []} />
     </div>
     <div className="sheet-section">
       <span className="eyebrow">NOTES</span>
@@ -304,3 +345,11 @@ export function RestaurantModal({ restaurant, onClose }: { restaurant: Restauran
 }
 
 export { isPlanned };
+
+/** Suggestions for cuisine and area, so the same one is spelled the same way. */
+function PlaceLists({ restaurants }: { restaurants: Restaurant[] }) {
+  return <>
+    <datalist id="eo-cuisines">{placeValues(restaurants, "cuisine").map((item) => <option key={item.name} value={item.name} />)}</datalist>
+    <datalist id="eo-areas">{placeValues(restaurants, "area").map((item) => <option key={item.name} value={item.name} />)}</datalist>
+  </>;
+}

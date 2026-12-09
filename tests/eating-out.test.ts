@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findRestaurant, isPlanned, sortRestaurants, summarizeRestaurant } from "@/lib/aurea/eating-out";
+import { filterPlaces, findRestaurant, isPlanned, placeValues, sortRestaurants, summarizeRestaurant } from "@/lib/aurea/eating-out";
 import type { Restaurant, RestaurantVisit } from "@/lib/aurea/types";
 
 const place = (id: string, name: string): Restaurant => ({ id, name, createdAt: "", updatedAt: "" });
@@ -52,5 +52,26 @@ describe("half stars", () => {
   it("averages half-star ratings", () => {
     const v = (id: string, rating: number): RestaurantVisit => ({ id, restaurantId: "a", date: "2026-12-01", rating, dishes: [], createdAt: "", updatedAt: "" });
     expect(summarizeRestaurant({ visits: [v("1", 4.5), v("2", 0.5)] }, place("a", "Tsujita"), "2026-12-08")).toMatchObject({ average: 2.5, rated: 2 });
+  });
+});
+
+describe("finding a place", () => {
+  const p = (id: string, name: string, cuisine?: string, area?: string): Restaurant => ({ id, name, cuisine, area, createdAt: "", updatedAt: "" });
+  const v = (id: string, restaurantId: string, rating?: number): RestaurantVisit => ({ id, restaurantId, date: "2026-12-01", rating, dishes: [], createdAt: "", updatedAt: "" });
+  const restaurants = [p("a", "Tsujita", "Ramen", "Sawtelle"), p("b", "Daikokuya", "ramen ", "Little Tokyo"), p("c", "Bestia", "Italian", "Arts District"), p("d", "New spot", "Thai")];
+  const visits = [v("1", "a", 4.5), v("2", "b", 3.5), v("3", "c", 4), v("4", "c", 5)];
+  const list = sortRestaurants({ restaurants, visits }, "2026-12-08", "top");
+  it("lists cuisines once each, most common first", () => {
+    expect(placeValues(restaurants, "cuisine")).toEqual([{ name: "Ramen", count: 2 }, { name: "Italian", count: 1 }, { name: "Thai", count: 1 }]);
+  });
+  it("filters by cuisine, area and a minimum rating", () => {
+    expect(filterPlaces(list, { cuisines: ["Ramen"] }).map((item) => item.restaurant.id)).toEqual(["a", "b"]);
+    expect(filterPlaces(list, { cuisines: ["ramen"], minRating: 4 }).map((item) => item.restaurant.id)).toEqual(["a"]);
+    expect(filterPlaces(list, { areas: ["Arts District"] }).map((item) => item.restaurant.id)).toEqual(["c"]);
+  });
+  it("sorts top and lowest rated with unrated places last", () => {
+    expect(list.map((item) => item.restaurant.id)).toEqual(["c", "a", "b", "d"]);
+    expect(sortRestaurants({ restaurants, visits }, "2026-12-08", "lowest").map((item) => item.restaurant.id)).toEqual(["b", "c", "a", "d"]);
+    expect(sortRestaurants({ restaurants, visits }, "2026-12-08", "new")[0].restaurant.id).toBe("d");
   });
 });

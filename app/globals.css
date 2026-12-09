@@ -2734,3 +2734,11 @@ p.kitchen-store-sub { cursor: default; }
 .eo-star-slot .half.left { left: 0; border-radius: 12px 0 0 12px; }
 .eo-star-slot .half.right { right: 0; border-radius: 0 12px 12px 0; }
 .eo-star-slot .half:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+
+/* Restaurant list: sort menu + minimum rating */
+.rf-menu.right { left: auto; right: 0; }
+.rf-menu-title { padding: 8px 10px 4px; font-size: 11px; font-weight: 700; letter-spacing: .16em; color: var(--muted); }
+.eo-min { display: flex; align-items: center; gap: 3px; padding: 3px; border-radius: 12px; background: var(--very-light); font-size: 13px; }
+.eo-min > span { padding: 0 8px 0 6px; color: var(--muted); white-space: nowrap; }
+.eo-min button { flex: 1; min-height: 34px; border: 0; border-radius: 9px; background: transparent; font: inherit; color: var(--secondary); cursor: pointer; white-space: nowrap; }
+.eo-min button.on { background: var(--card); color: var(--primary); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
