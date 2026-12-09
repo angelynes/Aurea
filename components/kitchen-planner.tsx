@@ -198,7 +198,7 @@ export function KitchenPlanner() {
     <header className="page-header kitchen-header">
       <div><p className="mobile-brand"><AureaLogo size={24} />Aurea</p><span className="eyebrow">KITCHEN</span><h1>{heading}</h1><p className="subtitle">{subtitle}</p></div>
       <div className="header-actions kitchen-actions">
-        {tab !== "recipes" && weekPill}
+        {tab !== "recipes" && tab !== "out" && weekPill}
         {tab === "week" && <button className="primary-button" onClick={() => setMealModal({ open: true, date: defaultPlanDate })}>＋ Plan a meal</button>}
         {tab === "recipes" && <button className="primary-button" onClick={() => setRecipeModal({ open: true })}>＋ New recipe</button>}
         {tab === "out" && <button className="primary-button" onClick={() => setVisitDraft({ date: today })}>＋ Log or plan a meal out</button>}
