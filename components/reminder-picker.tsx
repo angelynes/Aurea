@@ -1,14 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatReminder, REMINDER_UNIT_MINUTES, type ReminderUnit } from "@/lib/aurea/reminders";
 
 /**
  * Add any number of reminders as "amount + unit before". Submits each chosen offset
  * (in minutes) as a hidden "reminders" form value; read them with formData.getAll("reminders").
  */
-export function ReminderPicker({ initial }: { initial: number[] }) {
+export function ReminderPicker({ initial, onChange }: { initial: number[]; onChange?: (offsets: number[]) => void }) {
   const [selected, setSelected] = useState<number[]>(initial);
+  useEffect(() => { onChange?.(selected); }, [selected, onChange]);
   const [amount, setAmount] = useState("15");
   const [unit, setUnit] = useState<ReminderUnit>("minutes");
 

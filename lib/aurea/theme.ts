@@ -1,6 +1,8 @@
 /** Aurea has one look: warm cream, plum and gold. These are its built-in category and routine colors. */
 export const CATEGORY_COLORS = ["#EFE4CC", "#E3DEEC", "#E1E9DD", "#F2E0D6", "#DFE7EE", "#EEDFE5", "#E8E3D6", "#F3EAD0"];
 export const HABIT_COLOR = "#E9D7AE";
+/** Suggested routine colors, offered as swatches in the routine sheet. */
+export const HABIT_COLORS = [HABIT_COLOR, "#D9CFEA", "#CFE0CC", "#CADBE6", "#EFCFC4", "#E8D3DF", "#D8D3C8"];
 
 /** Built-in palettes of retired themes, slot for slot, so their colors can move to Aurea's. */
 const RETIRED_CATEGORY_PALETTES: string[][] = [

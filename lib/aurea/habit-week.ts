@@ -81,3 +81,16 @@ export function habitScheduledStreak(habit: Habit, completions: string[], today:
 export function habitsForWeek(habits: Habit[], completions: Record<string, string[]>, dates: string[]) {
   return habits.filter((habit) => dates.some((date) => habitOccursOn(habit, date) || (completions[habit.id] ?? []).includes(date)));
 }
+
+const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** How a routine's repeat days read: "Every day", "Weekdays", "Weekends" or "Mon, Wed, Fri". */
+export function repeatSummary(days: number[], weekStartsMonday = true) {
+  const set = new Set(days);
+  if (set.size === 0) return "No days";
+  if (set.size === 7) return "Every day";
+  if (set.size === 5 && [1, 2, 3, 4, 5].every((day) => set.has(day))) return "Weekdays";
+  if (set.size === 2 && set.has(0) && set.has(6)) return "Weekends";
+  const order = weekStartsMonday ? [1, 2, 3, 4, 5, 6, 0] : [0, 1, 2, 3, 4, 5, 6];
+  return order.filter((day) => set.has(day)).map((day) => DAY_SHORT[day]).join(", ");
+}
