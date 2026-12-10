@@ -35,7 +35,13 @@ export function NoteEditor({ content, onChange }: Props) {
       NoteIndent,
       Placeholder.configure({
         includeChildren: true,
-        placeholder: ({ node }) => node.type.name === "detailsSummary" ? "Toggle title" : node.type.name === "heading" ? "Heading" : "Start writing…  Try # heading, - bullets, [] checklist",
+        // The long writing hint only goes on top-level lines; an empty table cell,
+        // list item or toggle body stays blank instead of overflowing.
+        placeholder: ({ editor: current, node, pos }) => {
+          if (node.type.name === "detailsSummary") return "Toggle title";
+          if (node.type.name === "heading") return "Heading";
+          return current.state.doc.resolve(pos).depth === 0 ? "Start writing…  Try # heading, - bullets, [] checklist" : "";
+        },
       }),
     ],
     content: noteBodyHtml(content),
