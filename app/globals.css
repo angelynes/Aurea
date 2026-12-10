@@ -3121,6 +3121,6 @@ a.kitchen-link { text-decoration: none; }
   .cl-room-name { font-size: 20px; }
   .today-chores { max-width: none; margin-top: 18px; }
   .today-chore-room { display: none; }
-  .header-actions.cl-actions .primary-button { display: inline-flex; min-height: 44px; padding: 0 22px; }
+  .header-actions.cl-actions .primary-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 20px; font-size: 15px; line-height: 1; }
   .kitchen-tabs button { white-space: nowrap; flex: none; }
 }
