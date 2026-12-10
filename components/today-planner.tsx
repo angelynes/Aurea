@@ -28,6 +28,7 @@ import { useAurea } from "./aurea-provider";
 import { WelcomeCard } from "./welcome-card";
 import { TaskModal } from "./task-modal";
 import { HabitModal } from "./habit-modal";
+import { HabitWeekPanel } from "./habit-week";
 import { AureaLogo } from "@/components/aurea-logo";
 
 function isoParts(value: string, timeZoneSetting: string) {
@@ -50,26 +51,13 @@ function eventDurationMinutes(start: string, end: string) {
   return Math.max(15, Number.isFinite(minutes) ? minutes : 30);
 }
 
-function habitStreak(completions: string[], today: string) {
-  if (!completions.length) return 0;
-  const set = new Set(completions);
-  let cursor = today;
-  let streak = 0;
-  if (!set.has(cursor)) cursor = addDays(cursor, -1);
-  while (set.has(cursor)) {
-    streak += 1;
-    cursor = addDays(cursor, -1);
-  }
-  return streak;
-}
-
 function recurringLabel(task: Task) {
   if (task.recurrence === "weekly" && task.recurrenceDays?.length) return "weekly";
   return task.recurrence.replace("_", " ");
 }
 
 export function TodayPlanner() {
-  const { state, hydrated, toggleTask, toggleTaskSubtask, updateTask, reorderTask, toggleHabit, toggleHabitSubtask, addTask, deleteTask } = useAurea();
+  const { state, hydrated, toggleTask, toggleTaskSubtask, updateTask, reorderTask, toggleHabit, addTask, deleteTask } = useAurea();
   const router = useRouter();
   const searchParams = useSearchParams();
   const current = zonedNow(state.settings.timeZone);
@@ -93,7 +81,6 @@ export function TodayPlanner() {
   const [reviewTaskIds, setReviewTaskIds] = useState<string[]>([]);
   const [reviewSelection, setReviewSelection] = useState<string[]>([]);
   const [reviewDate, setReviewDate] = useState(addDays(todayKey, 1));
-  const [closedHabitIds, setClosedHabitIds] = useState<string[]>([]);
   const didSetInitialDate = useRef(false);
 
   useEffect(() => {
@@ -409,17 +396,7 @@ export function TodayPlanner() {
             </div>}
           </div>
 
-          <div className="panel habit-panel">
-            <div className="panel-heading"><div><h2>Habits</h2><span className="count-pill">{completedHabitCount} of {dayHabits.length}</span></div><button className="text-button" onClick={() => setHabitModal({ open: true })}>＋ Add routine</button></div>
-            {dayHabits.length === 0 ? <p className="empty-state compact">No routines scheduled for this day.</p> : <div className="habit-routine-list">{dayHabits.map((habit) => {
-              const completed = (state.habitCompletions[habit.id] ?? []).includes(selectedDate);
-              const subtaskDone = new Set(state.habitSubtaskCompletions[habit.id]?.[selectedDate] ?? []);
-              return <article className="habit-routine-card" key={habit.id} style={{ "--habit-color": habit.color ?? "#C9B7F1" } as React.CSSProperties}>
-                <div className="habit-routine-main"><button className={`checkbox habit-checkbox ${completed ? "checked" : ""}`} onClick={() => toggleHabit(habit.id, selectedDate)}>{completed ? "✓" : ""}</button><button className="task-copy" onClick={() => setHabitModal({ open: true, habit })}><span className={completed ? "complete" : ""}>{habit.name}</span></button>{(habit.subtasks ?? []).length > 0 && <button type="button" className="habit-steps-toggle" aria-expanded={!closedHabitIds.includes(habit.id)} onClick={() => setClosedHabitIds((ids) => ids.includes(habit.id) ? ids.filter((id) => id !== habit.id) : [...ids, habit.id])}>{subtaskDone.size} of {habit.subtasks!.length} steps</button>}</div>
-                {(habit.subtasks ?? []).length > 0 && !closedHabitIds.includes(habit.id) && <div className="habit-subtasks">{habit.subtasks!.map((subtask) => { const done = subtaskDone.has(subtask.id); return <button key={subtask.id} className={done ? "habit-subtask done" : "habit-subtask"} onClick={() => toggleHabitSubtask(habit.id, subtask.id, selectedDate)}><span>{done ? "✓" : ""}</span><small>{subtask.title}</small></button>; })}</div>}
-              </article>;
-            })}</div>}
-          </div>
+          <HabitWeekPanel selectedDate={selectedDate} todayKey={todayKey} doneCount={completedHabitCount} dayCount={dayHabits.length} onOpenHabit={(habit) => setHabitModal({ open: true, habit })} onAddHabit={() => setHabitModal({ open: true })} />
 
           <div className="panel today-menu">
             <div className="panel-heading"><div><h2>{isToday ? "Today’s menu" : "Menu"}</h2></div><Link href="/kitchen">Open Kitchen →</Link></div>

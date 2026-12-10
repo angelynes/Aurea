@@ -1,0 +1,83 @@
+import { addDays, habitOccursOn, parseDateKey } from "./date";
+import type { Habit } from "./types";
+
+/**
+ * How one day looks in a habit's week strip on the Today page.
+ * - done: checked off
+ * - missed: scheduled, in the past or today, not checked off
+ * - early: scheduled but before the habit existed (neutral, can still be filled in)
+ * - off: not a scheduled day for this habit
+ * - upcoming: after today (can't be checked yet)
+ */
+export type HabitDayState = "done" | "missed" | "early" | "off" | "upcoming";
+
+export type HabitWeekDay = {
+  date: string;
+  state: HabitDayState;
+  /** True when the day can be toggled from the strip. */
+  toggleable: boolean;
+};
+
+export type HabitWeekRow = {
+  days: HabitWeekDay[];
+  done: number;
+  /** Scheduled days so far this week (done + missed). */
+  scheduled: number;
+};
+
+/** The 7 date keys of the week containing `anchor`. */
+export function weekDates(anchor: string, weekStartsMonday: boolean) {
+  const day = parseDateKey(anchor).getDay();
+  const offset = weekStartsMonday ? (day + 6) % 7 : day;
+  const start = addDays(anchor, -offset);
+  return Array.from({ length: 7 }, (_, index) => addDays(start, index));
+}
+
+function createdKey(habit: Habit) {
+  return habit.createdAt ? habit.createdAt.slice(0, 10) : undefined;
+}
+
+export function habitWeekRow(habit: Habit, completions: string[], dates: string[], today: string): HabitWeekRow {
+  const completed = new Set(completions);
+  const created = createdKey(habit);
+  let done = 0;
+  let scheduled = 0;
+  const days = dates.map((date): HabitWeekDay => {
+    if (date > today) return { date, state: "upcoming", toggleable: false };
+    if (completed.has(date)) {
+      done += 1;
+      scheduled += 1;
+      return { date, state: "done", toggleable: true };
+    }
+    if (!habitOccursOn(habit, date)) return { date, state: "off", toggleable: false };
+    if (created && date < created) return { date, state: "early", toggleable: true };
+    scheduled += 1;
+    return { date, state: "missed", toggleable: true };
+  });
+  return { days, done, scheduled };
+}
+
+/**
+ * Streak counted over scheduled days only: days the habit isn't scheduled
+ * don't break it, and an unchecked today doesn't break it yet.
+ */
+export function habitScheduledStreak(habit: Habit, completions: string[], today: string) {
+  const completed = new Set(completions);
+  let cursor = today;
+  if (!completed.has(cursor)) cursor = addDays(cursor, -1);
+  let streak = 0;
+  for (let guard = 0; guard < 1000; guard += 1) {
+    if (completed.has(cursor)) streak += 1;
+    else if (habitOccursOn(habit, cursor)) break;
+    else if (!habit.active) break;
+    const created = createdKey(habit);
+    if (created && cursor <= created) break;
+    cursor = addDays(cursor, -1);
+  }
+  return streak;
+}
+
+/** Habits worth a row this week: active and scheduled (or checked) on at least one of its days. */
+export function habitsForWeek(habits: Habit[], completions: Record<string, string[]>, dates: string[]) {
+  return habits.filter((habit) => dates.some((date) => habitOccursOn(habit, date) || (completions[habit.id] ?? []).includes(date)));
+}

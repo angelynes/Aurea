@@ -2767,3 +2767,52 @@ p.kitchen-store-sub { cursor: default; }
 .eo-count-badge { min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 99px; background: var(--primary); color: var(--card); font-size: 11px; font-weight: 600; display: inline-grid; place-items: center; }
 .eo-summary span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .eo-summary { gap: 10px; }
+
+/* Habits: week strip of days on the Today page (tap a past day to fill it in) */
+.habit-panel { container-type: inline-size; }
+.habit-week { --habit-today: #d9a441; padding: 6px 20px 14px; }
+.habit-week-nav { display: flex; align-items: center; justify-content: flex-end; gap: 2px; color: var(--text-soft); font-size: 13px; font-weight: 600; }
+.habit-week-nav > span { min-width: 112px; text-align: center; font-variant-numeric: tabular-nums; }
+.habit-week-arrow { width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--text-soft); font-size: 20px; line-height: 1; cursor: pointer; }
+.habit-week-arrow:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 7%, transparent); }
+.habit-week-arrow:disabled { opacity: .3; cursor: default; }
+.habit-week-head, .habit-week-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 44px; align-items: center; column-gap: 8px; }
+.habit-week-head { padding: 4px 0 6px; }
+.habit-week-hint { color: var(--text-muted); font-size: 12px; }
+.habit-week-days { display: grid; grid-template-columns: repeat(7, 36px); gap: 2px; justify-items: center; }
+.habit-week-head .habit-week-days span { color: var(--text-muted); font-size: 10px; font-weight: 800; letter-spacing: .08em; }
+.habit-week-head .habit-week-days span.selected { color: #a9781f; }
+.habit-week-row { padding: 10px 0; border-top: 1px solid var(--line); }
+.habit-week-name { min-width: 0; display: grid; gap: 2px; }
+.habit-week-title { justify-self: start; max-width: 100%; padding: 0; border: 0; background: transparent; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 1.3; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.habit-week-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--text-muted); font-size: 12px; }
+.habit-week-meta .habit-steps-toggle { margin-left: 0; padding: 0; font-size: 12px; }
+.habit-week-count { justify-self: end; color: var(--text-soft); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.habit-day { width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.habit-day:disabled { cursor: default; }
+.habit-day > span { width: 30px; height: 30px; display: grid; place-items: center; box-sizing: border-box; border-radius: 50%; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; transition: background .12s ease, transform .12s ease; }
+.habit-day.done > span { background: var(--primary); color: var(--on-primary, #fff); }
+.habit-day.missed > span { background: color-mix(in srgb, var(--habit-color, #c9b7f1) 22%, #f1ebdf); color: var(--text-muted); }
+.habit-day.early > span { border: 1px solid var(--line-strong); color: var(--text-muted); }
+.habit-day.upcoming > span { border: 1px dashed var(--line-strong); color: var(--text-faint, #a39a8c); }
+.habit-day.off > span { width: 6px; height: 6px; background: var(--line-strong); }
+.habit-day.selected > span { box-shadow: 0 0 0 2px var(--card, #fff), 0 0 0 3.5px var(--habit-today); }
+.habit-day.selected.missed > span, .habit-day.selected.early > span { background: var(--card, #fff); border: 1.5px solid var(--habit-today); box-shadow: none; color: var(--ink); }
+.habit-day:not(:disabled):hover > span { transform: scale(1.08); }
+.habit-day:focus-visible { outline: none; }
+.habit-day:focus-visible > span { outline: 2px solid var(--primary); outline-offset: 2px; }
+.habit-week-row .habit-subtasks { grid-column: 1 / -1; padding: 8px 0 2px; }
+.habit-week .empty-state.compact { padding: 10px 0; }
+
+/* Narrow panel (phones): name and count on one line, the week below it */
+@container (max-width: 470px) {
+  .habit-week { padding-inline: 2px; }
+  .habit-week-head, .habit-week-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .habit-week-head .habit-week-hint, .habit-week-head > span:last-child { display: none; }
+  .habit-week-head .habit-week-days { grid-column: 1 / -1; }
+  .habit-week-row .habit-week-days { grid-column: 1 / -1; grid-row: 2; margin-top: 4px; }
+  .habit-week-days { grid-template-columns: repeat(7, minmax(0, 1fr)); width: 100%; }
+  .habit-day { width: 44px; height: 44px; }
+  .habit-day > span { width: 34px; height: 34px; font-size: 12px; }
+  .habit-week-count { grid-column: 2; grid-row: 1; }
+}
