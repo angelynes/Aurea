@@ -52,6 +52,14 @@ describe("habitScheduledStreak", () => {
     expect(habitScheduledStreak(habit, ["2026-10-20", "2026-10-21"], today)).toBe(2);
     expect(habitScheduledStreak(habit, [], today)).toBe(0);
   });
+
+  it("counts days filled in from before the routine was added", () => {
+    const habit = makeHabit("h", { createdAt: "2026-10-22T09:00:00.000Z" });
+    expect(habitScheduledStreak(habit, ["2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22"], today)).toBe(4);
+    const weekdaysOnly = makeHabit("w", { weekdays: [1, 2, 3, 4, 5], createdAt: "2026-10-22T09:00:00.000Z" });
+    // Fri 16 and Mon 19 to Wed 21 filled in later; the weekend in between doesn't break it.
+    expect(habitScheduledStreak(weekdaysOnly, ["2026-10-16", "2026-10-19", "2026-10-20", "2026-10-21"], today)).toBe(4);
+  });
 });
 
 describe("habitsForWeek", () => {

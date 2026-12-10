@@ -59,19 +59,19 @@ export function habitWeekRow(habit: Habit, completions: string[], dates: string[
 
 /**
  * Streak counted over scheduled days only: days the habit isn't scheduled
- * don't break it, and an unchecked today doesn't break it yet.
+ * don't break it, and an unchecked today doesn't break it yet. Days filled in
+ * later count too, including ones from before the routine was added to Aurea.
  */
 export function habitScheduledStreak(habit: Habit, completions: string[], today: string) {
+  if (!completions.length) return 0;
   const completed = new Set(completions);
+  const earliest = completions.reduce((min, date) => (date < min ? date : min));
   let cursor = today;
   if (!completed.has(cursor)) cursor = addDays(cursor, -1);
   let streak = 0;
-  for (let guard = 0; guard < 1000; guard += 1) {
+  while (cursor >= earliest) {
     if (completed.has(cursor)) streak += 1;
-    else if (habitOccursOn(habit, cursor)) break;
-    else if (!habit.active) break;
-    const created = createdKey(habit);
-    if (created && cursor <= created) break;
+    else if (habitOccursOn({ ...habit, active: true }, cursor)) break;
     cursor = addDays(cursor, -1);
   }
   return streak;
