@@ -21,6 +21,8 @@ export type HabitWeekDay = {
 export type HabitWeekRow = {
   days: HabitWeekDay[];
   done: number;
+  /** Days a week to aim for (see habitWeeklyGoal). */
+  goal: number;
   /** Scheduled days so far this week (done + missed). */
   scheduled: number;
 };
@@ -31,6 +33,20 @@ export function weekDates(anchor: string, weekStartsMonday: boolean) {
   const offset = weekStartsMonday ? (day + 6) % 7 : day;
   const start = addDays(anchor, -offset);
   return Array.from({ length: 7 }, (_, index) => addDays(start, index));
+}
+
+/** Days per week the routine repeats on. */
+export function habitDaysPerWeek(habit: Habit) {
+  if (habit.weekdays?.length) return new Set(habit.weekdays).size;
+  if (habit.frequency === "weekdays") return 5;
+  if (habit.frequency === "weekly" || habit.frequency === "custom") return 1;
+  return 7;
+}
+
+/** The weekly goal: what the routine sets, else one per repeat day; always 1 to 7. */
+export function habitWeeklyGoal(habit: Habit) {
+  const goal = habit.weeklyGoal ?? habitDaysPerWeek(habit);
+  return Math.min(7, Math.max(1, Math.round(goal)));
 }
 
 function createdKey(habit: Habit) {
@@ -54,24 +70,24 @@ export function habitWeekRow(habit: Habit, completions: string[], dates: string[
     scheduled += 1;
     return { date, state: "missed", toggleable: true };
   });
-  return { days, done, scheduled };
+  return { days, done, scheduled, goal: habitWeeklyGoal(habit) };
 }
 
 /**
  * Streak counted over scheduled days only: days the habit isn't scheduled
- * don't break it, and an unchecked today doesn't break it yet.
+ * don't break it, and an unchecked today doesn't break it yet. Days filled in
+ * later count too, including ones from before the routine was added to Aurea.
  */
 export function habitScheduledStreak(habit: Habit, completions: string[], today: string) {
+  if (!completions.length) return 0;
   const completed = new Set(completions);
+  const earliest = completions.reduce((min, date) => (date < min ? date : min));
   let cursor = today;
   if (!completed.has(cursor)) cursor = addDays(cursor, -1);
   let streak = 0;
-  for (let guard = 0; guard < 1000; guard += 1) {
+  while (cursor >= earliest) {
     if (completed.has(cursor)) streak += 1;
-    else if (habitOccursOn(habit, cursor)) break;
-    else if (!habit.active) break;
-    const created = createdKey(habit);
-    if (created && cursor <= created) break;
+    else if (habitOccursOn({ ...habit, active: true }, cursor)) break;
     cursor = addDays(cursor, -1);
   }
   return streak;

@@ -78,6 +78,8 @@ export type Habit = {
   /** Legacy frequency retained for backwards compatibility. New routines use weekdays. */
   frequency: "daily" | "weekdays" | "weekly" | "custom";
   weekdays?: number[];
+  /** Days a week to aim for. Missing means one per repeat day. */
+  weeklyGoal?: number;
   scheduledTime?: string;
   durationMinutes?: number;
   /** Legacy single reminder; kept in sync with the first entry of `reminders`. */

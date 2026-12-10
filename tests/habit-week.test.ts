@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { habitScheduledStreak, habitsForWeek, habitWeekRow, repeatSummary, weekDates } from "@/lib/aurea/habit-week";
+import { habitScheduledStreak, habitsForWeek, habitWeeklyGoal, habitWeekRow, repeatSummary, weekDates } from "@/lib/aurea/habit-week";
 import { makeHabit } from "./factories";
 
 // 2026-10-19 is a Monday; "today" is Thursday 2026-10-22.
@@ -52,6 +52,14 @@ describe("habitScheduledStreak", () => {
     expect(habitScheduledStreak(habit, ["2026-10-20", "2026-10-21"], today)).toBe(2);
     expect(habitScheduledStreak(habit, [], today)).toBe(0);
   });
+
+  it("counts days filled in from before the routine was added", () => {
+    const habit = makeHabit("h", { createdAt: "2026-10-22T09:00:00.000Z" });
+    expect(habitScheduledStreak(habit, ["2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22"], today)).toBe(4);
+    const weekdaysOnly = makeHabit("w", { weekdays: [1, 2, 3, 4, 5], createdAt: "2026-10-22T09:00:00.000Z" });
+    // Fri 16 and Mon 19 to Wed 21 filled in later; the weekend in between doesn't break it.
+    expect(habitScheduledStreak(weekdaysOnly, ["2026-10-16", "2026-10-19", "2026-10-20", "2026-10-21"], today)).toBe(4);
+  });
 });
 
 describe("habitsForWeek", () => {
@@ -72,5 +80,21 @@ describe("repeatSummary", () => {
     expect(repeatSummary([0, 5, 1, 3])).toBe("Mon, Wed, Fri, Sun");
     expect(repeatSummary([0, 5, 1, 3], false)).toBe("Sun, Mon, Wed, Fri");
     expect(repeatSummary([])).toBe("No days");
+  });
+});
+
+describe("habitWeeklyGoal", () => {
+  it("uses the routine's goal, else one per repeat day, kept between 1 and 7", () => {
+    expect(habitWeeklyGoal(makeHabit("h"))).toBe(7);
+    expect(habitWeeklyGoal(makeHabit("h", { weekdays: [1, 3, 5] }))).toBe(3);
+    expect(habitWeeklyGoal(makeHabit("h", { weeklyGoal: 4 }))).toBe(4);
+    expect(habitWeeklyGoal(makeHabit("h", { weeklyGoal: 12 }))).toBe(7);
+    expect(habitWeeklyGoal(makeHabit("h", { weeklyGoal: 0 }))).toBe(1);
+  });
+
+  it("is what the week row counts toward", () => {
+    const habit = makeHabit("h", { weeklyGoal: 4 });
+    const row = habitWeekRow(habit, ["2026-10-19", "2026-10-21"], week, today);
+    expect(`${row.done}/${row.goal}`).toBe("2/4");
   });
 });
