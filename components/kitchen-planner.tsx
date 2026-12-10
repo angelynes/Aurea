@@ -24,10 +24,14 @@ export function rangeLabel(start: string) {
   return a.getMonth() === b.getMonth() ? `${formatShortDate(start)} – ${b.getDate()}` : `${formatShortDate(start)} – ${formatShortDate(end)}`;
 }
 
-export function KitchenPlanner() {
+/**
+ * Kitchen (This week, Recipes, Eating out). With `section="groceries"` it shows only the
+ * grocery list, for Home › Groceries, with Home's own tabs under the header.
+ */
+export function KitchenPlanner({ section = "kitchen", tabs }: { section?: "kitchen" | "groceries"; tabs?: React.ReactNode } = {}) {
   const { state, hydrated, updateKitchen } = useAurea();
   const kitchen = useMemo(() => state.kitchen ? normalizeKitchen(state.kitchen) : emptyKitchen(), [state.kitchen]);
-  const [tab, setTab] = useState<Tab>("week");
+  const [tab, setTab] = useState<Tab>(section === "groceries" ? "groceries" : "week");
   const [offset, setOffset] = useState(0);
   const [groceryView, setGroceryView] = useState<GroceryView>("aisle");
   const [mealModal, setMealModal] = useState<{ open: boolean; meal?: PlannedMeal | null; date?: string; slot?: MealSlot; recipeId?: string }>({ open: false });
@@ -57,7 +61,7 @@ export function KitchenPlanner() {
 
   // Arriving from the phone's ＋ › Meal.
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || section === "groceries") return;
     const params = new URLSearchParams(window.location.search);
     if (params.get("plan")) {
       window.history.replaceState(null, "", "/kitchen");
@@ -68,9 +72,9 @@ export function KitchenPlanner() {
       setTab("out");
       if (params.get("out")) setSelectedPlaceId(params.get("out"));
     }
-  }, [hydrated]);
+  }, [hydrated, section]);
 
-  if (!hydrated) return <div className="loading-screen"><span className="brand-mark"><AureaLogo size={36} />Aurea</span><p>Opening your kitchen…</p></div>;
+  if (!hydrated) return <div className="loading-screen"><span className="brand-mark"><AureaLogo size={36} />Aurea</span><p>{section === "groceries" ? "Opening your groceries…" : "Opening your kitchen…"}</p></div>;
 
   const today = zonedNow(state.settings.timeZone).dateKey;
   const currentStart = weekStartOf(today, state.settings.weekStartsMonday);
@@ -196,7 +200,7 @@ export function KitchenPlanner() {
 
   return <>
     <header className="page-header kitchen-header">
-      <div><p className="mobile-brand"><AureaLogo size={24} />Aurea</p><span className="eyebrow">KITCHEN</span><h1>{heading}</h1><p className="subtitle">{subtitle}</p></div>
+      <div><p className="mobile-brand"><AureaLogo size={24} />Aurea</p><span className="eyebrow">{section === "groceries" ? "HOME" : "KITCHEN"}</span><h1>{heading}</h1><p className="subtitle">{subtitle}</p></div>
       <div className="header-actions kitchen-actions">
         {tab !== "recipes" && tab !== "out" && weekPill}
         {tab === "week" && <button className="primary-button" onClick={() => setMealModal({ open: true, date: defaultPlanDate })}>＋ Plan a meal</button>}
@@ -206,12 +210,11 @@ export function KitchenPlanner() {
       </div>
     </header>
 
-    <nav className="kitchen-tabs" aria-label="Kitchen">
+    {section === "groceries" ? tabs : <nav className="kitchen-tabs" aria-label="Kitchen">
       <button className={tab === "week" ? "active" : ""} onClick={() => setTab("week")}>This week</button>
       <button className={tab === "recipes" ? "active" : ""} onClick={() => setTab("recipes")}>Recipes · {kitchen.recipes.length}</button>
-      <button className={tab === "groceries" ? "active" : ""} onClick={() => setTab("groceries")}>Groceries · {toBuy.length}</button>
       <button className={tab === "out" ? "active" : ""} onClick={() => setTab("out")}>Eating out{places.length ? ` · ${places.length}` : ""}</button>
-    </nav>
+    </nav>}
 
     {tab === "week" && <div className="kitchen-week-layout">
       <section>
@@ -241,6 +244,7 @@ export function KitchenPlanner() {
         <div className="kitchen-side-heading"><span className="eyebrow">GROCERIES · {toBuy.length} LEFT</span><button type="button" className="text-button" onClick={() => setAddingItem(true)}>＋ Add item</button></div>
         {addingItem && <form className="kitchen-add-item compact" onSubmit={(event) => { submitNewItem(event); }}><input autoFocus value={newItem} onChange={(event) => setNewItem(event.target.value)} onBlur={() => { if (!newItem.trim()) setAddingItem(false); }} placeholder="Add an item, e.g. oat milk" aria-label="New grocery item" /></form>}
         {lines.length === 0 ? <p className="kitchen-empty">Plan meals with recipes and their ingredients land here, or add items yourself.</p> : aisleGroups(lines)}
+        <Link className="kitchen-link" href="/home?tab=groceries">Open Groceries in Home →</Link>
         {nextRun ? <button type="button" className="kitchen-link" onClick={() => setEditingTask(nextRun.task)}>Grocery run {weekday(nextRun.task.dueDate!)} {formatTime(nextRun.task.scheduledTime)} · on Today →</button> : <button type="button" className="kitchen-link" onClick={() => setRunModal({ open: true })}>Add a grocery run to Today →</button>}
       </aside>
     </div>}

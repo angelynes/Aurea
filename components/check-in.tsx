@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ENERGY, MOODS, WATER_GLASSES, checkInSummary, hasCheckIn, normalizeLife, parseSleep, sleepFromTimes, sleepLabel } from "@/lib/aurea/life";
 import { parseDateKey } from "@/lib/aurea/date";
+import { cycleStats, normalizeCycle, togglePeriodStart } from "@/lib/aurea/cycle";
 import type { CheckIn } from "@/lib/aurea/types";
 import { useAurea } from "./aurea-provider";
 
@@ -62,7 +63,6 @@ export function CheckInRows({ date, full }: { date: string; full?: boolean }) {
     <label className="ci-row"><span>Steps</span><input className="ci-number" type="number" min={0} inputMode="numeric" value={entry?.steps ?? ""} onChange={(event) => set({ steps: event.target.value === "" ? undefined : Math.max(0, Math.round(Number(event.target.value))) })} placeholder="—" /></label>
     {full && <>
       <div className="ci-row"><span>Energy</span><Pills label="Energy" options={ENERGY} value={entry?.energy} onChange={(energy) => set({ energy })} /></div>
-      <label className="ci-row"><span>Period started</span><input type="checkbox" className="ci-check" checked={Boolean(entry?.periodStarted)} onChange={(event) => set({ periodStarted: event.target.checked || undefined })} /></label>
       {life.vitamins.length > 0 && <div className="ci-row"><span>Vitamins &amp; meds</span><div className="ci-pills">{life.vitamins.map((item) => { const taken = entry?.taken?.includes(item.id); return <button type="button" key={item.id} className={taken ? "on" : ""} aria-pressed={Boolean(taken)} onClick={() => set({ taken: taken ? (entry?.taken ?? []).filter((id) => id !== item.id) : [...(entry?.taken ?? []), item.id] })}>{taken ? "✓ " : ""}{item.name}</button>; })}</div></div>}
       <label className="ci-line"><span>One line about the day</span><input value={entry?.line ?? ""} onChange={(event) => set({ line: event.target.value || undefined })} placeholder="Anything worth remembering…" /></label>
       <label className="ci-line"><span>Grateful for</span><input value={entry?.grateful ?? ""} onChange={(event) => set({ grateful: event.target.value || undefined })} placeholder="One small thing…" /></label>
@@ -91,7 +91,7 @@ export function TodayCheckIn({ date }: { date: string }) {
     <CheckInRows date={date} full={more} />
     {lowDay}
     <div className="ci-card-foot">
-      <span className="ci-foot-left"><button type="button" className="text-button" onClick={() => setMore(!more)}>{more ? "− Fewer" : "＋ Energy, cycle, vitamins, a line about today"}</button>
+      <span className="ci-foot-left"><button type="button" className="text-button" onClick={() => setMore(!more)}>{more ? "− Fewer" : "＋ Energy, vitamins, a line about today"}</button>
       {!state.settings.checkInReminder && <button type="button" className="text-button" onClick={() => updateSettings({ checkInReminder: "21:00" })}>Remind me at 9 PM</button>}</span>
       <button type="button" className="primary-button" disabled={!hasCheckIn(entry)} onClick={() => { set({ done: true }); setEditing(false); setMore(false); }}>Done</button>
     </div>
@@ -107,5 +107,19 @@ export function CheckInSheet({ date, onClose }: { date: string | null; onClose: 
       <div className="sheet-body"><h2 className="sheet-heading">{parseDateKey(date).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}</h2><CheckInRows date={date} full /></div>
       <div className="sheet-footer"><span /><button type="button" className="primary-button" onClick={onClose}>Done</button></div>
     </div>
+  </div>;
+}
+
+/** On Today, only when turned on in Settings: cycle day and a one-tap "Period started". */
+export function TodayCycle({ date }: { date: string }) {
+  const { state, updateLife } = useAurea();
+  if (!state.settings.showCycleOnToday) return null;
+  const life = normalizeLife(state.life);
+  const stats = cycleStats(life, date);
+  const started = Boolean(life.cycle?.days[date]?.started);
+  const next = stats ? (stats.daysUntilNext < 0 ? `period ${-stats.daysUntilNext} ${stats.daysUntilNext === -1 ? "day" : "days"} late` : stats.daysUntilNext === 0 ? "period expected today" : `next period ~${parseDateKey(stats.nextStart).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`) : "";
+  return <div className="today-cycle">
+    <a href="/life?tab=cycle" className="today-cycle-copy"><span className="today-cycle-dot" aria-hidden="true" />{stats ? <><strong>Cycle day {stats.cycleDay}</strong><span>{next}</span></> : <strong>Cycle</strong>}</a>
+    <button type="button" className={`cy-started ${started ? "on" : ""}`} aria-pressed={started} onClick={() => updateLife((current) => ({ ...current, cycle: togglePeriodStart(normalizeCycle(current.cycle), date) }))}>{started ? "✓ " : ""}Period started</button>
   </div>;
 }

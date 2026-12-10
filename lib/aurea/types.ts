@@ -122,6 +122,8 @@ export type AureaSettings = {
   weekStartsMonday: boolean;
   /** "auto" uses the device time zone. Otherwise this is an IANA zone. */
   timeZone: string;
+  /** Show cycle day and a "period started" button on Today. Off unless turned on in Settings. */
+  showCycleOnToday?: boolean;
 };
 
 export type WeeklyReviewNotes = {
@@ -364,6 +366,51 @@ export type LifeState = {
   bucket: BucketItem[];
   /** "YYYY-MM" -> one line and a photo */
   months: Record<string, MonthMemory>;
+  /** Period tracker: one log per day. */
+  cycle?: CycleState;
+};
+
+/** 0 None · 1 Spotting · 2 Light · 3 Medium · 4 Heavy */
+export type CycleFlow = 0 | 1 | 2 | 3 | 4;
+
+export type CycleDay = {
+  flow?: CycleFlow;
+  /** Symptom ids (built-in like "cramps", or the name of one of your own). */
+  symptoms?: string[];
+  /** 1–5 */
+  energy?: number;
+  /** Marked with "Period started", so a new period begins here even right after another. */
+  started?: boolean;
+};
+
+export type CycleState = {
+  /** "YYYY-MM-DD" -> that day's log */
+  days: Record<string, CycleDay>;
+  /** Symptoms you added yourself. */
+  customSymptoms: string[];
+};
+
+export type HomeRoom = { id: string; name: string; color: string };
+
+export type Chore = {
+  id: string;
+  name: string;
+  roomId: string;
+  /** Repeats every this many days (7 weekly, 30 monthly). */
+  everyDays: number;
+  /** "YYYY-MM-DD" it was last done. */
+  lastDone?: string;
+  showOnToday: boolean;
+  createdAt: string;
+};
+
+/** One tick. `previous` is the last-done date before it, so an accidental tick can be undone. */
+export type ChoreLog = { choreId: string; date: string; previous?: string };
+
+export type HomeState = {
+  rooms: HomeRoom[];
+  chores: Chore[];
+  history: ChoreLog[];
 };
 
 export type AureaState = {
@@ -387,6 +434,8 @@ export type AureaState = {
   notebook?: NotebookState;
   /** Life: year planning, wellness check-ins, reading, dates and memories. */
   life?: LifeState;
+  /** Home: rooms and cleaning chores. Groceries stay in kitchen. */
+  home?: HomeState;
   /** Sync format of the app that saved this planner (see lib/aurea/sync.ts). */
   syncProtocol?: number;
   lastUpdatedAt: string;

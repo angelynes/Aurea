@@ -22,7 +22,8 @@ import Link from "next/link";
 import type { Habit, PlannedMeal, Task } from "@/lib/aurea/types";
 import { cookTime, mealSlots, mealTitle } from "@/lib/aurea/kitchen";
 import { MealModal } from "./kitchen-modals";
-import { TodayCheckIn } from "./check-in";
+import { TodayCheckIn, TodayCycle } from "./check-in";
+import { TodayChores } from "./today-chores";
 import { nextOccurrence, normalizeLife } from "@/lib/aurea/life";
 import { useAurea } from "./aurea-provider";
 import { WelcomeCard } from "./welcome-card";
@@ -425,9 +426,10 @@ export function TodayPlanner() {
             })}
             <li className="schedule-row schedule-add"><time>{clockLabel(nextFreeMinutes)}</time><button type="button" className="schedule-copy" onClick={() => setTaskModal({ open: true, time: timeFromMinutes(nextFreeMinutes) })}>＋ Schedule something</button></li>
           </ol>
-          <div className="checkin-wide"><TodayCheckIn date={selectedDate} /></div>
+          {isToday && <TodayChores today={todayKey} />}
+          <div className="checkin-wide"><TodayCycle date={selectedDate} /><TodayCheckIn date={selectedDate} /></div>
         </section>
-        <div className="checkin-narrow"><TodayCheckIn date={selectedDate} /></div>
+        <div className="checkin-narrow"><TodayCycle date={selectedDate} /><TodayCheckIn date={selectedDate} /></div>
       </div>
 
       <button className="mobile-fab" aria-label="Add task" onClick={() => setTaskModal({ open: true })}>＋</button>

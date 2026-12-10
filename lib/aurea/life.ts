@@ -1,5 +1,6 @@
 import { addDays, parseDateKey } from "./date";
 import type { AureaState, CheckIn, ImportantDate, LifeArea, LifeGoal, LifeState, ShelfItem } from "./types";
+import { cycleStats, emptyCycle, normalizeCycle, periods } from "./cycle";
 
 export const MOODS = ["Low", "Meh", "Okay", "Good", "Great"] as const;
 export const ENERGY = ["Low", "Steady", "High"] as const;
@@ -19,7 +20,7 @@ export const SHELF_KINDS: { id: ShelfItem["kind"]; label: string; unit?: string 
 ];
 
 export function emptyLife(): LifeState {
-  return { years: {}, goals: [], checkins: {}, vitamins: [], workouts: [], lowDayIdeas: ["Call a friend", "Shower + clean sheets", "10 min outside", "Tea, no phone"], shelf: [], dates: [], bucket: [], months: {} };
+  return { years: {}, goals: [], checkins: {}, vitamins: [], workouts: [], lowDayIdeas: ["Call a friend", "Shower + clean sheets", "10 min outside", "Tea, no phone"], shelf: [], dates: [], bucket: [], months: {}, cycle: emptyCycle() };
 }
 
 export function normalizeLife(input: Partial<LifeState> | undefined): LifeState {
@@ -31,6 +32,7 @@ export function normalizeLife(input: Partial<LifeState> | undefined): LifeState 
     years: record(input.years), goals: list(input.goals), checkins: record(input.checkins), vitamins: list(input.vitamins),
     workouts: list(input.workouts), lowDayIdeas: Array.isArray(input.lowDayIdeas) ? input.lowDayIdeas : base.lowDayIdeas,
     shelf: list(input.shelf), dates: list(input.dates), bucket: list(input.bucket), months: record(input.months),
+    cycle: normalizeCycle(input.cycle),
   };
 }
 
@@ -64,17 +66,13 @@ export function checkInAverages(life: LifeState, today: string, days = 30) {
 
 /** Period start days, newest first. */
 export function periodStarts(life: LifeState) {
-  return Object.entries(life.checkins).filter(([, entry]) => entry.periodStarted).map(([date]) => date).sort().reverse();
+  return periods(life).map((period) => period.start).reverse();
 }
 
-/** Cycle day today and an estimate of the next start, from the average gap between logged starts (28 days by default). */
+/** Cycle day today and an estimate of the next start (see lib/aurea/cycle.ts). */
 export function cycleInfo(life: LifeState, today: string) {
-  const starts = periodStarts(life).filter((date) => date <= today);
-  if (!starts.length) return null;
-  const gaps = starts.slice(0, 6).map((date, index, all) => index + 1 < all.length ? Math.round((parseDateKey(date).getTime() - parseDateKey(all[index + 1]).getTime()) / 86_400_000) : null).filter((gap): gap is number => gap != null && gap >= 15 && gap <= 60);
-  const length = gaps.length ? Math.round(gaps.reduce((sum, gap) => sum + gap, 0) / gaps.length) : 28;
-  const day = Math.round((parseDateKey(today).getTime() - parseDateKey(starts[0]).getTime()) / 86_400_000) + 1;
-  return { day, length, next: addDays(starts[0], length) };
+  const stats = cycleStats(life, today);
+  return stats ? { day: stats.cycleDay, length: stats.avgCycle, next: stats.nextStart } : null;
 }
 
 /** 0–100 for a goal: from its project's tasks, its routine's check-offs this year, the reading goal, or set by hand. */

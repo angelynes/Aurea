@@ -9,12 +9,13 @@ import type { ImportantDate, LifeArea, LifeGoal, LifeState, ShelfItem, Workout }
 import { AureaLogo } from "./aurea-logo";
 import { useAurea } from "./aurea-provider";
 import { CheckInSheet } from "./check-in";
+import { CycleTab } from "./cycle-tab";
 import { resizePhoto } from "./kitchen-modals";
 import { CroppedPhoto, PHOTO_CENTER, PhotoEditor } from "./photo-frame";
 import { parseVcardDates, vcardDateTitle, type VcardDate } from "@/lib/aurea/vcard";
 
-type Tab = "year" | "wellness" | "reading" | "dates";
-const TABS: { id: Tab; label: string }[] = [{ id: "year", label: "Year" }, { id: "wellness", label: "Wellness" }, { id: "reading", label: "Reading" }, { id: "dates", label: "Dates & memories" }];
+type Tab = "year" | "wellness" | "cycle" | "reading" | "dates";
+const TABS: { id: Tab; label: string }[] = [{ id: "year", label: "Year" }, { id: "wellness", label: "Wellness" }, { id: "cycle", label: "Cycle" }, { id: "reading", label: "Reading" }, { id: "dates", label: "Dates & memories" }];
 const MONTHS = Array.from({ length: 12 }, (_, index) => new Date(2026, index, 1).toLocaleDateString(undefined, { month: "short" }));
 const MONTHS_LONG = Array.from({ length: 12 }, (_, index) => new Date(2026, index, 1).toLocaleDateString(undefined, { month: "long" }));
 const newId = () => crypto.randomUUID();
@@ -48,7 +49,7 @@ export function LifePage() {
 
   if (!hydrated) return <div className="loading-screen"><span className="brand-mark"><AureaLogo size={36} />Aurea</span><p>Opening Life…</p></div>;
 
-  const heading = tab === "year" ? String(year) : tab === "wellness" ? "Wellness" : tab === "reading" ? "Reading & learning" : "Dates & memories";
+  const heading = tab === "year" ? String(year) : tab === "wellness" ? "Wellness" : tab === "cycle" ? "Cycle" : tab === "reading" ? "Reading & learning" : "Dates & memories";
   const word = life.years[String(year)]?.word;
 
   return <>
@@ -61,7 +62,8 @@ export function LifePage() {
     </header>
     <nav className="kitchen-tabs" aria-label="Life">{TABS.map((item) => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => setTab(item.id)}>{item.label}</button>)}</nav>
     {tab === "year" && <YearTab year={year} life={life} today={today} />}
-    {tab === "wellness" && <WellnessTab life={life} today={today} />}
+    {tab === "wellness" && <WellnessTab life={life} today={today} onOpenCycle={() => setTab("cycle")} />}
+    {tab === "cycle" && <CycleTab life={life} today={today} />}
     {tab === "reading" && <ReadingTab life={life} today={today} />}
     {tab === "dates" && <DatesTab life={life} today={today} />}
   </>;
@@ -72,6 +74,12 @@ function subtitleFor(tab: Tab, life: LifeState, today: string) {
     const week = Array.from({ length: 7 }, (_, index) => life.checkins[addDays(today, -index)]).filter(hasCheckIn).length;
     const cycle = cycleInfo(life, today);
     return `Checked in ${week} of the last 7 days${cycle ? ` · cycle day ${cycle.day}` : ""}`;
+  }
+  if (tab === "cycle") {
+    const cycle = cycleInfo(life, today);
+    if (!cycle) return "Private to you · log a period to begin";
+    const days = Math.round((parseDateKey(cycle.next).getTime() - parseDateKey(today).getTime()) / 86_400_000);
+    return `Day ${cycle.day} · ${days < 0 ? `period ${-days} ${days === -1 ? "day" : "days"} late` : days === 0 ? "period expected today" : `next period in ~${days} ${days === 1 ? "day" : "days"}`}`;
   }
   if (tab === "reading") {
     const year = today.slice(0, 4);
@@ -168,7 +176,7 @@ function GoalSheet({ year, goal, onClose }: { year: number; goal: LifeGoal | nul
 
 /* ------------------------------------------------------------------ Wellness */
 
-function WellnessTab({ life, today }: { life: LifeState; today: string }) {
+function WellnessTab({ life, today, onOpenCycle }: { life: LifeState; today: string; onOpenCycle: () => void }) {
   const { updateLife } = useAurea();
   const [fillDate, setFillDate] = useState<string | null>(null);
   const [workout, setWorkout] = useState<Workout | "new" | null>(null);
@@ -196,8 +204,8 @@ function WellnessTab({ life, today }: { life: LifeState; today: string }) {
         <div><strong>{averages.water != null ? averages.water.toFixed(1) : "—"}</strong><small>glasses of water</small></div>
       </div>
 
-      <div className="life-section-head spaced"><span className="eyebrow">CYCLE</span><button type="button" className="text-button" onClick={() => setFillDate(today)}>Log period start</button></div>
-      <p className="life-line">{cycle ? `Day ${cycle.day} · next period around ${parseDateKey(cycle.next).toLocaleDateString(undefined, { month: "short", day: "numeric" })} (about every ${cycle.length} days)` : "Tick “Period started” in a check-in and Aurea estimates the next one."}</p>
+      <div className="life-section-head spaced"><span className="eyebrow">CYCLE</span><button type="button" className="text-button" onClick={onOpenCycle}>Open Cycle →</button></div>
+      <p className="life-line">{cycle ? `Day ${cycle.day} · next period around ${parseDateKey(cycle.next).toLocaleDateString(undefined, { month: "short", day: "numeric" })} (about every ${cycle.length} days)` : "Log your period in Cycle and Aurea works out the rest."}</p>
     </section>
 
     <section>

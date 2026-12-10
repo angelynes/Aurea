@@ -14,9 +14,10 @@ describe("life", () => {
     expect(checkInAverages(life, "2026-12-04")).toMatchObject({ count: 2, mood: 3, sleep: 420, steps: 1000 });
   });
 
-  it("works out the cycle day and the next start", () => {
+  it("works out the cycle day and the next start, from older check-ins too", () => {
+    // One finished cycle is too few to average, so 28 days is used.
     const life = { ...emptyLife(), checkins: { "2026-10-25": { periodStarted: true, updatedAt: NOW }, "2026-11-23": { periodStarted: true, updatedAt: NOW } } };
-    expect(cycleInfo(life, "2026-12-04")).toEqual({ day: 12, length: 29, next: "2026-12-22" });
+    expect(cycleInfo(life, "2026-12-04")).toEqual({ day: 12, length: 28, next: "2026-12-21" });
     expect(cycleInfo(emptyLife(), "2026-12-04")).toBeNull();
   });
 
