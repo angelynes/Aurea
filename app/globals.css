@@ -3113,7 +3113,8 @@ a.kitchen-link { text-decoration: none; }
 .today-chore-room { --room: #e9d7ae; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--room) 70%, transparent); color: var(--ink); font-size: 11px; font-weight: 600; white-space: nowrap; }
 .today-chore-when { color: var(--text-muted); font-size: 12px; white-space: nowrap; }
 .today-chore-when.late { color: #b5513a; font-weight: 600; }
-.today-chores + .checkin-wide .today-cycle, .today-chores + .checkin-wide .ci-card { margin-top: 14px; }
+.checkin-wide .today-chores + .today-cycle, .checkin-wide .today-chores + :is(.ci-card, .ci-done, .ci-low) { margin-top: 14px; }
+.checkin-narrow .today-chores { margin: 0 0 12px; max-width: none; }
 
 @media (max-width: 860px) {
   .cl-rooms { grid-template-columns: 1fr; gap: 14px; }
