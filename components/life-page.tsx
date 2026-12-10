@@ -60,7 +60,7 @@ export function LifePage() {
       </div>
       {tab === "year" && <div className="header-actions"><div className="cal-segment cal-nav"><button aria-label="Previous year" onClick={() => setYear(year - 1)}>‹</button>{year !== Number(today.slice(0, 4)) && <button className="active" onClick={() => setYear(Number(today.slice(0, 4)))}>This year</button>}<button aria-label="Next year" onClick={() => setYear(year + 1)}>›</button></div></div>}
     </header>
-    <nav className="kitchen-tabs" aria-label="Life">{TABS.map((item) => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => setTab(item.id)}>{item.label}</button>)}</nav>
+    <nav className="kitchen-tabs" aria-label="Life">{TABS.map((item) => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => setTab(item.id)}>{item.id === "dates" ? <>Dates<span className="tab-long"> &amp; memories</span></> : item.label}</button>)}</nav>
     {tab === "year" && <YearTab year={year} life={life} today={today} />}
     {tab === "wellness" && <WellnessTab life={life} today={today} onOpenCycle={() => setTab("cycle")} />}
     {tab === "cycle" && <CycleTab life={life} today={today} />}
@@ -191,7 +191,7 @@ function WellnessTab({ life, today, onOpenCycle }: { life: LifeState; today: str
   return <div className="life-columns">
     <section>
       <div className="life-section-head"><span className="eyebrow">CHECK-INS · THIS WEEK</span><a className="text-button" href="/today">Today's is on Today →</a></div>
-      {Array.from({ length: 7 }, (_, index) => addDays(today, -index)).map((date) => { const entry = life.checkins[date]; const filled = hasCheckIn(entry); return <div key={date} className="life-row">
+      {Array.from({ length: 7 }, (_, index) => addDays(today, -index)).map((date) => { const entry = life.checkins[date]; const filled = hasCheckIn(entry); return <div key={date} className={`life-row life-checkin-row${filled ? " filled" : ""}`}>
         <button type="button" className="life-row-copy life-row-open" onClick={() => setFillDate(date)} aria-label={`Open the check-in for ${date === today ? "today" : dayLabel(date)}`}><strong>{date === today ? "Today" : dayLabel(date)}</strong>{entry?.line && <span className="life-day-line">{entry.line}</span>}{entry?.grateful && <span className="life-day-grateful"><b>Grateful</b>{entry.grateful}</span>}{!filled && <small>Missed</small>}</button>
         {filled ? <button type="button" className="life-row-value" onClick={() => setFillDate(date)}>{checkInSummary(entry)}</button> : <button type="button" className="soft-button small" onClick={() => setFillDate(date)}>Fill in</button>}
       </div>; })}

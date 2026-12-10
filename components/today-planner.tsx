@@ -373,7 +373,7 @@ export function TodayPlanner() {
       <section className="progress-compact">
         <div className="compact-progress-copy"><strong>Today&apos;s progress</strong><span>{progressDone} of {progressTotal} complete</span></div>
         <div className="compact-progress-track" aria-label={`${progressPercent}% complete`}><i style={{ width: `${progressPercent}%` }} /></div>
-        <div className="date-switcher"><button onClick={() => setSelectedDate(addDays(selectedDate, -1))}>‹</button><button className="date-today" onClick={() => setSelectedDate(todayKey)}>{isToday ? "Today" : "Back to today"}</button><button onClick={() => setSelectedDate(addDays(selectedDate, 1))}>›</button></div>
+        <div className="date-switcher"><button onClick={() => setSelectedDate(addDays(selectedDate, -1))}>‹</button><button className="date-today" onClick={() => setSelectedDate(todayKey)}>{isToday ? "Today" : <><span className="tab-long">Back to today</span><span className="tab-short">Today</span></>}</button><button onClick={() => setSelectedDate(addDays(selectedDate, 1))}>›</button></div>
       </section>
 
       <div className="planner-grid">

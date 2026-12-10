@@ -3124,3 +3124,25 @@ a.kitchen-link { text-decoration: none; }
   .header-actions.cl-actions .primary-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 20px; font-size: 15px; line-height: 1; }
   .kitchen-tabs button { white-space: nowrap; flex: none; }
 }
+
+/* Phone fixes: long task titles no longer widen the page, check-in history stacks, header icons scroll away */
+.task-column { grid-template-columns: minmax(0, 1fr); }
+.task-column > * { min-width: 0; }
+.life-day-grateful > :last-child, .life-day-grateful { overflow-wrap: anywhere; }
+@media (max-width: 860px) {
+  .mobile-search-button, .mobile-settings-link { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); }
+  .life-checkin-row.filled { flex-wrap: wrap; align-items: flex-start; row-gap: 6px; padding: 14px 0; }
+  .life-checkin-row.filled .life-row-copy { flex-basis: 100%; }
+  .life-checkin-row.filled .life-row-value { flex-basis: 100%; padding: 0; text-align: left; color: var(--text-muted); font-size: 13px; }
+  .life-checkin-row .life-day-line { font-size: 16px; }
+  .life-checkin-row .life-day-grateful { display: block; }
+  .life-checkin-row .life-day-grateful b { display: block; margin-bottom: 2px; }
+  .kitchen-tabs { gap: 18px; scrollbar-width: none; }
+  .kitchen-tabs::-webkit-scrollbar { display: none; }
+  .tab-long { display: none; }
+  .tab-short { display: inline; }
+  .date-switcher .date-today { display: inline-flex; align-items: center; max-width: none; padding: 0 14px; font-size: 14px; }
+  .planner-grid .task-title, .schedule-copy strong { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.3; }
+  .today-dates, .today-intention { text-align: center; }
+}
+.tab-short { display: none; }
