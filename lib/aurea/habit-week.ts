@@ -21,6 +21,8 @@ export type HabitWeekDay = {
 export type HabitWeekRow = {
   days: HabitWeekDay[];
   done: number;
+  /** Days a week to aim for (see habitWeeklyGoal). */
+  goal: number;
   /** Scheduled days so far this week (done + missed). */
   scheduled: number;
 };
@@ -31,6 +33,20 @@ export function weekDates(anchor: string, weekStartsMonday: boolean) {
   const offset = weekStartsMonday ? (day + 6) % 7 : day;
   const start = addDays(anchor, -offset);
   return Array.from({ length: 7 }, (_, index) => addDays(start, index));
+}
+
+/** Days per week the routine repeats on. */
+export function habitDaysPerWeek(habit: Habit) {
+  if (habit.weekdays?.length) return new Set(habit.weekdays).size;
+  if (habit.frequency === "weekdays") return 5;
+  if (habit.frequency === "weekly" || habit.frequency === "custom") return 1;
+  return 7;
+}
+
+/** The weekly goal: what the routine sets, else one per repeat day; always 1 to 7. */
+export function habitWeeklyGoal(habit: Habit) {
+  const goal = habit.weeklyGoal ?? habitDaysPerWeek(habit);
+  return Math.min(7, Math.max(1, Math.round(goal)));
 }
 
 function createdKey(habit: Habit) {
@@ -54,7 +70,7 @@ export function habitWeekRow(habit: Habit, completions: string[], dates: string[
     scheduled += 1;
     return { date, state: "missed", toggleable: true };
   });
-  return { days, done, scheduled };
+  return { days, done, scheduled, goal: habitWeeklyGoal(habit) };
 }
 
 /**

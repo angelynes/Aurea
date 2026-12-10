@@ -89,7 +89,7 @@ export function HabitWeekPanel({ selectedDate, todayKey, doneCount, dayCount, on
                 onClick={() => toggleHabit(habit.id, day.date)}
               ><span>{day.state === "off" ? "" : parseDateKey(day.date).getDate()}</span></button>)}
             </div>
-            <span className="habit-week-count" aria-label={`${row.done} of ${row.scheduled} scheduled days done this week`}>{row.done}/{row.scheduled}</span>
+            <span className={`habit-week-count${row.done >= row.goal ? " met" : ""}`} aria-label={`${row.done} of ${row.goal} days done this week${row.done >= row.goal ? ", goal met" : ""}`} title={`Goal: ${row.goal} ${row.goal === 1 ? "day" : "days"} a week`}>{row.done}/{row.goal}</span>
             {stepsOpen && <div className="habit-subtasks">{subtasks.map((subtask) => { const done = subtaskDone.has(subtask.id); return <button key={subtask.id} className={done ? "habit-subtask done" : "habit-subtask"} onClick={() => toggleHabitSubtask(habit.id, subtask.id, selectedDate)}><span>{done ? "✓" : ""}</span><small>{subtask.title}</small></button>; })}</div>}
           </article>;
         })}

@@ -59,6 +59,8 @@ export function HabitModal({
   const [subtasks, setSubtasks] = useState<HabitSubtask[]>([]);
   const [newSubtask, setNewSubtask] = useState("");
   const [deletePrompt, setDeletePrompt] = useState(false);
+  /** null follows the number of repeat days. */
+  const [goal, setGoal] = useState<number | null>(null);
   const onReminders = useCallback((offsets: number[]) => setReminders(offsets), []);
 
   useEffect(() => {
@@ -76,6 +78,7 @@ export function HabitModal({
     setSubtasks(habit?.subtasks ?? []);
     setNewSubtask("");
     setDeletePrompt(false);
+    setGoal(habit?.weeklyGoal ?? null);
   }, [open, habit]);
 
   if (!open) return null;
@@ -83,6 +86,7 @@ export function HabitModal({
   const weekStartsMonday = state.settings.weekStartsMonday;
   const durationMinutes = durationToMinutes(durationValue, durationUnit);
   const canSave = name.trim().length > 0 && days.length > 0;
+  const shownGoal = Math.min(7, Math.max(1, goal ?? days.length));
   const dayOrder = weekStartsMonday ? [1, 2, 3, 4, 5, 6, 0] : EVERY_DAY;
   const today = dateKey();
   const previewDates = weekDates(today, weekStartsMonday);
@@ -103,6 +107,7 @@ export function HabitModal({
       name: trimmed,
       frequency: "custom" as const,
       weekdays: [...days].sort(),
+      weeklyGoal: goal ?? undefined,
       scheduledTime: time || undefined,
       durationMinutes,
       ...reminderFields(reminders),
@@ -182,6 +187,15 @@ export function HabitModal({
               <button type="button" onClick={() => setDays([0, 6])}>Weekends</button>
             </div>
             {!days.length && <p className="sheet-hint error">Pick at least one day.</p>}
+            <div className="routine-goal">
+              <span id="routine-goal-label">Weekly goal</span>
+              <div className="routine-goal-stepper" role="group" aria-labelledby="routine-goal-label">
+                <button type="button" aria-label="Fewer days" disabled={shownGoal <= 1} onClick={() => setGoal(shownGoal - 1)}>−</button>
+                <output aria-live="polite">{shownGoal}</output>
+                <button type="button" aria-label="More days" disabled={shownGoal >= 7} onClick={() => setGoal(shownGoal + 1)}>+</button>
+              </div>
+              <span className="routine-goal-unit">{shownGoal === 1 ? "day" : "days"} a week</span>
+            </div>
 
             <div className="routine-details">
               {details.map((detail) => <button key={detail.key} type="button" className={`routine-detail${detail.value ? " set" : ""}${openDetail === detail.key ? " open" : ""}`} aria-expanded={openDetail === detail.key} onClick={() => setOpenDetail((current) => current === detail.key ? null : detail.key)}>
