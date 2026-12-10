@@ -1,17 +1,40 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
-import { addDays, dateKey, durationInputParts, durationToMinutes, type DurationUnit } from "@/lib/aurea/date";
-import { HABIT_COLOR } from "@/lib/aurea/theme";
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { addDays, dateKey, durationInputParts, durationLabel, durationToMinutes, formatTime, parseDateKey, type DurationUnit } from "@/lib/aurea/date";
+import { repeatSummary, weekDates } from "@/lib/aurea/habit-week";
+import { HABIT_COLOR, HABIT_COLORS } from "@/lib/aurea/theme";
 import { useAurea } from "./aurea-provider";
+import { ColorSwatches } from "./color-swatches";
 import { ReminderPicker } from "./reminder-picker";
-import { reminderFields, reminderOffsets } from "@/lib/aurea/reminders";
+import { formatReminder, reminderFields, reminderOffsets } from "@/lib/aurea/reminders";
 import type { Habit, HabitSubtask } from "@/lib/aurea/types";
 
-const weekdays = [
-  [0, "Sun"], [1, "Mon"], [2, "Tue"], [3, "Wed"], [4, "Thu"], [5, "Fri"], [6, "Sat"],
+const WEEKDAYS = [
+  [0, "S", "Sunday"], [1, "M", "Monday"], [2, "T", "Tuesday"], [3, "W", "Wednesday"], [4, "T", "Thursday"], [5, "F", "Friday"], [6, "S", "Saturday"],
 ] as const;
+const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+const WEEKDAYS_ONLY = [1, 2, 3, 4, 5];
 
+type Detail = "time" | "duration" | "reminders";
+
+function initialDays(habit?: Habit | null) {
+  if (habit?.weekdays?.length) return [...habit.weekdays].sort();
+  if (habit?.frequency === "weekdays") return WEEKDAYS_ONLY;
+  if (habit?.frequency === "weekly") return [new Date().getDay()];
+  return EVERY_DAY;
+}
+
+const icons: Record<Detail, string> = {
+  time: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",
+  duration: "M5 12h14M13 6l6 6-6 6",
+  reminders: "M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21h4",
+};
+
+/**
+ * New or edit routine, as a linen sheet: a side panel on a computer,
+ * a bottom sheet with settings rows on a phone.
+ */
 export function HabitModal({
   open,
   onClose,
@@ -24,52 +47,67 @@ export function HabitModal({
   occurrenceDate?: string;
 }) {
   const { state, addHabit, updateHabit, deleteHabit } = useAurea();
-  const [selectedDays, setSelectedDays] = useState<number[]>([]);
-  const [deletePrompt, setDeletePrompt] = useState(false);
+  const [name, setName] = useState("");
+  const [days, setDays] = useState<number[]>(EVERY_DAY);
+  const [color, setColor] = useState(HABIT_COLOR);
+  const [showColors, setShowColors] = useState(false);
+  const [time, setTime] = useState("");
+  const [durationValue, setDurationValue] = useState("");
+  const [durationUnit, setDurationUnit] = useState<DurationUnit>("minutes");
+  const [reminders, setReminders] = useState<number[]>([]);
+  const [openDetail, setOpenDetail] = useState<Detail | null>(null);
   const [subtasks, setSubtasks] = useState<HabitSubtask[]>([]);
   const [newSubtask, setNewSubtask] = useState("");
-  const [color, setColor] = useState(HABIT_COLOR);
-  const initialDuration = durationInputParts(habit?.durationMinutes);
-  const [durationValue, setDurationValue] = useState(initialDuration.value);
-  const [durationUnit, setDurationUnit] = useState<DurationUnit>(initialDuration.unit);
+  const [deletePrompt, setDeletePrompt] = useState(false);
+  const onReminders = useCallback((offsets: number[]) => setReminders(offsets), []);
 
   useEffect(() => {
     if (!open) return;
-    if (habit?.weekdays?.length) setSelectedDays(habit.weekdays);
-    else if (habit?.frequency === "weekdays") setSelectedDays([1, 2, 3, 4, 5]);
-    else if (habit?.frequency === "weekly") setSelectedDays(habit.weekdays?.length ? habit.weekdays : [new Date().getDay()]);
-    else setSelectedDays([0, 1, 2, 3, 4, 5, 6]);
-    setDeletePrompt(false);
-    setSubtasks(habit?.subtasks ?? []);
-    setNewSubtask("");
+    setName(habit?.name ?? "");
+    setDays(initialDays(habit));
     setColor(habit?.color ?? HABIT_COLOR);
+    setShowColors(false);
+    setTime(habit?.scheduledTime ?? "");
     const duration = durationInputParts(habit?.durationMinutes);
     setDurationValue(duration.value);
     setDurationUnit(duration.unit);
+    setReminders(habit ? reminderOffsets(habit) : []);
+    setOpenDetail(null);
+    setSubtasks(habit?.subtasks ?? []);
+    setNewSubtask("");
+    setDeletePrompt(false);
   }, [open, habit]);
 
   if (!open) return null;
 
+  const weekStartsMonday = state.settings.weekStartsMonday;
+  const durationMinutes = durationToMinutes(durationValue, durationUnit);
+  const canSave = name.trim().length > 0 && days.length > 0;
+  const dayOrder = weekStartsMonday ? [1, 2, 3, 4, 5, 6, 0] : EVERY_DAY;
+  const today = dateKey();
+  const previewDates = weekDates(today, weekStartsMonday);
+
+  const details: { key: Detail; label: string; value?: string; empty: string }[] = [
+    { key: "time", label: "Time", value: time ? formatTime(time) : undefined, empty: "Add time" },
+    { key: "duration", label: "Duration", value: durationMinutes ? durationLabel(durationMinutes) : undefined, empty: "Add duration" },
+    { key: "reminders", label: "Reminder", value: reminders.length ? `${formatReminder(reminders[0])}${reminders.length > 1 ? ` +${reminders.length - 1}` : ""}` : undefined, empty: "Add reminder" },
+  ];
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const name = String(data.get("name") || "").trim();
-    if (!name) return;
-    if (!selectedDays.length) {
-      alert("Choose at least one day for this routine.");
-      return;
-    }
-    const reminderChoice = data.getAll("reminders").map(Number).filter((value) => Number.isFinite(value) && value >= 0);
-    const durationMinutes = durationToMinutes(durationValue, durationUnit);
+    const trimmed = name.trim();
+    if (!trimmed || !days.length) return;
+    const pending = newSubtask.trim();
+    const steps = [...subtasks, ...(pending ? [{ id: crypto.randomUUID(), title: pending }] : [])];
     const payload = {
-      name,
+      name: trimmed,
       frequency: "custom" as const,
-      weekdays: selectedDays,
-      scheduledTime: String(data.get("scheduledTime") || "") || undefined,
+      weekdays: [...days].sort(),
+      scheduledTime: time || undefined,
       durationMinutes,
-      ...reminderFields(reminderChoice),
+      ...reminderFields(reminders),
       color,
-      subtasks: subtasks.filter((item) => item.title.trim()).map((item) => ({ ...item, title: item.title.trim() })),
+      subtasks: steps.filter((item) => item.title.trim()).map((item) => ({ ...item, title: item.title.trim() })),
       recurrenceEndDate: habit?.recurrenceEndDate,
       excludedDates: habit?.excludedDates ?? [],
       active: true,
@@ -80,7 +118,7 @@ export function HabitModal({
   }
 
   function toggleDay(day: number) {
-    setSelectedDays((days) => days.includes(day) ? days.filter((item) => item !== day) : [...days, day].sort());
+    setDays((current) => current.includes(day) ? current.filter((item) => item !== day) : [...current, day].sort());
   }
 
   function addSubtask() {
@@ -111,31 +149,109 @@ export function HabitModal({
     onClose();
   }
 
-  return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
-      <form className="modal-card habit-composer" onSubmit={submit} onMouseDown={(e) => e.stopPropagation()}>
-        <div className="modal-heading"><div><span className="eyebrow">ROUTINE</span><h2>{habit ? "Edit routine" : "Add routine"}</h2></div><button type="button" className="close-button" onClick={onClose}>×</button></div>
-        <label className="field full-field"><span>Routine name</span><input name="name" defaultValue={habit?.name ?? ""} autoFocus required placeholder="e.g. Morning Routine" /></label>
+  const title = habit ? "Edit routine" : "New routine";
 
-        <div className="form-grid two">
-          <label className="field"><span>Time</span><input name="scheduledTime" type="time" defaultValue={habit?.scheduledTime ?? ""} /></label>
-          <label className="field"><span>Duration</span><div className="duration-input-row"><input type="number" min="0" step="0.25" inputMode="decimal" value={durationValue} onChange={(event) => setDurationValue(event.target.value)} placeholder="No duration" /><select value={durationUnit} onChange={(event) => setDurationUnit(event.target.value as DurationUnit)}><option value="minutes">Minutes</option><option value="hours">Hours</option><option value="days">Days</option></select></div><small className="field-help">Leave the amount blank for no duration.</small></label>
-          <ReminderPicker key={habit?.id ?? "new"} initial={habit ? reminderOffsets(habit) : []} />
-          <label className="field"><span>Habit color</span><div className="habit-color-control"><input type="color" value={color} onChange={(event) => setColor(event.target.value)} /><span style={{ background: color }} /></div></label>
+  return (
+    <div className="sheet-backdrop" role="presentation" onMouseDown={onClose}>
+      <form className="task-sheet routine-sheet" onSubmit={submit} onMouseDown={(event) => event.stopPropagation()} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); onClose(); } }} aria-label={title}>
+        <div className="sheet-top routine-top-desktop"><span className="eyebrow">{habit ? "ROUTINE" : "NEW ROUTINE"}</span><button type="button" className="sheet-close" onClick={onClose} aria-label="Close">×</button></div>
+        <div className="routine-top-phone">
+          <button type="button" onClick={onClose}>Cancel</button>
+          <strong>{title}</strong>
+          <button type="submit" className="routine-top-save" disabled={!canSave}>{habit ? "Save" : "Add"}</button>
         </div>
 
-        <div className="field full-field repeat-days-field"><span>Repeat on</span><div className="weekday-picker">{weekdays.map(([day, label]) => <label key={day}><input type="checkbox" checked={selectedDays.includes(day)} onChange={() => toggleDay(day)} /><span>{label}</span></label>)}</div><small className="field-help">Select every day for a daily routine, or pick only the days you want.</small></div>
+        <div className="sheet-body routine-body">
+          <div className="routine-card routine-identity">
+            <div className="routine-name-row">
+              <button type="button" className="routine-color-button" style={{ background: color }} aria-label="Choose colour" aria-expanded={showColors} onClick={() => setShowColors((value) => !value)} />
+              <label htmlFor="routine-name" className="sr-only">Routine name</label>
+              <input id="routine-name" className="sheet-title" value={name} onChange={(event) => setName(event.target.value)} autoFocus={!habit} required autoComplete="off" placeholder="Name your routine" />
+            </div>
+            <div className={`routine-colors${showColors ? " open" : ""}`}><ColorSwatches value={color} onChange={(value) => { setColor(value); setShowColors(false); }} colors={HABIT_COLORS} /></div>
+          </div>
 
-        <div className="habit-subtask-editor">
-          <div className="habit-subtask-heading"><div><span className="eyebrow">CHECKLIST</span><strong>Routine items</strong></div><small>{subtasks.length} item{subtasks.length === 1 ? "" : "s"}</small></div>
-          {subtasks.map((subtask, index) => <div className="habit-subtask-edit-row" key={subtask.id}><span>{index + 1}</span><input value={subtask.title} onChange={(event) => setSubtasks((items) => items.map((item) => item.id === subtask.id ? { ...item, title: event.target.value } : item))} /><button type="button" className="icon-control" onClick={() => setSubtasks((items) => items.filter((item) => item.id !== subtask.id))}>×</button></div>)}
-          <div className="habit-subtask-add-row"><input value={newSubtask} onChange={(event) => setNewSubtask(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addSubtask(); } }} placeholder="Add an item, e.g. Vitamins" /><button type="button" className="soft-button" onClick={addSubtask}>Add</button></div>
+          <div className="routine-card routine-repeat">
+            <div className="routine-repeat-head"><span>Repeat</span><span className="routine-repeat-summary">{repeatSummary(days, weekStartsMonday)}</span></div>
+            <div className="routine-days" role="group" aria-label="Repeat on">
+              {dayOrder.map((day) => <button key={day} type="button" className={days.includes(day) ? "on" : ""} aria-pressed={days.includes(day)} aria-label={WEEKDAYS[day][2]} onClick={() => toggleDay(day)}>{WEEKDAYS[day][1]}</button>)}
+            </div>
+            <div className="routine-day-presets">
+              <button type="button" onClick={() => setDays(EVERY_DAY)}>Every day</button>
+              <button type="button" onClick={() => setDays(WEEKDAYS_ONLY)}>Weekdays</button>
+              <button type="button" onClick={() => setDays([0, 6])}>Weekends</button>
+            </div>
+            {!days.length && <p className="sheet-hint error">Pick at least one day.</p>}
+
+            <div className="routine-details">
+              {details.map((detail) => <button key={detail.key} type="button" className={`routine-detail${detail.value ? " set" : ""}${openDetail === detail.key ? " open" : ""}`} aria-expanded={openDetail === detail.key} onClick={() => setOpenDetail((current) => current === detail.key ? null : detail.key)}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icons[detail.key]} /></svg>
+                <span className="routine-detail-label">{detail.label}</span>
+                <span className="routine-detail-value">{detail.value ?? <><span className="routine-detail-empty-desktop">{detail.empty}</span><span className="routine-detail-empty-phone">None</span></>}</span>
+                <span className="routine-detail-chevron" aria-hidden="true">›</span>
+              </button>)}
+            </div>
+
+            {openDetail === "time" && <div className="routine-editor">
+              <label className="sr-only" htmlFor="routine-time">Time</label>
+              <input id="routine-time" type="time" value={time} onChange={(event) => setTime(event.target.value)} autoFocus />
+              {time && <button type="button" className="text-button" onClick={() => setTime("")}>Clear</button>}
+              <small>With a time, it shows on your schedule and reminders can go off.</small>
+            </div>}
+            {openDetail === "duration" && <div className="routine-editor">
+              <label className="sr-only" htmlFor="routine-duration">Duration</label>
+              <input id="routine-duration" type="number" min="0" step="0.25" inputMode="decimal" value={durationValue} onChange={(event) => setDurationValue(event.target.value)} placeholder="Amount" autoFocus />
+              <select value={durationUnit} onChange={(event) => setDurationUnit(event.target.value as DurationUnit)} aria-label="Duration unit"><option value="minutes">minutes</option><option value="hours">hours</option><option value="days">days</option></select>
+              {durationValue && <button type="button" className="text-button" onClick={() => setDurationValue("")}>Clear</button>}
+            </div>}
+            <div className="routine-editor routine-reminders sheet-reminders" hidden={openDetail !== "reminders"}>
+              <ReminderPicker key={habit?.id ?? "new"} initial={habit ? reminderOffsets(habit) : []} onChange={onReminders} />
+            </div>
+          </div>
+
+          <div className="routine-section">
+            <div className="routine-section-head"><span>Steps <small>(optional)</small></span><small>{subtasks.length || ""}</small></div>
+            <ul className="sheet-checklist routine-card routine-steps">
+              {subtasks.map((subtask) => <li key={subtask.id}>
+                <span className="sheet-box" aria-hidden="true" />
+                <input aria-label="Step" value={subtask.title} onChange={(event) => setSubtasks((items) => items.map((item) => item.id === subtask.id ? { ...item, title: event.target.value } : item))} onKeyDown={(event) => { if (event.key === "Backspace" && !subtask.title) { event.preventDefault(); setSubtasks((items) => items.filter((item) => item.id !== subtask.id)); } }} />
+                <button type="button" className="sheet-remove" aria-label={`Remove ${subtask.title || "step"}`} onClick={() => setSubtasks((items) => items.filter((item) => item.id !== subtask.id))}>×</button>
+              </li>)}
+              <li>
+                <span className="sheet-plus" aria-hidden="true">+</span>
+                <input aria-label="Add a step" value={newSubtask} onChange={(event) => setNewSubtask(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addSubtask(); } }} placeholder="Add a step" />
+              </li>
+            </ul>
+          </div>
+
+          <div className="routine-section routine-preview" aria-hidden="true">
+            <div className="routine-section-head"><span>This week</span></div>
+            <div className="routine-preview-strip">
+              {previewDates.map((date) => {
+                const day = parseDateKey(date).getDay();
+                const on = days.includes(day);
+                return <div key={date}><small>{WEEKDAYS[day][1]}</small><span className={`${on ? "on" : "off"}${date === today ? " today" : ""}${date > today ? " ahead" : ""}`}>{on ? parseDateKey(date).getDate() : ""}</span></div>;
+              })}
+            </div>
+          </div>
         </div>
 
         {deletePrompt && habit ? (
-          <div className="delete-choice-panel"><strong>Delete repeating routine</strong><p>Choose whether to skip only this occurrence or stop the routine from this date forward.</p><div className="delete-choice-actions"><button type="button" className="soft-button" onClick={deleteThisOccurrence}>Delete this event only</button><button type="button" className="soft-button" onClick={deleteFuture}>Delete this & future</button><button type="button" className="danger-button" onClick={() => { deleteHabit(habit.id); onClose(); }}>Delete entire routine</button><button type="button" className="ghost-button" onClick={() => setDeletePrompt(false)}>Cancel</button></div></div>
+          <div className="sheet-footer delete">
+            <strong>Delete repeating routine</strong>
+            <p>Skip just this day, stop it from this day on, or delete it completely.</p>
+            <div className="sheet-delete-actions">
+              <button type="button" className="soft-button" onClick={deleteThisOccurrence}>This day only</button>
+              <button type="button" className="soft-button" onClick={deleteFuture}>This day and after</button>
+              <button type="button" className="danger-button" onClick={() => { deleteHabit(habit.id); onClose(); }}>Delete entire routine</button>
+              <button type="button" className="ghost-button" onClick={() => setDeletePrompt(false)}>Cancel</button>
+            </div>
+          </div>
         ) : (
-          <div className="modal-actions">{habit ? <div className="modal-secondary-actions"><button type="button" className="danger-button" onClick={() => setDeletePrompt(true)}>Delete</button><button type="button" className="ghost-button" onClick={duplicateCurrentRoutine}>Duplicate</button></div> : <span />}<button className="primary-button" type="submit">{habit ? "Save routine" : "Add routine"}</button></div>
+          <div className={`sheet-footer routine-footer${habit ? "" : " new"}`}>
+            {habit ? <div className="sheet-secondary"><button type="button" className="text-button danger" onClick={() => setDeletePrompt(true)}>Delete</button><button type="button" className="text-button" onClick={duplicateCurrentRoutine}>Duplicate</button></div> : <span className="routine-footer-hint">Esc to close</span>}
+            <div className="sheet-primary"><button type="button" className="soft-button" onClick={onClose}>Cancel</button><button className="primary-button" type="submit" disabled={!canSave}>{habit ? "Save routine" : "Add routine"}</button></div>
+          </div>
         )}
       </form>
     </div>

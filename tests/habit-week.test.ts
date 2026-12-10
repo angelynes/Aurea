@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { habitScheduledStreak, habitsForWeek, habitWeekRow, weekDates } from "@/lib/aurea/habit-week";
+import { habitScheduledStreak, habitsForWeek, habitWeekRow, repeatSummary, weekDates } from "@/lib/aurea/habit-week";
 import { makeHabit } from "./factories";
 
 // 2026-10-19 is a Monday; "today" is Thursday 2026-10-22.
@@ -61,5 +61,16 @@ describe("habitsForWeek", () => {
     const ended = makeHabit("ended", { recurrenceEndDate: "2026-10-10" });
     expect(habitsForWeek([weekly, paused, ended], {}, week).map((habit) => habit.id)).toEqual(["sat"]);
     expect(habitsForWeek([paused], { paused: ["2026-10-20"] }, week).map((habit) => habit.id)).toEqual(["paused"]);
+  });
+});
+
+describe("repeatSummary", () => {
+  it("names common patterns and lists the rest in week order", () => {
+    expect(repeatSummary([0, 1, 2, 3, 4, 5, 6])).toBe("Every day");
+    expect(repeatSummary([5, 1, 3, 2, 4])).toBe("Weekdays");
+    expect(repeatSummary([6, 0])).toBe("Weekends");
+    expect(repeatSummary([0, 5, 1, 3])).toBe("Mon, Wed, Fri, Sun");
+    expect(repeatSummary([0, 5, 1, 3], false)).toBe("Sun, Mon, Wed, Fri");
+    expect(repeatSummary([])).toBe("No days");
   });
 });

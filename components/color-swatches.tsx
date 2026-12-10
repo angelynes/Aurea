@@ -2,7 +2,7 @@
 
 /** Soft pastels for projects: light enough to stay calm, strong enough to read as a dot or progress bar. */
 export const PROJECT_COLORS = ["#B8A6E0", "#E9B9B0", "#E2CF9F", "#B7CDB1", "#B4C8DD", "#E8BFD3", "#EFC9A8", "#A9D3CE"];
-const NAMES: Record<string, string> = { "#B8A6E0": "Lavender", "#E9B9B0": "Rose", "#E2CF9F": "Sand", "#B7CDB1": "Sage", "#B4C8DD": "Sky", "#E8BFD3": "Blush", "#EFC9A8": "Peach", "#A9D3CE": "Mint" };
+const NAMES: Record<string, string> = { "#B8A6E0": "Lavender", "#E9B9B0": "Rose", "#E2CF9F": "Sand", "#B7CDB1": "Sage", "#B4C8DD": "Sky", "#E8BFD3": "Blush", "#EFC9A8": "Peach", "#A9D3CE": "Mint", "#E9D7AE": "Honey", "#D9CFEA": "Lilac", "#CFE0CC": "Sage", "#CADBE6": "Sky", "#EFCFC4": "Peach", "#E8D3DF": "Blush", "#D8D3C8": "Stone" };
 
 /**
  * A row of suggested colors plus a last swatch that opens the full color picker.
