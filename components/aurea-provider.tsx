@@ -8,6 +8,7 @@ import { normalizeKitchen } from "@/lib/aurea/kitchen";
 import { normalizeNotebook } from "@/lib/aurea/notebook";
 import { normalizeLife } from "@/lib/aurea/life";
 import { normalizeHome } from "@/lib/aurea/home";
+import { oversizedPhotos, shrinkSavedPhoto } from "@/lib/aurea/photo";
 import { toAureaCategoryColor, toAureaHabitColor } from "@/lib/aurea/theme";
 import { deepEqual, merge3 } from "@/lib/aurea/merge";
 import { placeProjectTasksOnStatusChange } from "@/lib/aurea/ordering";
@@ -750,6 +751,36 @@ export function AureaProvider({ children }: { children: React.ReactNode }) {
   const updateHome = useCallback((change: (home: HomeState) => HomeState) => {
     mutate((current) => ({ ...current, home: change(normalizeHome(current.home)) }));
   }, [mutate]);
+
+  // Once per session: shrink photos saved before they were kept small (recipes, month memories,
+  // profile), so syncing the planner stays light. Each is swapped only if nothing changed it meanwhile.
+  const shrinkingRef = useRef(false);
+  useEffect(() => {
+    if (!hydrated || shrinkingRef.current) return;
+    const current = stateRef.current;
+    const photos = oversizedPhotos([
+      ...(current.kitchen?.recipes ?? []).map((recipe) => recipe.photo),
+      ...Object.values(current.life?.months ?? {}).map((month) => month?.photo),
+      current.settings.profileImage,
+    ]);
+    if (!photos.length) return;
+    shrinkingRef.current = true;
+    void (async () => {
+      const swaps = new Map<string, string>();
+      for (const photo of photos) {
+        const smaller = await shrinkSavedPhoto(photo);
+        if (smaller) swaps.set(photo, smaller);
+      }
+      if (!swaps.size) return;
+      const swap = (photo?: string) => (photo && swaps.get(photo)) ?? photo;
+      mutate((latest) => ({
+        ...latest,
+        kitchen: latest.kitchen ? { ...latest.kitchen, recipes: latest.kitchen.recipes.map((recipe) => swaps.has(recipe.photo ?? "") ? { ...recipe, photo: swap(recipe.photo) } : recipe) } : latest.kitchen,
+        life: latest.life ? { ...latest.life, months: Object.fromEntries(Object.entries(latest.life.months ?? {}).map(([key, month]) => [key, month && swaps.has(month.photo ?? "") ? { ...month, photo: swap(month.photo) } : month])) } : latest.life,
+        settings: swaps.has(latest.settings.profileImage ?? "") ? { ...latest.settings, profileImage: swap(latest.settings.profileImage) } : latest.settings,
+      }));
+    })();
+  }, [hydrated, mutate]);
 
   const updateSettings = useCallback((patch: Partial<AureaSettings>) => { mutate((current) => ({ ...current, settings: { ...current.settings, ...patch } })); }, [mutate]);
   const importState = useCallback((next: AureaState) => { const normalized = normalizeState(next); if (normalized) { const stamped = stamp(normalized); dirtyRef.current = true; stateRef.current = stamped; setState(stamped); } }, []);

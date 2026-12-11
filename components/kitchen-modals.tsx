@@ -4,35 +4,15 @@ import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { CroppedPhoto, PHOTO_CENTER, PhotoEditor } from "./photo-frame";
 import { useAurea } from "./aurea-provider";
 import { zonedNow } from "@/lib/aurea/date";
+import { PHOTO_MAX_SIDE, readFileAsDataUrl, shrinkImageSrc } from "@/lib/aurea/photo";
 import { AISLES, MEAL_SLOTS, cookTime, customMealTypes, groceryKey, isMealSlot, matchMealType, mealSlotLabel, mealSlots, mealTypeLabel, removeMealType, renameMealType, recipeTags, recipeTint, tagTint, type GroceryLine } from "@/lib/aurea/kitchen";
 import type { Aisle, MealSlot, PlannedMeal, Recipe, RecipeIngredient } from "@/lib/aurea/types";
 
 const newId = () => crypto.randomUUID();
 
-/** Shrinks a photo to at most 900 px wide as a JPEG so the planner stays quick to sync. */
-export function resizePhoto(file: File, maxSide = 1000) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Could not read image"));
-    reader.onload = () => {
-      const image = new Image();
-      image.onerror = () => reject(new Error("Could not open image"));
-      image.onload = () => {
-        // Keep the whole photo (no cropping), just shrink it so its longest side fits.
-        // Where it's cropped is chosen later in the photo editor.
-        const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(image.width * scale);
-        canvas.height = Math.round(image.height * scale);
-        const context = canvas.getContext("2d");
-        if (!context) return reject(new Error("Canvas is unavailable"));
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.72));
-      };
-      image.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
-  });
+/** Shrinks a photo (whole picture, no cropping) so the planner stays quick to sync. */
+export async function resizePhoto(file: File, maxSide = PHOTO_MAX_SIDE) {
+  return shrinkImageSrc(await readFileAsDataUrl(file), maxSide);
 }
 
 export function Modal({ eyebrow, title, onClose, onSubmit, children, actions }: { eyebrow: string; title?: string; onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void; children: React.ReactNode; actions: React.ReactNode; wide?: boolean }) {
