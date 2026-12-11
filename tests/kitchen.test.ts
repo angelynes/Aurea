@@ -46,6 +46,20 @@ describe("grocery amounts", () => {
     expect(guessAisle("Eggs")).toBe("dairy");
     expect(guessAisle("Dish soap")).toBe("household");
   });
+
+  it("matches whole words, so a word inside another doesn't mislead it", () => {
+    expect(guessAisle("Shampoo")).toBe("household");
+    expect(guessAisle("Meat")).toBe("meat");
+    expect(guessAisle("Eggplant")).toBe("produce");
+    expect(guessAisle("Half n half")).toBe("dairy");
+    expect(guessAisle("Ice cream")).toBe("frozen");
+    expect(guessAisle("Blueberries")).toBe("produce");
+    expect(guessAisle("Onions")).toBe("produce");
+    expect(guessAisle("Steak")).toBe("meat");
+    expect(guessAisle("Peanut butter")).toBe("pantry");
+    expect(guessAisle("Watermelon")).toBe("produce");
+    expect(guessAisle("Candles")).toBe("other");
+  });
 });
 
 describe("buildGroceryList", () => {
@@ -161,5 +175,16 @@ describe("editing meal types", () => {
     const hidden = removeMealType(base(), "snack");
     expect(mealSlots(hidden).find((slot) => slot.id === "snack")?.hidden).toBe(true);
     expect(mealSlots(removeMealType(hidden, "snack")).find((slot) => slot.id === "snack")?.hidden).toBe(false);
+  });
+});
+
+import { setItemAisle } from "@/lib/aurea/kitchen";
+
+describe("moving an item to another aisle", () => {
+  it("remembers the new aisle for that item, and forgets it when moved back to the guess", () => {
+    const moved = setItemAisle(emptyKitchen(), "Candles", "household");
+    expect(moved.itemAisles).toEqual({ [groceryKey("Candles")]: "household" });
+    expect(buildGroceryList({ ...moved, groceries: [{ id: "g", name: "candle", checked: false, createdAt: "2026-12-01T12:00:00Z" }] }, "2026-12-07")[0].aisle).toBe("household");
+    expect(setItemAisle(moved, "candles", "other").itemAisles).toEqual({});
   });
 });

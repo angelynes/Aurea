@@ -128,23 +128,30 @@ export function groceryKey(name: string) {
   });
 }
 
+/**
+ * Words that point to an aisle, checked in this order. Each matches as a whole word
+ * (plurals too), so "ham" doesn't catch "shampoo" and "egg" doesn't catch "eggplant".
+ */
 const AISLE_WORDS: [Aisle, string[]][] = [
-  ["meat", ["chicken", "beef", "pork", "lamb", "turkey", "bacon", "sausage", "ham", "mince", "steak", "salmon", "tuna", "fish", "shrimp", "prawn", "cod", "tilapia", "crab", "squid", "anchov", "thigh", "breast", "fillet"]],
-  ["dairy", ["milk", "egg", "cheese", "yogurt", "yoghurt", "butter", "cream", "parmesan", "mozzarella", "feta", "ghee"]],
-  ["bakery", ["bread", "bagel", "bun", "tortilla", "wrap", "croissant", "pita", "baguette", "roll"]],
+  ["household", ["soap", "detergent", "paper", "paper towel", "tissue", "foil", "trash bag", "sponge", "shampoo", "conditioner", "toothpaste", "toothbrush", "cleaner", "napkin", "laundry", "bleach", "deodorant", "lotion", "razor", "battery", "batteries"]],
   ["frozen", ["frozen", "ice cream", "peas"]],
-  ["drinks", ["juice", "coffee", "tea", "soda", "water", "wine", "beer", "kombucha"]],
-  ["household", ["soap", "detergent", "paper", "tissue", "foil", "trash bag", "sponge", "shampoo", "toothpaste", "cleaner", "napkin"]],
-  ["produce", ["spinach", "lime", "lemon", "onion", "garlic", "ginger", "tomato", "potato", "carrot", "lettuce", "cucumber", "pepper", "chili", "chilli", "apple", "banana", "berr", "avocado", "kale", "cabbage", "broccoli", "zucchini", "mushroom", "herb", "cilantro", "coriander", "basil", "parsley", "mint", "scallion", "shallot", "celery", "orange", "grape", "mango", "bok choy", "lemongrass", "bean sprout", "eggplant", "squash", "corn"]],
-  ["pantry", ["rice", "pasta", "noodle", "flour", "sugar", "salt", "oil", "vinegar", "sauce", "paste", "coconut milk", "oat", "bean", "lentil", "spice", "cumin", "curry", "stock", "broth", "honey", "syrup", "can", "cereal", "nut", "peanut", "soy", "kecap", "sambal", "chickpea", "cocoa", "baking"]],
+  ["meat", ["meat", "ground beef", "chicken", "beef", "pork", "lamb", "turkey", "bacon", "sausage", "ham", "mince", "steak", "salmon", "tuna", "fish", "shrimp", "prawn", "cod", "tilapia", "crab", "squid", "anchovy", "anchovies", "thigh", "breast", "fillet"]],
+  ["drinks", ["juice", "coffee", "tea", "soda", "water", "sparkling water", "wine", "beer", "kombucha"]],
+  ["produce", ["spinach", "lime", "lemon", "onion", "garlic", "ginger", "tomato", "tomatoes", "potato", "potatoes", "carrot", "lettuce", "cucumber", "pepper", "chili", "chilli", "chilies", "apple", "banana", "berry", "berries", "blueberries", "strawberries", "avocado", "kale", "cabbage", "broccoli", "zucchini", "mushroom", "herb", "cilantro", "coriander", "basil", "parsley", "mint", "scallion", "shallot", "celery", "orange", "grape", "mango", "bok choy", "lemongrass", "bean sprout", "eggplant", "squash", "corn", "watermelon", "melon", "pear", "peach"]],
+  ["dairy", ["milk", "egg", "cheese", "yogurt", "yoghurt", "butter", "cream", "creamer", "sour cream", "half and half", "half n half", "half & half", "parmesan", "mozzarella", "feta", "ghee"]],
+  ["bakery", ["bread", "bagel", "bun", "tortilla", "wrap", "croissant", "pita", "baguette", "roll"]],
+  ["pantry", ["rice", "pasta", "noodle", "flour", "sugar", "salt", "oil", "vinegar", "sauce", "paste", "coconut milk", "oat", "oats", "bean", "lentil", "spice", "cumin", "curry", "stock", "broth", "honey", "syrup", "can", "canned", "cereal", "nut", "peanut", "soy", "kecap", "sambal", "chickpea", "cocoa", "baking", "baking soda"]],
 ];
+
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const AISLE_PATTERNS: [Aisle, RegExp][] = AISLE_WORDS.map(([aisle, words]) => [aisle, new RegExp(`(?:^|[^a-z])(?:${words.map(escape).join("|")})(?:e?s)?(?=[^a-z]|$)`)]);
 
 /** A best guess at where an item lives in the shop; the person can move it and Aurea remembers. */
 export function guessAisle(name: string): Aisle {
   const text = name.toLowerCase();
-  // Pantry phrases that contain produce/dairy words ("coconut milk", "curry paste", "tomato paste").
-  if (/coconut milk|paste|sauce|powder|dried|canned|stock|broth/.test(text)) return "pantry";
-  for (const [aisle, words] of AISLE_WORDS) if (words.some((word) => text.includes(word))) return aisle;
+  // Pantry phrases that contain produce/dairy words ("coconut milk", "curry paste", "tomato paste", "peanut butter").
+  if (/coconut milk|peanut butter|almond butter|paste|sauce|powder|dried|canned|stock|broth/.test(text)) return "pantry";
+  for (const [aisle, pattern] of AISLE_PATTERNS) if (pattern.test(text)) return aisle;
   return "other";
 }
 
@@ -257,6 +264,17 @@ export function buildGroceryList(kitchen: KitchenState, start: string): GroceryL
 
 function validStore(stores: GroceryStore[], id: string | undefined) {
   return id && stores.some((store) => store.id === id) ? id : undefined;
+}
+
+/**
+ * Moves an item to an aisle and remembers it for next time. Moving it back to
+ * Aurea's own guess forgets the override, so the item follows the guess again.
+ */
+export function setItemAisle(kitchen: KitchenState, name: string, aisle: Aisle): KitchenState {
+  const key = groceryKey(name);
+  const itemAisles = { ...kitchen.itemAisles };
+  if (aisle === guessAisle(name)) delete itemAisles[key]; else itemAisles[key] = aisle;
+  return { ...kitchen, itemAisles };
 }
 
 /** The key under which a line's aisle and store are remembered. */

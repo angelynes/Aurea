@@ -3147,3 +3147,11 @@ a.kitchen-link { text-decoration: none; }
   .today-dates, .today-intention { text-align: center; }
 }
 .tab-short { display: none; }
+
+/* Groceries: drag an item to another aisle */
+.kitchen-grocery-row[draggable="true"] { cursor: grab; }
+.kitchen-grocery-row.dragging { opacity: .45; }
+.kitchen-aisle.drop-ready { margin-inline: -8px; padding: 0 8px 6px; border-radius: 14px; outline: 1px dashed transparent; transition: background .12s ease, outline-color .12s ease; }
+.kitchen-aisle.drop-ready:not(.small) { outline-color: var(--line-strong); }
+.kitchen-aisle.drop-over { background: color-mix(in srgb, var(--primary) 6%, transparent); outline-color: var(--primary) !important; }
+.kitchen-aisle-drop { margin: 2px 0 6px; padding: 12px; border-radius: 10px; color: var(--text-muted); font-size: 13px; text-align: center; }

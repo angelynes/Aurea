@@ -4,8 +4,8 @@ import Link from "next/link";
 import { DragEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { addDays, formatShortDate, formatTime, parseDateKey, zonedNow } from "@/lib/aurea/date";
 import { weekStart as weekStartOf } from "@/lib/aurea/review";
-import { AISLES, MEAL_SLOTS, aisleInfo, buildGroceryList, cookTime, customMealTypes, isMealSlot, mealSlots, mealTypeLabel, recipeTags, tagTint, emptyKitchen, groceryKey, mealTitle, mealsInWeek, normalizeKitchen, recipeTint, scaleAmount, weekDates, type GroceryLine } from "@/lib/aurea/kitchen";
-import type { MealSlot, PlannedMeal, Recipe, Restaurant, Task } from "@/lib/aurea/types";
+import { AISLES, MEAL_SLOTS, setItemAisle, aisleInfo, buildGroceryList, cookTime, customMealTypes, isMealSlot, mealSlots, mealTypeLabel, recipeTags, tagTint, emptyKitchen, groceryKey, mealTitle, mealsInWeek, normalizeKitchen, recipeTint, scaleAmount, weekDates, type GroceryLine } from "@/lib/aurea/kitchen";
+import type { Aisle, MealSlot, PlannedMeal, Recipe, Restaurant, Task } from "@/lib/aurea/types";
 import { AureaLogo } from "./aurea-logo";
 import { CroppedPhoto } from "./photo-frame";
 import { useAurea } from "./aurea-provider";
@@ -58,6 +58,7 @@ export function KitchenPlanner({ section = "kitchen", tabs }: { section?: "kitch
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   const [addingItem, setAddingItem] = useState(false);
   const [draggedKey, setDraggedKey] = useState<string | null>(null);
+  const [overAisle, setOverAisle] = useState<Aisle | null>(null);
 
   // Arriving from the phone's ＋ › Meal.
   useEffect(() => {
@@ -129,6 +130,12 @@ export function KitchenPlanner({ section = "kitchen", tabs }: { section?: "kitch
     }));
   }
 
+  function assignAisle(key: string | null, aisle: Aisle) {
+    const line = key ? lines.find((item) => item.key === key) : undefined;
+    if (!line || line.aisle === aisle) return;
+    updateKitchen((current) => setItemAisle(current, line.name, aisle));
+  }
+
   function assignStore(key: string | null, storeId: string | null) {
     if (!key) return;
     const line = lines.find((item) => item.key === key);
@@ -142,7 +149,7 @@ export function KitchenPlanner({ section = "kitchen", tabs }: { section?: "kitch
   }
 
   /* ------------------------------------------------------------ pieces */
-  const groceryRow = (line: GroceryLine, draggable = false) => <div key={line.key} className={`kitchen-grocery-row ${line.checked ? "checked" : ""}`} draggable={draggable} onDragStart={() => setDraggedKey(line.key)} onDragEnd={() => setDraggedKey(null)}>
+  const groceryRow = (line: GroceryLine, draggable = false) => <div key={line.key} className={`kitchen-grocery-row ${line.checked ? "checked" : ""} ${draggedKey === line.key ? "dragging" : ""}`} draggable={draggable} title={draggable ? "Drag to another section" : undefined} onDragStart={(event: DragEvent) => { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", line.name); setDraggedKey(line.key); }} onDragEnd={() => { setDraggedKey(null); setOverAisle(null); }}>
     <button type="button" className={`checkbox ${line.checked ? "checked" : ""}`} onClick={() => toggleLine(line)} aria-label={`${line.checked ? "Uncheck" : "Check off"} ${line.name}`}>{line.checked ? "✓" : ""}</button>
     <button type="button" className="kitchen-grocery-copy" onClick={() => setGroceryLine(line)}>
       <span>{line.name}</span>
@@ -150,10 +157,19 @@ export function KitchenPlanner({ section = "kitchen", tabs }: { section?: "kitch
     </button>
   </div>;
 
-  const aisleGroups = (items: GroceryLine[], small = false) => AISLES.map((aisle) => ({ aisle, items: items.filter((line) => line.aisle === aisle.id) })).filter((group) => group.items.length).map(({ aisle, items: group }) => <div key={aisle.id} className={`kitchen-aisle ${small ? "small" : ""}`}>
-    <div className="kitchen-aisle-heading">{!small && <i style={{ background: aisle.color }} />}<span>{aisle.label}</span>{!small && <small>{group.filter((line) => !line.checked).length}</small>}</div>
-    {group.map((line) => groceryRow(line, groceryView === "store"))}
-  </div>);
+  /** Items grouped by aisle. With `droppable`, items can be dragged to another aisle; every aisle shows as a drop spot while dragging. */
+  const aisleGroups = (items: GroceryLine[], small = false, droppable = false) => {
+    const dragging = droppable && draggedKey !== null;
+    return AISLES.map((aisle) => ({ aisle, items: items.filter((line) => line.aisle === aisle.id) })).filter((group) => group.items.length || dragging).map(({ aisle, items: group }) => <div key={aisle.id}
+      className={`kitchen-aisle ${small ? "small" : ""} ${dragging ? "drop-ready" : ""} ${dragging && overAisle === aisle.id ? "drop-over" : ""}`}
+      onDragOver={droppable ? (event: DragEvent) => { if (!draggedKey) return; event.preventDefault(); event.dataTransfer.dropEffect = "move"; if (overAisle !== aisle.id) setOverAisle(aisle.id); } : undefined}
+      onDragLeave={droppable ? (event: DragEvent) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOverAisle((current) => current === aisle.id ? null : current); } : undefined}
+      onDrop={droppable ? (event: DragEvent) => { event.preventDefault(); assignAisle(draggedKey, aisle.id); setDraggedKey(null); setOverAisle(null); } : undefined}>
+      <div className="kitchen-aisle-heading">{!small && <i style={{ background: aisle.color }} />}<span>{aisle.label}</span>{!small && <small>{group.filter((line) => !line.checked).length}</small>}</div>
+      {group.map((line) => groceryRow(line, groceryView === "store" || droppable))}
+      {dragging && group.length === 0 && <p className="kitchen-aisle-drop">Drop here</p>}
+    </div>);
+  };
 
   const weekPill = <div className="cal-segment cal-nav">
     <button onClick={() => setOffset(offset - 1)} aria-label="Previous week">‹</button>
@@ -318,7 +334,7 @@ export function KitchenPlanner({ section = "kitchen", tabs }: { section?: "kitch
 
         {lines.length === 0 && <p className="kitchen-empty">Nothing on the list for {rangeLabel(start)}. Plan meals with recipes, or add items above.</p>}
 
-        {groceryView === "aisle" && lines.length > 0 && <div className="kitchen-columns">{aisleGroups(lines)}</div>}
+        {groceryView === "aisle" && lines.length > 0 && <div className="kitchen-columns">{aisleGroups(lines, false, true)}</div>}
 
         {groceryView === "meal" && lines.length > 0 && <div className="kitchen-columns">{[...new Set(lines.flatMap((line) => line.meals))].map((meal) => <div key={meal} className="kitchen-aisle"><div className="kitchen-aisle-heading"><span>{meal}</span><small>{lines.filter((line) => line.meals.includes(meal) && !line.checked).length}</small></div>{lines.filter((line) => line.meals.includes(meal)).map((line) => groceryRow(line))}</div>)}
           {lines.some((line) => !line.meals.length) && <div className="kitchen-aisle"><div className="kitchen-aisle-heading"><span>Added by you</span><small>{lines.filter((line) => !line.meals.length && !line.checked).length}</small></div>{lines.filter((line) => !line.meals.length).map((line) => groceryRow(line))}</div>}
@@ -331,7 +347,7 @@ export function KitchenPlanner({ section = "kitchen", tabs }: { section?: "kitch
               const items = lines.filter((line) => (line.storeId ?? null) === store.id);
               if (store.id === null && !items.length && kitchen.stores.length) return null;
               const run = store.id ? upcomingRuns.find((item) => item.run.storeId === store.id) : undefined;
-              return <div key={store.id ?? "any"} className={`kitchen-store ${store.id === null ? "any" : ""} ${draggedKey ? "drop-ready" : ""}`} onDragOver={(event: DragEvent) => { if (draggedKey) event.preventDefault(); }} onDrop={() => { assignStore(draggedKey, store.id); setDraggedKey(null); }}>
+              return <div key={store.id ?? "any"} className={`kitchen-store ${store.id === null ? "any" : ""} ${draggedKey ? "drop-ready" : ""}`} onDragOver={(event: DragEvent) => { if (draggedKey) event.preventDefault(); }} onDrop={(event: DragEvent) => { event.preventDefault(); assignStore(draggedKey, store.id); setDraggedKey(null); }}>
                 <div className="kitchen-store-heading"><h3>{store.name}</h3><small>{items.filter((line) => !line.checked).length} {items.filter((line) => !line.checked).length === 1 ? "item" : "items"}</small></div>
                 {store.id === null ? <p className="kitchen-store-sub">Not assigned yet. Drag onto a store.</p> : run ? <button type="button" className="kitchen-store-sub" onClick={() => setEditingTask(run.task)}>Run planned {weekday(run.task.dueDate!)} {formatTime(run.task.scheduledTime)}</button> : <button type="button" className="kitchen-store-sub action" onClick={() => setRunModal({ open: true, storeId: store.id ?? undefined })}>＋ Plan a run</button>}
                 {items.length > 3 ? aisleGroups(items, true) : items.map((line) => groceryRow(line, true))}
