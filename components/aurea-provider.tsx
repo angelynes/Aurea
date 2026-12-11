@@ -283,6 +283,18 @@ export function AureaProvider({ children }: { children: React.ReactNode }) {
    * the last copy both agreed on). Returns true when the merged result still needs saving.
    */
   const pullAndMerge = useCallback(async (client: SupabaseClient, userId: string): Promise<boolean> => {
+    // Cheap check first: if the cloud is still at the version this device last saw, its copy
+    // is exactly our saved base, so there's nothing to download. This keeps Supabase egress
+    // tiny: the full planner (photos included) only comes down when another device changed it.
+    if (cloudBaseRef.current && cloudVersionRef.current != null) {
+      const { data: head, error: headError, status: headStatus } = await client.from("app_state").select("version").eq("user_id", userId).maybeSingle();
+      if (headError) throw Object.assign(headError, { status: headStatus });
+      if (head && Number(head.version) === cloudVersionRef.current) {
+        const needsSave = !deepEqual(stateRef.current, cloudBaseRef.current);
+        dirtyRef.current = needsSave;
+        return needsSave;
+      }
+    }
     const { data, error, status } = await client.from("app_state").select("data, version").eq("user_id", userId).maybeSingle();
     if (error) throw Object.assign(error, { status });
     if (!data?.data) { rememberCloud(userId, null, null); return true; }
