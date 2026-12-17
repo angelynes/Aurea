@@ -188,3 +188,52 @@ describe("moving an item to another aisle", () => {
     expect(setItemAisle(moved, "candles", "other").itemAisles).toEqual({});
   });
 });
+
+import { groceryListText, moveCheckedToRun } from "@/lib/aurea/kitchen";
+
+describe("grocery runs keep what was bought", () => {
+  const kitchen = (): KitchenState => ({
+    ...emptyKitchen(),
+    recipes: [recipe("r1", "Soup", 2, [["Onion", "1"], ["Stock", "500 ml"]])],
+    meals: [{ id: "m1", date: "2026-12-15", slot: "dinner", recipeId: "r1", createdAt: NOW }],
+    groceries: [{ id: "g1", name: "Milk", checked: true, createdAt: NOW }, { id: "g2", name: "Shampoo", checked: false, createdAt: NOW }],
+    groceryChecks: { "2026-12-14": [groceryKey("Onion")] },
+    groceryRuns: [{ id: "run1", taskId: "t1", weekStart: "2026-12-14" }],
+  });
+
+  it("moves ticked items onto the run and keeps the unticked ones on the list", () => {
+    const before = kitchen();
+    const after = moveCheckedToRun(before, "2026-12-14", "run1", buildGroceryList(before, "2026-12-14"));
+    expect(after.groceryRuns[0].items).toEqual([{ name: "Onion", amount: "1" }, { name: "Milk" }]);
+    expect(buildGroceryList(after, "2026-12-14").map((line) => line.name).sort()).toEqual(["Shampoo", "Stock"]);
+    expect(buildGroceryList(after, "2026-12-14").every((line) => !line.checked)).toBe(true);
+  });
+
+  it("adds to what a run already has, and does nothing when nothing is ticked", () => {
+    const first = moveCheckedToRun(kitchen(), "2026-12-14", "run1", buildGroceryList(kitchen(), "2026-12-14"));
+    const ticked = { ...first, groceries: first.groceries.map((item) => ({ ...item, checked: true })) };
+    const second = moveCheckedToRun(ticked, "2026-12-14", "run1", buildGroceryList(ticked, "2026-12-14"));
+    expect(second.groceryRuns[0].items?.map((item) => item.name)).toEqual(["Onion", "Milk", "Shampoo"]);
+    const untouched = { ...emptyKitchen(), groceries: [{ id: "x", name: "Eggs", checked: false, createdAt: NOW }] };
+    expect(moveCheckedToRun(untouched, "2026-12-14", "run1", buildGroceryList(untouched, "2026-12-14"))).toBe(untouched);
+  });
+});
+
+describe("sharing the list", () => {
+  it("lists what's left to buy by aisle, with amounts", () => {
+    const state: KitchenState = { ...emptyKitchen(), groceries: [
+      { id: "1", name: "Onion", amount: "2", checked: false, createdAt: NOW },
+      { id: "2", name: "Milk", checked: false, createdAt: NOW },
+      { id: "3", name: "Bread", checked: true, createdAt: NOW },
+    ] };
+    expect(groceryListText(buildGroceryList(state, "2026-12-14"), { title: "Groceries · Dec 14 – 20" })).toBe("Groceries · Dec 14 – 20\n\nProduce\n☐ Onion (2)\n\nDairy & eggs\n☐ Milk");
+  });
+
+  it("can group by store", () => {
+    const state: KitchenState = { ...emptyKitchen(), stores: [{ id: "s1", name: "Trader Joe's" }], itemStores: { [groceryKey("Milk")]: "s1" }, groceries: [
+      { id: "1", name: "Onion", checked: false, createdAt: NOW },
+      { id: "2", name: "Milk", checked: false, createdAt: NOW },
+    ] };
+    expect(groceryListText(buildGroceryList(state, "2026-12-14"), { title: "List", by: "store", stores: state.stores })).toBe("List\n\nTrader Joe's\n☐ Milk\n\nAny store\n☐ Onion");
+  });
+});

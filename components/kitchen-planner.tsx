@@ -4,7 +4,7 @@ import Link from "next/link";
 import { DragEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { addDays, formatShortDate, formatTime, parseDateKey, zonedNow } from "@/lib/aurea/date";
 import { weekStart as weekStartOf } from "@/lib/aurea/review";
-import { AISLES, MEAL_SLOTS, setItemAisle, aisleInfo, buildGroceryList, cookTime, customMealTypes, isMealSlot, mealSlots, mealTypeLabel, recipeTags, tagTint, emptyKitchen, groceryKey, mealTitle, mealsInWeek, normalizeKitchen, recipeTint, scaleAmount, weekDates, type GroceryLine } from "@/lib/aurea/kitchen";
+import { AISLES, MEAL_SLOTS, setItemAisle, groceryListText, aisleInfo, buildGroceryList, cookTime, customMealTypes, isMealSlot, mealSlots, mealTypeLabel, recipeTags, tagTint, emptyKitchen, groceryKey, mealTitle, mealsInWeek, normalizeKitchen, recipeTint, scaleAmount, weekDates, type GroceryLine } from "@/lib/aurea/kitchen";
 import type { Aisle, MealSlot, PlannedMeal, Recipe, Restaurant, Task } from "@/lib/aurea/types";
 import { AureaLogo } from "./aurea-logo";
 import { CroppedPhoto } from "./photo-frame";
@@ -92,6 +92,12 @@ export function KitchenPlanner({ section = "kitchen", tabs }: { section?: "kitch
     .filter((item): item is { run: typeof item.run; task: Task } => Boolean(item.task?.dueDate && item.task.dueDate >= today && item.task.status !== "completed"))
     .sort((a, b) => `${a.task.dueDate}${a.task.scheduledTime}`.localeCompare(`${b.task.dueDate}${b.task.scheduledTime}`));
   const nextRun = upcomingRuns[0];
+  /** Runs with things recorded as bought, newest first. */
+  const pastRuns = kitchen.groceryRuns
+    .filter((run) => run.items?.length)
+    .map((run) => ({ run, task: tasksById.get(run.taskId) }))
+    .sort((a, b) => `${b.task?.dueDate ?? b.run.weekStart}${b.task?.scheduledTime ?? ""}`.localeCompare(`${a.task?.dueDate ?? a.run.weekStart}${a.task?.scheduledTime ?? ""}`))
+    .slice(0, 8);
   const defaultPlanDate = today >= start && today <= addDays(start, 6) ? today : start;
   const weekTitle = offset === 0 ? "This week" : offset === -1 ? "Last week" : offset === 1 ? "Next week" : `Week of ${formatShortDate(start)}`;
   const favorites = kitchen.recipes.filter((recipe) => recipe.favorite).length;
@@ -119,6 +125,24 @@ export function KitchenPlanner({ section = "kitchen", tabs }: { section?: "kitch
     event.preventDefault();
     addManual(newItem);
     setNewItem("");
+  }
+
+  const [shareState, setShareState] = useState<"idle" | "copied">("idle");
+  const [shareText, setShareText] = useState<string | null>(null);
+  /** Send what's left to buy: the share sheet on a phone, otherwise copied to paste anywhere. */
+  async function shareList() {
+    const title = `Groceries · ${rangeLabel(start)}`;
+    const text = groceryListText(lines, { title, by: groceryView === "store" ? "store" : "aisle", stores: kitchen.stores });
+    if (typeof navigator.share === "function") {
+      try { await navigator.share({ title, text }); return; } catch (error) { if ((error as Error).name === "AbortError") return; }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setShareState("copied");
+      window.setTimeout(() => setShareState("idle"), 2200);
+    } catch {
+      setShareText(text);
+    }
   }
 
   function clearChecked() {
@@ -329,6 +353,7 @@ export function KitchenPlanner({ section = "kitchen", tabs }: { section?: "kitch
       <section>
         <div className="kitchen-grocery-toolbar">
           <form className="kitchen-add-item" onSubmit={submitNewItem}><span aria-hidden="true">＋</span><input value={newItem} onChange={(event) => setNewItem(event.target.value)} placeholder="Add an item, e.g. oat milk" aria-label="New grocery item" /></form>
+          <button type="button" className="kitchen-share" onClick={shareList} disabled={!toBuy.length} aria-live="polite"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg>{shareState === "copied" ? "Copied to paste" : "Share list"}</button>
           <div className="cal-segment" role="group" aria-label="Group groceries">{(["aisle", "store", "meal"] as GroceryView[]).map((view) => <button key={view} className={groceryView === view ? "active" : ""} onClick={() => setGroceryView(view)}>By {view}</button>)}</div>
         </div>
 
@@ -363,6 +388,12 @@ export function KitchenPlanner({ section = "kitchen", tabs }: { section?: "kitch
           {runLine ?? <p className="kitchen-empty">None planned yet.</p>}
           {nextRun ? <button type="button" className="kitchen-link small" onClick={() => setEditingTask(nextRun.task)}>Change time</button> : <button type="button" className="kitchen-link small" onClick={() => setRunModal({ open: true })}>＋ Plan a grocery run</button>}
         </div>
+        {pastRuns.length > 0 && <div className="kitchen-side-block"><span className="eyebrow">PAST RUNS</span>
+          <ul className="kitchen-past-runs">{pastRuns.map(({ run, task }) => { const store = kitchen.stores.find((item) => item.id === run.storeId); const count = run.items!.length; return <li key={run.id}><details>
+            <summary><span>{task?.dueDate ? parseDateKey(task.dueDate).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : `Week of ${formatShortDate(run.weekStart)}`}{store ? ` · ${store.name}` : ""}</span><small>{count} {count === 1 ? "item" : "items"}</small></summary>
+            <ul>{run.items!.map((item, index) => <li key={`${item.name}-${index}`}>{item.name}{item.amount ? <small> · {item.amount}</small> : null}</li>)}</ul>
+          </details></li>; })}</ul>
+        </div>}
         <div className="kitchen-side-block"><span className="eyebrow">QUICK ADD · STAPLES</span>
           <div className="kitchen-chip-row">{kitchen.staples.map((staple) => <button type="button" key={staple} className="kitchen-chip" onClick={() => addManual(staple)}>＋ {staple}</button>)}<button type="button" className="kitchen-chip dashed" onClick={() => setStaplesOpen(true)}>Edit staples</button></div>
         </div>
@@ -377,6 +408,10 @@ export function KitchenPlanner({ section = "kitchen", tabs }: { section?: "kitch
       </aside>}
     </div>}
 
+    {shareText && <div className="sheet-backdrop" role="presentation" onMouseDown={() => setShareText(null)}><div className="task-sheet" role="dialog" aria-label="Grocery list to send" onMouseDown={(event) => event.stopPropagation()}>
+      <div className="sheet-top"><span className="eyebrow">SHARE LIST</span><button type="button" className="sheet-close" onClick={() => setShareText(null)} aria-label="Close">×</button></div>
+      <div className="sheet-body"><p className="kitchen-modal-note">Select it all and copy it into a message.</p><textarea className="kitchen-share-text" readOnly value={shareText} rows={16} onFocus={(event) => event.currentTarget.select()} autoFocus /></div>
+    </div></div>}
     <MealModal open={mealModal.open} onClose={() => setMealModal({ open: false })} meal={mealModal.meal} defaultDate={mealModal.date ?? defaultPlanDate} defaultSlot={mealModal.slot} defaultRecipeId={mealModal.recipeId} onEatOut={(date, slot) => { setMealModal({ open: false }); setVisitDraft({ date, slot }); }} />
     <VisitModal draft={visitDraft} onClose={() => setVisitDraft(null)} onSaved={(id) => setSelectedPlaceId(id)} />
     <RestaurantModal restaurant={editingPlace} onClose={() => setEditingPlace(null)} />

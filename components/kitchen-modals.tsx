@@ -3,9 +3,9 @@
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { CroppedPhoto, PHOTO_CENTER, PhotoEditor } from "./photo-frame";
 import { useAurea } from "./aurea-provider";
-import { zonedNow } from "@/lib/aurea/date";
+import { addDays, formatTime, parseDateKey, zonedNow } from "@/lib/aurea/date";
 import { PHOTO_MAX_SIDE, readFileAsDataUrl, shrinkImageSrc } from "@/lib/aurea/photo";
-import { AISLES, MEAL_SLOTS, cookTime, customMealTypes, groceryKey, isMealSlot, matchMealType, mealSlotLabel, mealSlots, mealTypeLabel, removeMealType, renameMealType, recipeTags, recipeTint, tagTint, type GroceryLine } from "@/lib/aurea/kitchen";
+import { AISLES, MEAL_SLOTS, cookTime, customMealTypes, groceryKey, isMealSlot, matchMealType, mealSlotLabel, mealSlots, mealTypeLabel, removeMealType, renameMealType, moveCheckedToRun, recipeTags, recipeTint, tagTint, type GroceryLine } from "@/lib/aurea/kitchen";
 import type { Aisle, MealSlot, PlannedMeal, Recipe, RecipeIngredient } from "@/lib/aurea/types";
 
 const newId = () => crypto.randomUUID();
@@ -514,13 +514,38 @@ export function StaplesModal({ open, onClose }: { open: boolean; onClose: () => 
   </Modal>;
 }
 
+/**
+ * Plan a grocery run. Items already ticked off can go with it: they're recorded as bought on
+ * that run and leave the list, while unticked items stay. With a run already planned this week,
+ * the ticked items can be added to it instead of planning a new one.
+ */
 export function GroceryRunModal({ open, onClose, weekStart, defaultDate, storeId, lines }: { open: boolean; onClose: () => void; weekStart: string; defaultDate: string; storeId?: string; lines: GroceryLine[] }) {
   const { state, addTask, updateKitchen } = useAurea();
+  const [target, setTarget] = useState("new");
+  const [attach, setAttach] = useState(true);
+  useEffect(() => { if (open) { setTarget("new"); setAttach(true); } }, [open]);
   if (!open) return null;
   const stores = state.kitchen?.stores ?? [];
+  const checked = lines.filter((line) => line.checked);
+  const tasksById = new Map(state.tasks.map((task) => [task.id, task]));
+  const weekRuns = (state.kitchen?.groceryRuns ?? [])
+    .map((run) => ({ run, task: tasksById.get(run.taskId) }))
+    .filter((item) => item.task?.dueDate && item.task.dueDate >= weekStart && item.task.dueDate <= addDays(weekStart, 6))
+    .sort((x, y) => `${x.task!.dueDate}${x.task!.scheduledTime ?? ""}`.localeCompare(`${y.task!.dueDate}${y.task!.scheduledTime ?? ""}`));
+  const runLabel = (item: (typeof weekRuns)[number]) => {
+    const store = stores.find((entry) => entry.id === item.run.storeId);
+    const day = parseDateKey(item.task!.dueDate!).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+    return [day, item.task!.scheduledTime ? formatTime(item.task!.scheduledTime) : "", store?.name].filter(Boolean).join(" · ");
+  };
+  const existing = target !== "new" && checked.length > 0;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (existing) {
+      updateKitchen((kitchen) => moveCheckedToRun(kitchen, weekStart, target, lines));
+      onClose();
+      return;
+    }
     const data = new FormData(event.currentTarget);
     const chosenStore = String(data.get("store") || "") || undefined;
     const store = stores.find((item) => item.id === chosenStore);
@@ -536,17 +561,32 @@ export function GroceryRunModal({ open, onClose, weekStart, defaultDate, storeId
       durationMinutes: 60,
       recurrence: "none",
     });
-    updateKitchen((kitchen) => ({ ...kitchen, groceryRuns: [...kitchen.groceryRuns, { id: newId(), taskId, storeId: chosenStore, weekStart }] }));
+    const runId = newId();
+    updateKitchen((kitchen) => {
+      const withRun = { ...kitchen, groceryRuns: [...kitchen.groceryRuns, { id: runId, taskId, storeId: chosenStore, weekStart }] };
+      return attach ? moveCheckedToRun(withRun, weekStart, runId, lines) : withRun;
+    });
     onClose();
   }
 
-  return <Modal eyebrow="GROCERIES" title="Plan a grocery run" onClose={onClose} onSubmit={submit} actions={<><span /><button className="primary-button" type="submit">Add to Today</button></>}>
-    <div className="form-grid two">
-      <label className="field"><span>Day</span><input name="date" type="date" required defaultValue={defaultDate} /></label>
-      <label className="field"><span>Time</span><input name="time" type="time" required defaultValue="17:30" /></label>
-    </div>
-    {stores.length > 0 && <label className="field full-field"><span>Store</span><select name="store" defaultValue={storeId ?? ""}><option value="">Any store</option>{stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}</select></label>}
-    <p className="kitchen-modal-note">It goes on your schedule as a task, with the shopping list in its notes.</p>
+  return <Modal eyebrow="GROCERIES" title={existing ? "Add to a grocery run" : "Plan a grocery run"} onClose={onClose} onSubmit={submit} actions={<><span /><button className="primary-button" type="submit">{existing ? `Add ${checked.length} ${checked.length === 1 ? "item" : "items"}` : "Add to Today"}</button></>}>
+    {checked.length > 0 && weekRuns.length > 0 && <label className="field full-field"><span>Run</span><select value={target} onChange={(event) => setTarget(event.target.value)}>
+      <option value="new">A new run</option>
+      {weekRuns.map((item) => <option key={item.run.id} value={item.run.id}>{runLabel(item)}</option>)}
+    </select></label>}
+    {!existing && <>
+      <div className="form-grid two">
+        <label className="field"><span>Day</span><input name="date" type="date" required defaultValue={defaultDate} /></label>
+        <label className="field"><span>Time</span><input name="time" type="time" required defaultValue="17:30" /></label>
+      </div>
+      {stores.length > 0 && <label className="field full-field"><span>Store</span><select name="store" defaultValue={storeId ?? ""}><option value="">Any store</option>{stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}</select></label>}
+    </>}
+    {checked.length > 0 && <div className="kitchen-run-bought">
+      {existing ? <p className="kitchen-run-bought-title">These ticked items are recorded as bought on that run and leave the list:</p>
+        : <label className="kitchen-run-attach"><input type="checkbox" checked={attach} onChange={(event) => setAttach(event.target.checked)} /><span>Record the {checked.length} ticked {checked.length === 1 ? "item" : "items"} as bought on this run<small>They leave the list; unticked items stay.</small></span></label>}
+      {(existing || attach) && <ul>{checked.map((line) => <li key={line.key}>{line.name}{line.amount ? <small> · {line.amount}</small> : null}</li>)}</ul>}
+    </div>}
+    {!existing && <p className="kitchen-modal-note">It goes on your schedule as a task, with what&apos;s left to buy in its notes.</p>}
   </Modal>;
 }
 

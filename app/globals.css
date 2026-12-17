@@ -3155,3 +3155,30 @@ a.kitchen-link { text-decoration: none; }
 .kitchen-aisle.drop-ready:not(.small) { outline-color: var(--line-strong); }
 .kitchen-aisle.drop-over { background: color-mix(in srgb, var(--primary) 6%, transparent); outline-color: var(--primary) !important; }
 .kitchen-aisle-drop { margin: 2px 0 6px; padding: 12px; border-radius: 10px; color: var(--text-muted); font-size: 13px; text-align: center; }
+
+/* Groceries: share the list, record what was bought on a run */
+.kitchen-share { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--text-soft); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.kitchen-share:hover:not(:disabled) { border-color: var(--primary); color: var(--ink); }
+.kitchen-share:disabled { opacity: .45; cursor: default; }
+.kitchen-share-text { width: 100%; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.5; resize: vertical; }
+.kitchen-run-bought { display: grid; gap: 8px; margin: 4px 0 16px; padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--primary) 5%, transparent); }
+.kitchen-run-bought-title { margin: 0; color: var(--text-soft); font-size: 13px; }
+.kitchen-run-attach { display: flex; align-items: flex-start; gap: 10px; color: var(--ink); font-size: 14px; font-weight: 600; cursor: pointer; }
+.kitchen-run-attach input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--primary); flex: none; }
+.kitchen-run-attach small { display: block; margin-top: 2px; color: var(--text-muted); font-size: 12px; font-weight: 400; }
+.kitchen-run-bought ul, .kitchen-past-runs ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.kitchen-run-bought li, .kitchen-past-runs ul li { padding: 4px 10px; border-radius: 999px; background: var(--card); color: var(--ink); font-size: 12px; }
+.kitchen-run-bought li small, .kitchen-past-runs ul li small { color: var(--text-muted); }
+.kitchen-past-runs { margin: 0; padding: 0; list-style: none; }
+.kitchen-past-runs > li { border-bottom: 1px solid var(--line); }
+.kitchen-past-runs summary { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-height: 40px; padding: 8px 0; color: var(--ink); font-size: 14px; cursor: pointer; list-style: none; }
+.kitchen-past-runs summary::-webkit-details-marker { display: none; }
+.kitchen-past-runs summary small { color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+.kitchen-past-runs details[open] summary small::after { content: " ▴"; }
+.kitchen-past-runs details:not([open]) summary small::after { content: " ▾"; }
+.kitchen-past-runs details ul { padding: 0 0 12px; }
+.kitchen-past-runs ul li { background: color-mix(in srgb, var(--primary) 6%, transparent); }
+@media (max-width: 860px) {
+  .kitchen-grocery-toolbar { flex-wrap: wrap; }
+  .kitchen-share { order: 3; align-self: flex-start; }
+}

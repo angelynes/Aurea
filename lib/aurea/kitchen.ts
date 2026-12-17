@@ -1,5 +1,5 @@
 import { addDays } from "./date";
-import type { Aisle, GroceryStore, KitchenState, MealSlot, PlannedMeal, Recipe } from "./types";
+import type { Aisle, BoughtItem, GroceryStore, KitchenState, MealSlot, PlannedMeal, Recipe } from "./types";
 
 export const MEAL_SLOTS: { id: MealSlot; label: string }[] = [
   { id: "breakfast", label: "Breakfast" },
@@ -275,6 +275,36 @@ export function setItemAisle(kitchen: KitchenState, name: string, aisle: Aisle):
   const itemAisles = { ...kitchen.itemAisles };
   if (aisle === guessAisle(name)) delete itemAisles[key]; else itemAisles[key] = aisle;
   return { ...kitchen, itemAisles };
+}
+
+/**
+ * Takes the ticked items off this week's list and records them as bought on a run
+ * (adding to what that run already has). Unticked items stay on the list.
+ */
+export function moveCheckedToRun(kitchen: KitchenState, start: string, runId: string, lines: GroceryLine[]): KitchenState {
+  const checked = lines.filter((line) => line.checked);
+  if (!checked.length) return kitchen;
+  const bought: BoughtItem[] = checked.map((line) => ({ name: line.name, ...(line.amount ? { amount: line.amount } : {}) }));
+  const manualIds = new Set(checked.map((line) => line.manualId).filter(Boolean));
+  const mealKeys = checked.filter((line) => !line.manualId).map((line) => line.key);
+  return {
+    ...kitchen,
+    groceries: kitchen.groceries.filter((item) => !manualIds.has(item.id)),
+    groceryCleared: mealKeys.length ? { ...kitchen.groceryCleared, [start]: [...new Set([...(kitchen.groceryCleared[start] ?? []), ...mealKeys])] } : kitchen.groceryCleared,
+    groceryRuns: kitchen.groceryRuns.map((run) => run.id === runId ? { ...run, items: [...(run.items ?? []), ...bought] } : run),
+  };
+}
+
+/** The list as plain text to send someone: what's left to buy, grouped by aisle or store. */
+export function groceryListText(lines: GroceryLine[], options: { title: string; by?: "aisle" | "store"; stores?: GroceryStore[] }) {
+  const left = lines.filter((line) => !line.checked);
+  if (!left.length) return `${options.title}\n\nNothing left to buy.`;
+  const item = (line: GroceryLine) => `☐ ${line.name}${line.amount ? ` (${line.amount})` : ""}`;
+  const groups = options.by === "store"
+    ? [...(options.stores ?? []).map((store) => ({ label: store.name, items: left.filter((line) => line.storeId === store.id) })), { label: options.stores?.length ? "Any store" : "", items: left.filter((line) => !line.storeId) }]
+    : AISLES.map((aisle) => ({ label: aisle.label, items: left.filter((line) => line.aisle === aisle.id) }));
+  const body = groups.filter((group) => group.items.length).map((group) => [group.label, ...group.items.map(item)].filter(Boolean).join("\n")).join("\n\n");
+  return `${options.title}\n\n${body}`;
 }
 
 /** The key under which a line's aisle and store are remembered. */

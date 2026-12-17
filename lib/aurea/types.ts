@@ -201,12 +201,17 @@ export type GroceryStore = {
   name: string;
 };
 
-/** A planned trip to the shops, kept as a task so it shows on Today. */
+/** Something bought on a grocery run. */
+export type BoughtItem = { name: string; amount?: string };
+
+/** A trip to the shops, kept as a task so it shows on Today. */
 export type GroceryRun = {
   id: string;
   taskId: string;
   storeId?: string;
   weekStart: string;
+  /** What was ticked off and bought on this run. */
+  items?: BoughtItem[];
 };
 
 /** A place you eat out. */
