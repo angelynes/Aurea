@@ -3182,3 +3182,87 @@ a.kitchen-link { text-decoration: none; }
   .kitchen-grocery-toolbar { flex-wrap: wrap; }
   .kitchen-share { order: 3; align-self: flex-start; }
 }
+
+/* Projects: a grid of cards. A colour band by default; the cover photo when one is added. */
+.pjc-page { display: grid; gap: 22px; }
+.pjc-capture { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 6px 4px 16px; border: 1px dashed var(--line-strong); border-radius: 14px; background: var(--card); }
+.pjc-capture > span { color: var(--accent); font-size: 15px; }
+.pjc-capture input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 14px; outline: none; }
+.pjc-capture input::placeholder { color: var(--text-muted); }
+.pjc-capture:focus-within { border-style: solid; border-color: var(--secondary); }
+.pjc-capture-save, .pjc-inbox-button { flex: none; height: 36px; padding: 0 14px; border: 0; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.pjc-capture-save { background: var(--primary); color: var(--on-primary); }
+.pjc-inbox-button { background: var(--sidebar); color: var(--text-soft); }
+.pjc-inbox-button:hover { background: var(--light); }
+.pjc-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.pjc-filters button { height: 36px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card); color: var(--text-soft); font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.pjc-filters button span { font-weight: 500; opacity: .6; }
+.pjc-filters button:hover { background: var(--hover); }
+.pjc-filters button.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.pjc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; align-items: start; }
+.pjc { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line-strong); border-radius: 18px; overflow: hidden; min-width: 0; }
+.pjc-open { display: flex; flex-direction: column; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; color: inherit; }
+.pjc-open:hover .pjc-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.pjc-open:focus-visible { outline: 2px solid var(--secondary); outline-offset: -2px; border-radius: 18px 18px 0 0; }
+.pjc-cover { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-height: 132px; padding: 16px 18px; }
+.pjc-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .12em; opacity: .85; }
+.pjc-cover-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.pjc-title { font-family: var(--font-serif), Georgia, serif; font-weight: 500; font-size: 24px; line-height: 1.15; overflow-wrap: anywhere; }
+.pjc-ring { flex: none; }
+.pjc-ring text { font-family: var(--font-sans), sans-serif; font-size: 12px; font-weight: 700; fill: var(--ink); }
+.pjc-photo { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--very-light); overflow: hidden; }
+.pjc-body { display: flex; flex-direction: column; gap: 10px; padding: 14px 18px 0; }
+.pjc.has-photo .pjc-body { padding-top: 16px; }
+.pjc.has-photo .pjc-title { font-size: 22px; color: var(--ink); }
+.pjc-tags, .pjc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pjc-meta { justify-content: space-between; }
+.pjc-meta small, .pjc-steps { font-size: 12px; color: var(--text-muted); }
+.pjc-area { padding: 3px 10px; border-radius: 999px; background: var(--very-light); color: var(--text-soft); font-size: 12px; font-weight: 600; }
+.pjc-status { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #efebe4; color: #6b6577; }
+.pjc-status.in-progress { background: #e3eef7; color: #2f5a7a; }
+.pjc-status.done { background: #f4e7c6; color: #7a5a12; }
+.pjc-desc { font-size: 13px; line-height: 1.45; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pjc-bar { display: flex; align-items: center; gap: 10px; }
+.pjc-bar > span { flex: 1; height: 6px; border-radius: 999px; background: var(--very-light); overflow: hidden; }
+.pjc-bar i { display: block; height: 100%; border-radius: 999px; }
+.pjc-bar b { font-size: 12px; color: var(--text-soft); }
+.pjc-next { display: flex; align-items: center; gap: 10px; margin: 12px 18px 16px; padding: 10px 10px 10px 12px; border-radius: 12px; background: var(--sidebar); }
+.pjc-tick { flex: none; width: 24px; height: 24px; border: 1.5px solid var(--primary); border-radius: 7px; background: var(--card); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; }
+.pjc-tick:hover { background: var(--very-light); }
+.pjc-tick.empty { border-style: dashed; border-color: var(--muted); cursor: default; }
+.pjc-tick.done { border: 0; background: var(--accent); cursor: default; }
+.pjc-next-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.pjc-next-copy small { font-size: 10px; font-weight: 800; letter-spacing: .12em; color: var(--text-faint); }
+.pjc-next-copy span { font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
+.pjc-add { flex: none; width: 32px; height: 32px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--card); color: var(--text-soft); font-size: 16px; cursor: pointer; }
+.pjc-add:hover { background: var(--hover); }
+.pjc-new { min-height: 180px; border: 1.5px dashed var(--line-strong); border-radius: 18px; background: transparent; color: var(--text-muted); font-size: 15px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.pjc-new span { font-size: 22px; }
+.pjc-new:hover { background: var(--hover-soft); color: var(--text-soft); }
+.project-workspace > .project-back-link { display: inline-flex; align-items: center; min-height: 40px; padding: 0; border: 0; background: transparent; color: var(--text-soft); font-size: 15px; cursor: pointer; justify-self: start; }
+.project-workspace > .project-back-link:hover { color: var(--ink); }
+.pj-cover-photo { position: relative; width: 100%; aspect-ratio: 16 / 5; max-height: 240px; border-radius: 18px; overflow: hidden; background: var(--very-light); }
+.pj-area-input { flex: 1; min-width: 0; max-width: 240px; height: 36px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--card); font-size: 14px; }
+.pj-optional { font-weight: 500; color: var(--text-muted); margin-left: 4px; }
+.pj-photo-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 110px; border: 1.5px dashed var(--line-strong); border-radius: 14px; background: var(--very-light); color: var(--text-soft); font-size: 14px; font-weight: 600; cursor: pointer; }
+.pj-photo-add small { font-weight: 400; font-size: 12px; color: var(--text-muted); }
+.pj-photo-add:hover { background: var(--light); }
+.pjc-inbox-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; }
+.pjc-inbox-list li { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.pjc-inbox-title { font-size: 15px; overflow-wrap: anywhere; }
+.pjc-inbox-actions { display: flex; align-items: center; gap: 8px; }
+.pjc-inbox-actions select { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--card); font-size: 14px; }
+.pjc-inbox-delete { flex: none; width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--text-muted); font-size: 18px; cursor: pointer; }
+.pjc-inbox-delete:hover { background: var(--hover); color: var(--danger); }
+@media (max-width: 860px) {
+  .pjc-grid { grid-template-columns: 1fr; gap: 14px; }
+  .pjc-capture input { font-size: 16px; }
+  .pjc-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .pjc-filters::-webkit-scrollbar { display: none; }
+  .pjc-filters button { flex: none; }
+  .pjc-cover { min-height: 116px; }
+  .pjc-tick { width: 28px; height: 28px; }
+  .pjc-add { width: 40px; height: 40px; }
+  .pjc-new { min-height: 64px; flex-direction: row; }
+  .pj-cover-photo { aspect-ratio: 16 / 9; }
+}

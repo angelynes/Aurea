@@ -24,6 +24,12 @@ export type Project = {
   notes?: string;
   updates?: ProjectUpdate[];
   color: string;
+  /** Optional grouping shown as a tag and a filter, e.g. Work, Personal, Home, Travel. */
+  area?: string;
+  /** Optional cover photo (small data URL), with its crop. */
+  photo?: string;
+  photoPosition?: string;
+  photoZoom?: number;
   status: "active" | "archived";
   createdAt: string;
 };
@@ -57,6 +63,8 @@ export type Task = {
   order?: number;
   completedAt?: string;
   completedDates?: string[];
+  /** Caught from the Projects capture bar, waiting to be sorted into a project. */
+  inbox?: boolean;
   createdAt: string;
   updatedAt: string;
 };

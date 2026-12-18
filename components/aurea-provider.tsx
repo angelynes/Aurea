@@ -762,6 +762,7 @@ export function AureaProvider({ children }: { children: React.ReactNode }) {
       ...(current.kitchen?.recipes ?? []).map((recipe) => recipe.photo),
       ...Object.values(current.life?.months ?? {}).map((month) => month?.photo),
       current.settings.profileImage,
+      ...current.projects.map((project) => project.photo),
     ]);
     if (!photos.length) return;
     shrinkingRef.current = true;
@@ -778,6 +779,7 @@ export function AureaProvider({ children }: { children: React.ReactNode }) {
         kitchen: latest.kitchen ? { ...latest.kitchen, recipes: latest.kitchen.recipes.map((recipe) => swaps.has(recipe.photo ?? "") ? { ...recipe, photo: swap(recipe.photo) } : recipe) } : latest.kitchen,
         life: latest.life ? { ...latest.life, months: Object.fromEntries(Object.entries(latest.life.months ?? {}).map(([key, month]) => [key, month && swaps.has(month.photo ?? "") ? { ...month, photo: swap(month.photo) } : month])) } : latest.life,
         settings: swaps.has(latest.settings.profileImage ?? "") ? { ...latest.settings, profileImage: swap(latest.settings.profileImage) } : latest.settings,
+        projects: latest.projects.map((project) => swaps.has(project.photo ?? "") ? { ...project, photo: swap(project.photo) } : project),
       }));
     })();
   }, [hydrated, mutate]);
