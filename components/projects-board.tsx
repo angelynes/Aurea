@@ -8,7 +8,7 @@ import { ProjectModal } from "./project-modal";
 import { TaskModal } from "./task-modal";
 import { AureaLogo } from "@/components/aurea-logo";
 import { CroppedPhoto } from "./photo-frame";
-import { inboxTasks, PROJECT_STATUS_LABEL, projectAreas, projectCardInfo, type ProjectCardInfo } from "@/lib/aurea/project-cards";
+import { categoryList, inboxTasks, PROJECT_STATUS_LABEL, projectCardInfo, type ProjectCardInfo } from "@/lib/aurea/project-cards";
 
 function formatUpdateTime(value: string) {
   return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(value));
@@ -97,7 +97,7 @@ export function ProjectsBoard() {
     : listFilter === "done" ? projectTasks.filter((task) => task.status === "completed")
     : projectTasks;
 
-  const areas = useMemo(() => projectAreas(activeProjects), [activeProjects]);
+  const areas = useMemo(() => categoryList(activeProjects), [activeProjects]);
   const inbox = useMemo(() => inboxTasks(state.tasks), [state.tasks]);
   useEffect(() => { if (areaFilter !== "all" && !areas.includes(areaFilter)) setAreaFilter("all"); }, [areas, areaFilter]);
   useEffect(() => { if (!inbox.length) setInboxOpen(false); }, [inbox.length]);
@@ -188,12 +188,13 @@ export function ProjectsBoard() {
             : inbox.length > 0 && <button type="button" className="pjc-inbox-button" onClick={() => setInboxOpen(true)}>Inbox · {inbox.length}</button>}
         </form>
 
-        {areas.length > 0 && <div className="pjc-filters" role="group" aria-label="Filter projects">
+        {activeProjects.length > 0 && <div className="pjc-filters" role="group" aria-label="Filter by category">
           {[["all", "All", cards.length] as const, ...areas.map((area) => [area, area, cards.filter(({ project }) => project.area?.trim().toLowerCase() === area.toLowerCase()).length] as const)].map(([value, label, count]) =>
             <button key={value} type="button" className={areaFilter === value ? "active" : ""} aria-pressed={areaFilter === value} onClick={() => setAreaFilter(value)}>{label}<span>{count}</span></button>)}
         </div>}
 
         {activeProjects.length > 0 ? <section className="pjc-grid">
+          {shownCards.length === 0 && <p className="pjc-empty">No {areaFilter} projects yet. Open a project&apos;s Edit to give it this category.</p>}
           {shownCards.map(({ project, info }) => <ProjectCard key={project.id} project={project} info={info}
             onOpen={() => setSelectedProjectId(project.id)}
             onTick={(task) => setTaskStatus(task.id, "completed")}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inboxTasks, projectAreas, projectCardInfo } from "@/lib/aurea/project-cards";
+import { categoryList, inboxTasks, projectAreas, projectCardInfo } from "@/lib/aurea/project-cards";
 import type { Project, Task } from "@/lib/aurea/types";
 
 const project = (id: string, area?: string): Project => ({ id, name: id, color: "#B8A6E0", status: "active", createdAt: "2026-01-01", area });
@@ -25,6 +25,9 @@ describe("project cards", () => {
   });
   it("lists areas once, keeping the first spelling", () => {
     expect(projectAreas([project("a", "Work"), project("b", "work "), project("c"), project("d", "Home")])).toEqual(["Work", "Home"]);
+  });
+  it("offers the usual categories, then your own", () => {
+    expect(categoryList([project("a", "work"), project("b", "School")], "Gifts")).toEqual(["Work", "Personal", "Home", "Travel", "School", "Gifts"]);
   });
   it("keeps only open inbox thoughts", () => {
     expect(inboxTasks([task("a", { inbox: true, projectId: undefined }), task("b", { inbox: true, status: "completed" }), task("c")]).map((t) => t.id)).toEqual(["a"]);

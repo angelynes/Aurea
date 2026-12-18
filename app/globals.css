@@ -3266,3 +3266,10 @@ a.kitchen-link { text-decoration: none; }
   .pjc-new { min-height: 64px; flex-direction: row; }
   .pj-cover-photo { aspect-ratio: 16 / 9; }
 }
+.pj-category-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+.pj-category-picker button { height: 34px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card); color: var(--text-soft); font-size: 13px; font-weight: 600; cursor: pointer; }
+.pj-category-picker button:hover { background: var(--hover); }
+.pj-category-picker button.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.pj-category-picker .pj-category-new { border-style: dashed; color: var(--text-muted); }
+.pj-category-input input { width: 130px; height: 34px; padding: 0 12px; border: 1px solid var(--secondary); border-radius: 999px; background: var(--card); font-size: 13px; outline: none; }
+.pjc-empty { grid-column: 1 / -1; margin: 0; padding: 18px 0; color: var(--text-muted); font-size: 14px; }

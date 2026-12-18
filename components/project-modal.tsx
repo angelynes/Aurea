@@ -5,7 +5,7 @@ import { useAurea } from "./aurea-provider";
 import { ColorSwatches, PROJECT_COLORS } from "./color-swatches";
 import { PHOTO_CENTER, PhotoEditor } from "./photo-frame";
 import { readFileAsDataUrl, shrinkImageSrc } from "@/lib/aurea/photo";
-import { projectAreas, SUGGESTED_AREAS } from "@/lib/aurea/project-cards";
+import { categoryList } from "@/lib/aurea/project-cards";
 import type { Project } from "@/lib/aurea/types";
 
 /** New or edit project, as a linen sheet: side panel on a computer, bottom sheet on a phone. */
@@ -17,6 +17,8 @@ export function ProjectModal({ open, onClose, project }: { open: boolean; onClos
   const [photoPosition, setPhotoPosition] = useState(project?.photoPosition ?? PHOTO_CENTER);
   const [photoZoom, setPhotoZoom] = useState(project?.photoZoom ?? 1);
   const [photoError, setPhotoError] = useState("");
+  const [category, setCategory] = useState(project?.area ?? "");
+  const [newCategory, setNewCategory] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -26,10 +28,17 @@ export function ProjectModal({ open, onClose, project }: { open: boolean; onClos
     setPhotoPosition(project?.photoPosition ?? PHOTO_CENTER);
     setPhotoZoom(project?.photoZoom ?? 1);
     setPhotoError("");
+    setCategory(project?.area ?? "");
+    setNewCategory(null);
   }, [open, project]);
   if (!open) return null;
 
-  const areaOptions = [...new Set([...projectAreas(state.projects), ...SUGGESTED_AREAS])];
+  const categoryOptions = categoryList(state.projects, category);
+  function addCategory() {
+    const name = (newCategory ?? "").trim();
+    if (name) setCategory(categoryOptions.find((option) => option.toLowerCase() === name.toLowerCase()) ?? name);
+    setNewCategory(null);
+  }
 
   async function usePhoto(file: File | undefined) {
     if (!file || !file.type.startsWith("image/")) return;
@@ -47,7 +56,7 @@ export function ProjectModal({ open, onClose, project }: { open: boolean; onClos
     const payload = {
       name,
       description: String(data.get("description") || "").trim() || undefined,
-      area: String(data.get("area") || "").trim() || undefined,
+      area: category.trim() || undefined,
       color,
       status,
       photo,
@@ -69,7 +78,15 @@ export function ProjectModal({ open, onClose, project }: { open: boolean; onClos
           <label htmlFor="project-description" className="sr-only">Description</label>
           <textarea id="project-description" name="description" className="sheet-notes" defaultValue={project?.description ?? ""} rows={2} placeholder="What is this project about?" />
           <div className="sheet-rows" style={{ marginTop: 14 }}>
-            <div className="sheet-row"><label htmlFor="project-area">Area</label><input id="project-area" name="area" className="pj-area-input" list="project-area-options" defaultValue={project?.area ?? ""} placeholder="Work, Home, Travel…" autoComplete="off" /><datalist id="project-area-options">{areaOptions.map((area) => <option key={area} value={area} />)}</datalist></div>
+            <div className="sheet-row stacked"><span>Category</span>
+              <div className="pj-category-picker" role="radiogroup" aria-label="Category">
+                <button type="button" role="radio" aria-checked={!category} className={!category ? "active" : ""} onClick={() => setCategory("")}>None</button>
+                {categoryOptions.map((option) => <button key={option} type="button" role="radio" aria-checked={category === option} className={category === option ? "active" : ""} onClick={() => setCategory(option)}>{option}</button>)}
+                {newCategory === null
+                  ? <button type="button" className="pj-category-new" onClick={() => setNewCategory("")}>＋ New</button>
+                  : <span className="pj-category-input"><label htmlFor="project-new-category" className="sr-only">New category</label><input id="project-new-category" autoFocus value={newCategory} onChange={(event) => setNewCategory(event.target.value)} onBlur={addCategory} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addCategory(); } if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setNewCategory(null); } }} placeholder="e.g. School" maxLength={24} /></span>}
+              </div>
+            </div>
             <div className="sheet-row stacked"><span>Color</span><ColorSwatches value={color} onChange={setColor} /></div>
             <div className="sheet-row stacked"><span>Cover photo <small className="pj-optional">optional</small></span>
               <input ref={fileRef} type="file" accept="image/*" onChange={pickPhoto} className="sr-only" tabIndex={-1} />

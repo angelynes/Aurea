@@ -12,6 +12,15 @@ export function projectAreas(projects: Project[]) {
   return [...seen.values()];
 }
 
+/** Categories to offer and filter by: the usual four, then any of your own (plus an extra one, e.g. the one being picked). */
+export function categoryList(projects: Project[], extra?: string) {
+  const list = [...SUGGESTED_AREAS];
+  for (const name of [...projectAreas(projects), extra?.trim() ?? ""]) {
+    if (name && !list.some((item) => item.toLowerCase() === name.toLowerCase())) list.push(name);
+  }
+  return list;
+}
+
 export type ProjectCardInfo = {
   total: number;
   done: number;
