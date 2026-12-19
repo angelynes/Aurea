@@ -8,7 +8,7 @@ import { ProjectModal } from "./project-modal";
 import { TaskModal } from "./task-modal";
 import { AureaLogo } from "@/components/aurea-logo";
 import { CroppedPhoto } from "./photo-frame";
-import { categoryList, inboxTasks, PROJECT_STATUS_LABEL, projectCardInfo, type ProjectCardInfo } from "@/lib/aurea/project-cards";
+import { categoryList, inboxTasks, pinnedFirst, PROJECT_STATUS_LABEL, projectCardInfo, type ProjectCardInfo } from "@/lib/aurea/project-cards";
 
 function formatUpdateTime(value: string) {
   return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(value));
@@ -23,13 +23,20 @@ function ProgressRing({ pct, color }: { pct: number; color: string }) {
   </svg>;
 }
 
+function PinIcon({ filled }: { filled: boolean }) {
+  return <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">
+    <path d="M9 3h6l-1 6 3.5 3.5V15H6.5v-2.5L10 9 9 3Z" /><path d="M12 15v6" />
+  </svg>;
+}
+
 /** A project on the grid: a colour band by default, or the cover photo when one is added. */
-function ProjectCard({ project, info, onOpen, onTick, onAdd }: { project: Project; info: ProjectCardInfo; onOpen: () => void; onTick: (task: Task) => void; onAdd: () => void }) {
+function ProjectCard({ project, info, onOpen, onTick, onAdd, onPin }: { project: Project; info: ProjectCardInfo; onOpen: () => void; onTick: (task: Task) => void; onAdd: () => void; onPin: () => void }) {
   const finished = info.status === "done";
   const status = <span className={`pjc-status ${info.status}`}>{PROJECT_STATUS_LABEL[info.status]}</span>;
   const steps = info.total ? `${info.done} of ${info.total} steps done` : "No steps yet";
   const accent = `color-mix(in srgb, ${project.color} 55%, var(--ink))`;
-  return <article className={`pjc ${project.photo ? "has-photo" : ""}`}>
+  return <article className={`pjc ${project.photo ? "has-photo" : ""} ${project.pinned ? "pinned" : ""}`}>
+    <button type="button" className="pjc-pin" aria-pressed={Boolean(project.pinned)} aria-label={project.pinned ? `Unpin ${project.name}` : `Pin ${project.name} to the top`} title={project.pinned ? "Unpin" : "Pin to the top"} onClick={onPin}><PinIcon filled={Boolean(project.pinned)} /></button>
     <button type="button" className="pjc-open" onClick={onOpen} aria-label={`Open ${project.name}`}>
       {project.photo ? <>
         <span className="pjc-photo"><CroppedPhoto src={project.photo} position={project.photoPosition} zoom={project.photoZoom} /></span>
@@ -130,7 +137,7 @@ export function ProjectsBoard() {
 
 
 
-  const cards = activeProjects.map((project) => ({ project, info: projectCardInfo(project, state.tasks) }));
+  const cards = pinnedFirst(activeProjects.map((project) => ({ project, info: projectCardInfo(project, state.tasks) })));
   const shownCards = areaFilter === "all" ? cards : cards.filter(({ project }) => project.area?.trim().toLowerCase() === areaFilter.toLowerCase());
   const inProgress = cards.filter(({ info }) => info.status === "in-progress").length;
   const notStarted = cards.filter(({ info }) => info.status === "not-started").length;
@@ -198,7 +205,8 @@ export function ProjectsBoard() {
           {shownCards.map(({ project, info }) => <ProjectCard key={project.id} project={project} info={info}
             onOpen={() => setSelectedProjectId(project.id)}
             onTick={(task) => setTaskStatus(task.id, "completed")}
-            onAdd={() => openTaskModal(project.id)} />)}
+            onAdd={() => openTaskModal(project.id)}
+            onPin={() => updateProject(project.id, { pinned: !project.pinned })} />)}
           <button type="button" className="pjc-new" onClick={() => setProjectModal({ open: true })}><span aria-hidden="true">＋</span>New project</button>
         </section> : <section className="panel empty-projects"><span className="empty-illustration">✦</span><h2>Create your first project</h2><p>Projects connect directly to Today and Calendar, so you never duplicate a task.</p><button className="primary-button" onClick={() => setProjectModal({ open: true })}>Create project</button></section>}
 
@@ -212,7 +220,7 @@ export function ProjectsBoard() {
         <button type="button" className="project-back-link" onClick={() => setSelectedProjectId("")}>‹ All projects</button>
         {selectedProject.photo && <div className="pj-cover-photo"><CroppedPhoto src={selectedProject.photo} position={selectedProject.photoPosition} zoom={selectedProject.photoZoom} /></div>}
         <div className="pj-head">
-          <div className="pj-head-copy"><div className="project-title-line"><h2>{selectedProject.name}</h2><button className="tiny-button" onClick={() => setProjectModal({ open: true, project: selectedProject })}>Edit</button></div>{selectedProject.description ? <p>{selectedProject.description}</p> : null}</div>
+          <div className="pj-head-copy"><div className="project-title-line"><h2>{selectedProject.name}</h2><button className="tiny-button" onClick={() => setProjectModal({ open: true, project: selectedProject })}>Edit</button><button className="tiny-button" aria-pressed={Boolean(selectedProject.pinned)} onClick={() => updateProject(selectedProject.id, { pinned: !selectedProject.pinned })}>{selectedProject.pinned ? "Unpin" : "Pin"}</button></div>{selectedProject.description ? <p>{selectedProject.description}</p> : null}</div>
           <svg className="pj-ring" width="72" height="72" viewBox="0 0 72 72" role="img" aria-label={`${progress}% complete, ${completed} of ${projectTasks.length} tasks`}>
             <circle cx="36" cy="36" r="30" fill="none" stroke="var(--very-light)" strokeWidth="6" />
             <circle cx="36" cy="36" r="30" fill="none" stroke={selectedProject.color || "var(--secondary)"} strokeWidth="6" strokeLinecap="round" strokeDasharray={`${(progress / 100) * 188.5} 188.5`} transform="rotate(-90 36 36)" />

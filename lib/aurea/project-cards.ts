@@ -42,6 +42,11 @@ export function projectCardInfo(project: Project, tasks: Task[]): ProjectCardInf
 
 export const PROJECT_STATUS_LABEL: Record<ProjectCardInfo["status"], string> = { "not-started": "Not started", "in-progress": "In progress", done: "Done" };
 
+/** Pinned projects first; otherwise the order stays as it was. */
+export function pinnedFirst<T extends { project: Pick<Project, "pinned"> }>(cards: T[]) {
+  return [...cards.filter(({ project }) => project.pinned), ...cards.filter(({ project }) => !project.pinned)];
+}
+
 /** Thoughts caught in the capture bar that haven't been sorted yet. */
 export function inboxTasks(tasks: Task[]) {
   return tasks.filter((task) => task.inbox && task.status !== "completed").sort((a, b) => a.createdAt.localeCompare(b.createdAt));

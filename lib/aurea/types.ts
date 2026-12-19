@@ -31,6 +31,8 @@ export type Project = {
   photoPosition?: string;
   photoZoom?: number;
   status: "active" | "archived";
+  /** Pinned projects sit at the top of the Projects grid. */
+  pinned?: boolean;
   createdAt: string;
 };
 

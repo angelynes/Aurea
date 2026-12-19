@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoryList, inboxTasks, projectAreas, projectCardInfo } from "@/lib/aurea/project-cards";
+import { categoryList, inboxTasks, pinnedFirst, projectAreas, projectCardInfo } from "@/lib/aurea/project-cards";
 import type { Project, Task } from "@/lib/aurea/types";
 
 const project = (id: string, area?: string): Project => ({ id, name: id, color: "#B8A6E0", status: "active", createdAt: "2026-01-01", area });
@@ -31,5 +31,9 @@ describe("project cards", () => {
   });
   it("keeps only open inbox thoughts", () => {
     expect(inboxTasks([task("a", { inbox: true, projectId: undefined }), task("b", { inbox: true, status: "completed" }), task("c")]).map((t) => t.id)).toEqual(["a"]);
+  });
+  it("puts pinned projects first and keeps the rest in order", () => {
+    const cards = [project("a"), { ...project("b"), pinned: true }, project("c"), { ...project("d"), pinned: true }].map((item) => ({ project: item }));
+    expect(pinnedFirst(cards).map(({ project: item }) => item.id)).toEqual(["b", "d", "a", "c"]);
   });
 });
