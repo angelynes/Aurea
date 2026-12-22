@@ -35,13 +35,15 @@ export async function POST(request: Request) {
   const byUser = new Map<string, PushSubscriptionRow[]>();
   for (const row of subscriptions as PushSubscriptionRow[]) byUser.set(row.user_id, [...(byUser.get(row.user_id) ?? []), row]);
 
-  const { data: states, error: stateError } = await supabase.from("app_state").select("user_id, data").in("user_id", [...byUser.keys()]);
+  // Only what reminders need (a few kB), never the whole planner with its photos: this runs every
+  // minute, so a full download each time used up the Supabase egress quota (supabase/reminder-source.sql).
+  const { data: states, error: stateError } = await supabase.rpc("aurea_reminder_source", { p_user_ids: [...byUser.keys()] });
   if (stateError) return Response.json({ error: stateError.message }, { status: 500 });
 
   let sent = 0;
   const expired: string[] = [];
 
-  for (const { user_id: userId, data } of states ?? []) {
+  for (const { user_id: userId, data } of (states ?? []) as { user_id: string; data: unknown }[]) {
     const state = data as AureaState;
     if (!state?.tasks || state.settings?.notificationsEnabled === false) continue;
 

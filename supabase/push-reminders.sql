@@ -56,6 +56,7 @@ select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'aure
 where not exists (select 1 from vault.secrets where name = 'aurea_cron_secret');
 
 -- 4. Every minute, ask the Aurea server to send any reminders that are due.
+--    The server reads planners through aurea_reminder_source (supabase/reminder-source.sql), so run that file too.
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
