@@ -60,6 +60,9 @@ export function KitchenPlanner({ section = "kitchen", tabs }: { section?: "kitch
   const [draggedKey, setDraggedKey] = useState<string | null>(null);
   const [overAisle, setOverAisle] = useState<Aisle | null>(null);
 
+  const [shareState, setShareState] = useState<"idle" | "copied">("idle");
+  const [shareText, setShareText] = useState<string | null>(null);
+
   // Arriving from the phone's ＋ › Meal.
   useEffect(() => {
     if (!hydrated || section === "groceries") return;
@@ -127,8 +130,6 @@ export function KitchenPlanner({ section = "kitchen", tabs }: { section?: "kitch
     setNewItem("");
   }
 
-  const [shareState, setShareState] = useState<"idle" | "copied">("idle");
-  const [shareText, setShareText] = useState<string | null>(null);
   /** Send what's left to buy: the share sheet on a phone, otherwise copied to paste anywhere. */
   async function shareList() {
     const title = `Groceries · ${rangeLabel(start)}`;
@@ -261,6 +262,7 @@ export function KitchenPlanner({ section = "kitchen", tabs }: { section?: "kitch
         <div className="kitchen-plan" role="table" aria-label="Meal plan">
           <div className="kitchen-plan-row head" role="row"><span role="columnheader">DAY</span>{mealSlots(kitchen).map((slot) => <span role="columnheader" key={slot.id}>{slot.label.toUpperCase()}</span>)}</div>
           {dates.map((date) => {
+            const slotLabels = new Map(mealSlots(kitchen).map((slot) => [slot.id, slot.label]));
             const past = date < today;
             const isToday = date === today;
             return <div role="row" key={date} className={`kitchen-plan-row ${past ? "past" : ""} ${isToday ? "today" : ""}`}>
@@ -269,6 +271,7 @@ export function KitchenPlanner({ section = "kitchen", tabs }: { section?: "kitch
                 const meals = weekMeals.filter((meal) => meal.date === date && meal.slot === slot.id);
                 const outings = (kitchen.visits ?? []).filter((visit) => visit.date === date && (visit.slot ?? "dinner") === slot.id);
                 return <span role="cell" key={slot.id} className="kitchen-plan-cell">
+                  <span className="kitchen-plan-slot" aria-hidden="true">{slotLabels.get(slot.id) ?? slot.label}</span>
                   {outings.map((visit) => <button type="button" key={visit.id} className="kitchen-meal out" onClick={() => setVisitDraft({ visit })}>{places.find((place) => place.id === visit.restaurantId)?.name ?? "Eating out"}{visit.time ? <small>{formatTime(visit.time)}</small> : null}</button>)}
                   {meals.map((meal) => <button type="button" key={meal.id} className={`kitchen-meal ${meal.recipeId ? "recipe" : ""}`} onClick={() => setMealModal({ open: true, meal })}>{mealTitle(meal, recipesById)}{meal.time ? <small>{formatTime(meal.time)}</small> : null}</button>)}
                   {!meals.length && !outings.length && <button type="button" className="kitchen-plan-add" onClick={() => setMealModal({ open: true, date, slot: slot.id })}>{past ? "＋ Log" : "＋ Add"}</button>}

@@ -1575,6 +1575,8 @@ span.wk-row-title { cursor: default; }
 .kitchen-plan-row.today .kitchen-plan-day { color: var(--ink); font-weight: 700; }
 .kitchen-plan-row.today::before { content: ""; position: absolute; left: -16px; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: var(--accent, #d9a441); }
 .kitchen-plan-cell { min-width: 0; display: grid; gap: 2px; }
+/* The meal name over each cell; only shown in the phone layout, where there's no header row. */
+.kitchen-plan-slot { display: none; }
 .kitchen-meal { min-width: 0; padding: 4px 0; border: 0; background: transparent; color: var(--ink); font-size: 15px; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kitchen-meal:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
 .kitchen-meal small { display: block; color: var(--text-muted); font-size: 12px; }
@@ -1691,7 +1693,8 @@ p.kitchen-store-sub { cursor: default; }
 .today-menu-row small { color: var(--text-muted); font-size: 13px; }
 
 @media (max-width: 1100px) {
-  .kitchen-week-layout, .kitchen-groceries-layout { grid-template-columns: 1fr; gap: 40px; }
+  /* minmax(0, …) so a wide child can't stretch the column (and the whole page) past the screen. */
+  .kitchen-week-layout, .kitchen-groceries-layout { grid-template-columns: minmax(0, 1fr); gap: 40px; }
 }
 @media (max-width: 860px) {
   .kitchen-header { align-items: flex-start; }
@@ -1705,6 +1708,17 @@ p.kitchen-store-sub { cursor: default; }
   .kitchen-grocery-toolbar { flex-direction: column; align-items: stretch; }
   .kitchen-three { grid-template-columns: 1fr 1fr; }
   .kitchen-recipe-title h2 { font-size: 30px; }
+}
+/* Phones: each day is a short list, one line per meal, like Today's menu, instead of a table. */
+@media (max-width: 640px) {
+  .kitchen-plan { overflow: visible; }
+  .kitchen-plan-row.head { display: none; }
+  .kitchen-plan-row { grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 0; align-items: start; padding: 14px 0 10px; }
+  .kitchen-plan-day { margin-bottom: 4px; }
+  .kitchen-plan-cell { grid-template-columns: 96px minmax(0, 1fr); column-gap: 12px; align-items: center; min-height: 34px; }
+  .kitchen-plan-cell > * { grid-column: 2; }
+  .kitchen-plan-cell > .kitchen-plan-slot { display: block; grid-column: 1; grid-row: 1; color: var(--text-faint); font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+  .kitchen-plan-row.today::before { left: -10px; top: 12px; bottom: 12px; }
 }
 .today-menu-meals { min-width: 0; display: grid; }
 @media (max-width: 860px) { .mobile-nav a span { padding: 4px 10px; } .mobile-nav small { font-size: 11px; } }
@@ -3280,3 +3294,16 @@ a.kitchen-link { text-decoration: none; }
 .pj-category-picker .pj-category-new { border-style: dashed; color: var(--text-muted); }
 .pj-category-input input { width: 130px; height: 34px; padding: 0 12px; border: 1px solid var(--secondary); border-radius: 999px; background: var(--card); font-size: 13px; outline: none; }
 .pjc-empty { grid-column: 1 / -1; margin: 0; padding: 18px 0; color: var(--text-muted); font-size: 14px; }
+
+/* ------------------------------------------------------------------
+   Phones and tablets: iPhone Safari zooms in when you tap a text box whose text is under 16px, and
+   the page stays zoomed. Every field gets at least 16px on touch screens (computers keep the
+   compact sizes). !important because many fields set their own smaller size. */
+@media (hover: none) and (pointer: coarse) {
+  html input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+  html textarea,
+  html select { font-size: max(16px, 1em) !important; }
+  /* The bigger text makes the check-in's bed and wake times too wide for small phones side by side: let them wrap. */
+  .checkin-narrow { min-width: 0; }
+  .ci-sleep-times { flex-wrap: wrap; row-gap: 6px; }
+}
