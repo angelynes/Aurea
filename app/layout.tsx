@@ -15,6 +15,8 @@ export const metadata: Metadata = {
   description: "A calm personal planner for your day, projects, habits and calendar.",
   applicationName: "Aurea",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Aurea" },
+  // Proves to Google that this site is ours (Search Console), so Google sign-in can show "Aurea". Keep it.
+  verification: { google: "36ewH38lPTz7rzy-NMo1WsT7Py_yu4AUyPhkqbnFkGM" },
 };
 
 export const viewport: Viewport = {
